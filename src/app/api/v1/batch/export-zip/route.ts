@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
   const storage = getStorageProvider();
   const archive = archiver("zip", { zlib: { level: 5 } });
   const stream = new PassThrough();
+  archive.on("error", (err) => stream.destroy(err));
   archive.pipe(stream);
 
   const usedNames = new Set<string>();
@@ -63,8 +64,8 @@ export async function POST(req: NextRequest) {
     }
     usedNames.add(entryName);
 
-    const buf = await storage.getObjectBuffer(key);
-    archive.append(buf, { name: entryName });
+    const objectStream = await storage.getObjectStream(key);
+    archive.append(objectStream, { name: entryName });
   }
 
   void archive.finalize();

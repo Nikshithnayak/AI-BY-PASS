@@ -25,35 +25,57 @@ export function StudioBar({
 
   useEffect(() => {
     let alive = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let lastHealthAt = 0;
+    let lastHealthOk = false;
+
     async function poll() {
       try {
-        const [jobsRes, healthRes] = await Promise.all([
-          fetch("/api/v1/jobs"),
-          fetch("/api/v1/health"),
-        ]);
-        if (!alive) return;
-        if (jobsRes.ok) {
+        const now = Date.now();
+        const shouldCheckHealth =
+          lastHealthAt === 0 || !lastHealthOk || now - lastHealthAt >= 60_000;
+
+        const jobsRes = await fetch("/api/v1/jobs");
+        let nextDelay = pathname.startsWith("/jobs") ? 5000 : 20_000;
+
+        if (alive && jobsRes.ok) {
           const j = await jobsRes.json();
           const running = (j.jobs || []).filter(
             (x: { status: string }) => x.status === "QUEUED" || x.status === "RUNNING"
           ).length;
           setActiveJobs(running);
+          if (running > 0) {
+            nextDelay = 3000;
+          }
         }
-        if (healthRes.ok) {
-          const h = await healthRes.json();
-          setFfmpegOk(Boolean(h?.checks?.ffmpeg && h?.checks?.ffprobe));
+
+        if (shouldCheckHealth) {
+          const healthRes = await fetch("/api/v1/health");
+          if (alive) {
+            const h = await healthRes.json().catch(() => null);
+            const ok = Boolean(h?.checks?.ffmpeg && h?.checks?.ffprobe);
+            setFfmpegOk(ok);
+            lastHealthOk = ok;
+            lastHealthAt = Date.now();
+          }
+        }
+
+        if (alive) {
+          timer = setTimeout(() => void poll(), nextDelay);
         }
       } catch {
-        // ignore transient poll errors
+        if (alive) {
+          timer = setTimeout(() => void poll(), 10_000);
+        }
       }
     }
+
     void poll();
-    const id = setInterval(poll, 3500);
     return () => {
       alive = false;
-      clearInterval(id);
+      if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [pathname]);
 
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:h-[52px] sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">

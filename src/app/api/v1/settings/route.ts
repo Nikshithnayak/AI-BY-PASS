@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
+import { clearCachedStudioContext } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getStorageProvider } from "@/lib/storage";
@@ -82,6 +83,7 @@ export async function PATCH(req: NextRequest) {
     }
   });
 
+  clearCachedStudioContext();
   return NextResponse.json({ ok: true });
 }
 

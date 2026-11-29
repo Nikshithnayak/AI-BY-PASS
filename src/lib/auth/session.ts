@@ -31,14 +31,14 @@ async function ensureDefaultStudioContext(): Promise<AuthContext> {
     create: {
       id: DEFAULT_USER_ID,
       email: "studio@aimediabypass.local",
-      name: "Local Studio",
+      name: "Studio Owner",
       role: "OWNER",
       settings: {
         create: {
           defaultStripMetadata: true,
           preserveColorProfile: true,
           retentionDays: 90,
-          theme: "dark",
+          theme: "light",
         },
       },
     },
