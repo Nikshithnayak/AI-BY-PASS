@@ -1,0 +1,1719 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileJson,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  Loader2,
+  Plus,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Square,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
+import { formatBytes, formatDuration } from "@/lib/format";
+import { SYSTEM_IMAGE_PRESETS, SYSTEM_VIDEO_PRESETS } from "@/lib/presets";
+import { CanvasCompare, sizeDeltaLabel } from "@/components/CanvasCompare";
+import { StudioBar } from "@/components/StudioBar";
+
+interface MediaVersionItem {
+  id: string;
+  versionNumber: number;
+  label: string;
+  mimeType: string;
+  format: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  durationSeconds: number | null;
+  codec: string | null;
+  metadataStripped: boolean;
+  provenanceStatus: string;
+  createdAt: string;
+}
+
+interface MediaAssetItem {
+  id: string;
+  originalName: string;
+  mediaType: "IMAGE" | "VIDEO";
+  format: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  durationSeconds: number | null;
+  fps: number | null;
+  codec: string | null;
+  hasAudio: boolean | null;
+  createdAt: string;
+  versions: MediaVersionItem[];
+  provenanceRecords: Array<{ status: string; manifestPresent: boolean }>;
+  metadataReports: Array<{ riskLevel: string }>;
+}
+
+interface FieldEntry {
+  category: string;
+  key: string;
+  value: string;
+  sensitivity: string;
+  reason?: string;
+}
+
+interface MetadataPayload {
+  before: {
+    riskLevel: string;
+    summary: {
+      totalFields?: number;
+      sensitiveCount?: number;
+      aiTagCount?: number;
+      hasGps?: boolean;
+      fields?: FieldEntry[];
+    };
+  } | null;
+  after: {
+    riskLevel: string;
+    removedFieldsCount: number;
+    byteDelta: number;
+    summary: {
+      totalFields?: number;
+      fields?: FieldEntry[];
+      diff?: {
+        removedCount: number;
+        byteDelta: number;
+        removedFields?: FieldEntry[];
+      };
+    };
+  } | null;
+  provenance: {
+    before: {
+      status: string;
+      manifestPresent: boolean;
+      generatorDetected: string | null;
+      disclosures: string[];
+    } | null;
+    after: {
+      status: string;
+      manifestPresent: boolean;
+    } | null;
+  };
+}
+
+interface UploadTask {
+  id: string;
+  name: string;
+  progress: number;
+  status: "uploading" | "analyzing" | "error";
+  error?: string;
+}
+
+const ACCEPTED_MIME = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+]);
+
+function resolveMime(file: File): string {
+  const m = file.type.toLowerCase();
+  if (ACCEPTED_MIME.has(m)) return m;
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  if (ext === "mov") return "video/quicktime";
+  if (ext === "webm") return "video/webm";
+  if (ext === "mp4") return "video/mp4";
+  return "image/jpeg";
+}
+
+function provenanceShortLabel(status: string): string {
+  switch (status) {
+    case "credential_present_valid":
+      return "C2PA Valid";
+    case "credential_present_unverified":
+      return "C2PA Present";
+    case "credential_present_invalid":
+      return "C2PA Invalid";
+    default:
+      return "No C2PA";
+  }
+}
+
+export function Workbench() {
+  const searchParams = useSearchParams();
+  const requestedId = searchParams.get("assetId");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [assets, setAssets] = useState<MediaAssetItem[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [activeVersionId, setActiveVersionId] = useState<string>("");
+  const [viewMode, setViewMode] = useState<"split" | "original" | "processed">("split");
+  const [inspectorTab, setInspectorTab] = useState<"inspect" | "export" | "history">("inspect");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [dragActive, setDragActive] = useState(false);
+  const [uploads, setUploads] = useState<UploadTask[]>([]);
+
+  const [meta, setMeta] = useState<MetadataPayload | null>(null);
+  const [metaFilter, setMetaFilter] = useState<"ALL" | "SENSITIVE" | "AI">("ALL");
+  const [metaSearch, setMetaSearch] = useState("");
+  const [scrubMode, setScrubMode] = useState<"lossless" | "reencode">("lossless");
+  const [consentScrub, setConsentScrub] = useState(true);
+  const [consentDropC2pa, setConsentDropC2pa] = useState(false);
+
+  // Image export controls
+  const [imgFormat, setImgFormat] = useState<"webp" | "jpeg" | "png" | "avif">("webp");
+  const [imgQuality, setImgQuality] = useState(90);
+  const [imgWidth, setImgWidth] = useState("");
+  const [imgHeight, setImgHeight] = useState("");
+  const [imgFit, setImgFit] = useState<"cover" | "contain" | "inside">("cover");
+  const [imgSharpen, setImgSharpen] = useState(0);
+  const [imgBrightness, setImgBrightness] = useState(1);
+  const [imgSaturation, setImgSaturation] = useState(1);
+  const [imgContrast, setImgContrast] = useState(false);
+  const [imgDenoise, setImgDenoise] = useState<"0" | "3" | "5">("0");
+  const [imgStripMeta, setImgStripMeta] = useState(true);
+  const [imgLosslessScrub, setImgLosslessScrub] = useState(false);
+  const [imgPreserveColor, setImgPreserveColor] = useState(true);
+
+  // Video export controls
+  const [vidFormat, setVidFormat] = useState<"mp4" | "mov" | "webm">("mp4");
+  const [vidCodec, setVidCodec] = useState<"h264" | "h265" | "vp9">("h264");
+  const [vidCrf, setVidCrf] = useState(22);
+  const [vidWidth, setVidWidth] = useState("");
+  const [vidHeight, setVidHeight] = useState("");
+  const [vidAspectMode, setVidAspectMode] = useState<"pad" | "crop">("pad");
+  const [vidAudio, setVidAudio] = useState<"aac" | "keep" | "opus" | "strip">("aac");
+  const [vidStripMeta, setVidStripMeta] = useState(true);
+  const [vidLosslessRemux, setVidLosslessRemux] = useState(false);
+
+  const [activeJob, setActiveJob] = useState<{
+    id: string;
+    status: string;
+    progress: number;
+    statusDetail: string | null;
+    errorMessage: string | null;
+  } | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
+
+  const loadAssets = useCallback(
+    async (preferId?: string) => {
+      try {
+        const res = await fetch("/api/v1/media?limit=60");
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.error?.message || "Failed to load media");
+        const list = (json.items || []) as MediaAssetItem[];
+        setAssets(list);
+        setSelectedId((prev) => {
+          const target = preferId || requestedId || prev;
+          if (target && list.some((a) => a.id === target)) return target;
+          return list[0]?.id || "";
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load workspace");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [requestedId]
+  );
+
+  useEffect(() => {
+    void loadAssets();
+  }, [loadAssets]);
+
+  const currentAsset = useMemo(
+    () => assets.find((a) => a.id === selectedId) || null,
+    [assets, selectedId]
+  );
+
+  const loadMetadata = useCallback(async (assetId: string, versionId?: string) => {
+    if (!assetId) return;
+    const qs = versionId ? `?versionId=${encodeURIComponent(versionId)}` : "";
+    const res = await fetch(`/api/v1/media/${assetId}/metadata${qs}`);
+    if (res.ok) {
+      setMeta(await res.json());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!currentAsset) {
+      setMeta(null);
+      setActiveVersionId("");
+      return;
+    }
+    const latest = currentAsset.versions[0]?.id || "";
+    setActiveVersionId(latest);
+    setConsentDropC2pa(false);
+    void loadMetadata(currentAsset.id, latest || undefined);
+  }, [currentAsset?.id]);
+
+  useEffect(() => {
+    if (!activeJob || ["COMPLETED", "FAILED", "CANCELLED"].includes(activeJob.status)) {
+      return;
+    }
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/v1/jobs/${activeJob.id}`);
+        if (!res.ok) return;
+        const json = await res.json();
+        setActiveJob(json.job);
+        if (json.job.status === "COMPLETED") {
+          clearInterval(timer);
+          await loadAssets(currentAsset?.id);
+          if (json.resultVersion?.id && currentAsset) {
+            setActiveVersionId(json.resultVersion.id);
+            setViewMode("split");
+            await loadMetadata(currentAsset.id, json.resultVersion.id);
+          }
+        } else if (json.job.status === "FAILED" || json.job.status === "CANCELLED") {
+          clearInterval(timer);
+          if (json.job.errorMessage) setError(json.job.errorMessage);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 550);
+    return () => clearInterval(timer);
+  }, [activeJob?.id, activeJob?.status, currentAsset?.id, loadAssets, loadMetadata]);
+
+  async function uploadSingleFile(file: File) {
+    const taskId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setUploads((prev) => [
+      { id: taskId, name: file.name, progress: 5, status: "uploading" },
+      ...prev,
+    ]);
+
+    try {
+      const contentType = resolveMime(file);
+      const presignRes = await fetch("/api/v1/uploads/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType,
+          sizeBytes: file.size,
+        }),
+      });
+      const presign = await presignRes.json();
+      if (!presignRes.ok) {
+        throw new Error(presign?.error?.message || "Upload rejected");
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(presign.upload.method, presign.upload.url);
+        for (const [k, v] of Object.entries(
+          presign.upload.headers as Record<string, string>
+        )) {
+          xhr.setRequestHeader(k, v);
+        }
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            const pct = Math.min(88, Math.round((ev.loaded / ev.total) * 88));
+            setUploads((prev) =>
+              prev.map((u) => (u.id === taskId ? { ...u, progress: pct } : u))
+            );
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) resolve();
+          else reject(new Error(`Upload error (${xhr.status})`));
+        };
+        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.send(file);
+      });
+
+      setUploads((prev) =>
+        prev.map((u) =>
+          u.id === taskId ? { ...u, progress: 94, status: "analyzing" } : u
+        )
+      );
+
+      const completeRes = await fetch("/api/v1/uploads/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storageKey: presign.storageKey,
+          originalName: presign.originalName,
+        }),
+      });
+      const complete = await completeRes.json();
+      if (!completeRes.ok) {
+        throw new Error(complete?.error?.message || "Invalid media file");
+      }
+
+      setUploads((prev) => prev.filter((u) => u.id !== taskId));
+      await loadAssets(complete.asset.id);
+    } catch (err) {
+      setUploads((prev) =>
+        prev.map((u) =>
+          u.id === taskId
+            ? {
+                ...u,
+                status: "error",
+                error: err instanceof Error ? err.message : "Upload failed",
+              }
+            : u
+        )
+      );
+    }
+  }
+
+  function handleFileList(list: FileList | null) {
+    if (!list || list.length === 0) return;
+    setError(null);
+    for (const file of Array.from(list)) {
+      void uploadSingleFile(file);
+    }
+  }
+
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragActive(false);
+    handleFileList(e.dataTransfer.files);
+  }
+
+  async function runQuickScrub() {
+    if (!currentAsset) return;
+    setError(null);
+    const res = await fetch(`/api/v1/media/${currentAsset.id}/metadata/scrub`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: scrubMode,
+        preserveColorProfile: true,
+        consentPersonalMetadataRemoval: consentScrub,
+        consentToDropProvenance: consentDropC2pa,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json?.error?.message || "Could not start metadata scrub");
+      return;
+    }
+    setActiveJob(json.job);
+  }
+
+  async function runImageExport() {
+    if (!currentAsset) return;
+    setError(null);
+    const res = await fetch("/api/v1/image/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        assetId: currentAsset.id,
+        params: {
+          format: imgFormat,
+          quality: imgQuality,
+          width: imgWidth ? Number(imgWidth) : undefined,
+          height: imgHeight ? Number(imgHeight) : undefined,
+          fit: imgFit,
+          stripMetadata: imgStripMeta,
+          preserveColorProfile: imgPreserveColor,
+          losslessMetadataScrub: imgLosslessScrub,
+          sharpen: imgSharpen,
+          brightness: imgBrightness,
+          saturation: imgSaturation,
+          normalizeContrast: imgContrast,
+          denoiseKernel: imgDenoise,
+          consentToDropProvenance: consentDropC2pa,
+        },
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json?.error?.message || "Image processing failed");
+      return;
+    }
+    setActiveJob(json.job);
+  }
+
+  async function runVideoExport() {
+    if (!currentAsset) return;
+    setError(null);
+    const res = await fetch("/api/v1/video/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        assetId: currentAsset.id,
+        params: {
+          format: vidFormat,
+          codec: vidFormat === "webm" ? "vp9" : vidCodec,
+          crf: vidCrf,
+          width: vidWidth ? Number(vidWidth) : undefined,
+          height: vidHeight ? Number(vidHeight) : undefined,
+          aspectMode: vidAspectMode,
+          audioMode: vidFormat === "webm" && vidAudio === "aac" ? "opus" : vidAudio,
+          stripMetadata: vidStripMeta,
+          losslessRemux: vidLosslessRemux,
+          consentToDropProvenance: consentDropC2pa,
+        },
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json?.error?.message || "Video encoding failed");
+      return;
+    }
+    setActiveJob(json.job);
+  }
+
+  async function cancelActiveJob() {
+    if (!activeJob) return;
+    await fetch(`/api/v1/jobs/${activeJob.id}/cancel`, { method: "POST" });
+  }
+
+  async function batchScrubAll() {
+    const uncleaned = assets.filter((a) => a.versions.length === 0);
+    if (uncleaned.length === 0) return;
+    setBatchBusy(true);
+    setError(null);
+    try {
+      for (const item of uncleaned) {
+        await fetch(`/api/v1/media/${item.id}/metadata/scrub`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "lossless",
+            preserveColorProfile: true,
+            consentPersonalMetadataRemoval: true,
+            consentToDropProvenance: true,
+          }),
+        });
+      }
+      setTimeout(() => void loadAssets(currentAsset?.id), 1200);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  async function deleteAsset(id: string) {
+    const res = await fetch(`/api/v1/media/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      const remaining = assets.filter((a) => a.id !== id);
+      setAssets(remaining);
+      if (selectedId === id) {
+        setSelectedId(remaining[0]?.id || "");
+      }
+    }
+  }
+
+  function downloadJsonReport() {
+    if (!meta || !currentAsset) return;
+    const blob = new Blob([JSON.stringify(meta, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${currentAsset.originalName}-audit.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const activeVersion =
+    currentAsset?.versions.find((v) => v.id === activeVersionId) || null;
+  const hasC2pa = Boolean(meta?.provenance?.before?.manifestPresent);
+  const jobRunning =
+    Boolean(activeJob) &&
+    (activeJob!.status === "QUEUED" || activeJob!.status === "RUNNING");
+
+  const fields = meta?.before?.summary?.fields ?? [];
+  const filteredFields = fields.filter((f) => {
+    if (metaFilter === "SENSITIVE" && f.sensitivity === "LOW") return false;
+    if (
+      metaFilter === "AI" &&
+      !`${f.key} ${f.value} ${f.reason || ""}`
+        .toLowerCase()
+        .match(/prompt|workflow|parameters|seed|comfy|midjourney|openai|c2pa|ai|runway|sora|flux/)
+    ) {
+      return false;
+    }
+    if (
+      metaSearch &&
+      !`${f.key} ${f.value}`.toLowerCase().includes(metaSearch.toLowerCase())
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const removedKeysSet = new Set(
+    (meta?.after?.summary?.diff?.removedFields || []).map((f) => f.key)
+  );
+
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragActive(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragActive(false);
+      }}
+      onDrop={onDrop}
+      className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900 lg:h-screen lg:overflow-hidden"
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+        className="hidden"
+        onChange={(e) => {
+          handleFileList(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      <StudioBar
+        onAddMedia={() => fileInputRef.current?.click()}
+        rightSlot={
+          currentAsset ? (
+            <a
+              href={
+                activeVersion
+                  ? `/api/v1/media/${currentAsset.id}/download?versionId=${activeVersion.id}`
+                  : `/api/v1/media/${currentAsset.id}/download`
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5 text-slate-500" />
+              <span className="hidden sm:inline">
+                {activeVersion ? `Download v${activeVersion.versionNumber}` : "Download Source"}
+              </span>
+            </a>
+          ) : null
+        }
+      />
+
+      {/* Global Drag Overlay */}
+      {dragActive ? (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs">
+          <div className="rounded-2xl border-2 border-dashed border-[#2563EB] bg-white px-10 py-8 text-center shadow-2xl">
+            <UploadCloud className="mx-auto mb-2 h-8 w-8 text-[#2563EB]" />
+            <p className="font-display text-base font-semibold text-slate-900">
+              Drop files to inspect and clean
+            </p>
+            <p className="mt-1 font-mono-tabular text-xs text-slate-500">
+              JPEG · PNG · WebP · MP4 · MOV · WebM
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Upload Progress Bar */}
+      {uploads.length > 0 ? (
+        <div className="border-b border-blue-200 bg-blue-50 px-4 py-2">
+          <div className="flex flex-wrap items-center gap-4">
+            {uploads.map((u) => (
+              <div key={u.id} className="flex items-center gap-2 text-xs">
+                {u.status === "error" ? (
+                  <span className="font-medium text-rose-700">
+                    {u.name}: {u.error}
+                  </span>
+                ) : (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+                    <span className="max-w-44 truncate font-medium text-slate-800">
+                      {u.name}
+                    </span>
+                    <span className="font-mono-tabular text-blue-700">
+                      {u.status === "analyzing" ? "Inspecting..." : `${u.progress}%`}
+                    </span>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="flex items-center justify-between border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs font-medium text-rose-700">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="underline hover:text-rose-900"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center font-mono-tabular text-xs text-slate-500">
+          Loading studio workspace...
+        </div>
+      ) : !currentAsset ? (
+        /* Empty Studio Dropzone */
+        <main className="studio-dot-backdrop flex flex-1 flex-col items-center justify-center p-6">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+            <div className="flex flex-col items-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-[#2563EB]">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-100">
+                <UploadCloud className="h-6 w-6" />
+              </div>
+
+              <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
+                Drop a file to audit metadata and export clean media
+              </h1>
+              <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-500">
+                Parses EXIF, GPS, IPTC, XMP, PNG workflow chunks, MP4 atoms, and C2PA
+                Content Credentials. Scrubs personal and generator metadata losslessly or via
+                Sharp & FFmpeg.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+              >
+                <Plus className="h-4 w-4" />
+                Select Images or Videos
+              </button>
+
+              <p className="mt-5 font-mono-tabular text-[11px] text-slate-400">
+                JPEG · PNG · WebP (50 MB max) · MP4 · MOV · WebM (500 MB max)
+              </p>
+            </div>
+          </div>
+        </main>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          {/* LEFT / CENTER STAGE */}
+          <div className="flex min-h-[420px] min-w-0 flex-1 flex-col lg:border-r lg:border-slate-200">
+            {/* Viewport Sub-toolbar */}
+            <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-[#2563EB]">
+                  {currentAsset.mediaType === "VIDEO" ? (
+                    <Film className="h-4 w-4" />
+                  ) : (
+                    <ImageIcon className="h-4 w-4" />
+                  )}
+                </div>
+                <span className="font-display truncate text-xs font-bold text-slate-900">
+                  {currentAsset.originalName}
+                </span>
+                <span className="hidden rounded bg-slate-100 px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium text-slate-600 sm:inline">
+                  {currentAsset.width ?? "?"} × {currentAsset.height ?? "?"} ·{" "}
+                  {currentAsset.format.toUpperCase()} ·{" "}
+                  {formatBytes(currentAsset.sizeBytes)}
+                  {currentAsset.durationSeconds
+                    ? ` · ${formatDuration(currentAsset.durationSeconds)}`
+                    : ""}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {currentAsset.mediaType === "IMAGE" ? (
+                  <div className="flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+                    {(["split", "original", "processed"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={m !== "original" && !activeVersion}
+                        onClick={() => setViewMode(m)}
+                        className={`rounded-md px-2.5 py-1 capitalize transition disabled:opacity-40 ${
+                          viewMode === m
+                            ? "bg-white font-semibold text-[#2563EB] shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {m === "processed" ? "Clean" : m}
+                      </button>
+                    ))}
+                  </div>
+                ) : activeVersion ? (
+                  <div className="flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("original")}
+                      className={`rounded-md px-2.5 py-1 ${
+                        viewMode === "original"
+                          ? "bg-white font-semibold text-[#2563EB] shadow-xs"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      Original
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("processed")}
+                      className={`rounded-md px-2.5 py-1 ${
+                        viewMode !== "original"
+                          ? "bg-white font-semibold text-[#2563EB] shadow-xs"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      v{activeVersion.versionNumber}
+                    </button>
+                  </div>
+                ) : null}
+
+                <button
+                  type="button"
+                  title="Delete asset"
+                  onClick={() => void deleteAsset(currentAsset.id)}
+                  className="rounded-md p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Viewport Canvas */}
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+              {currentAsset.mediaType === "IMAGE" ? (
+                <CanvasCompare
+                  originalSrc={`/api/v1/media/${currentAsset.id}/file`}
+                  processedSrc={
+                    activeVersion
+                      ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
+                      : null
+                  }
+                  originalMeta={`${currentAsset.format.toUpperCase()} · ${formatBytes(currentAsset.sizeBytes)}`}
+                  processedMeta={
+                    activeVersion
+                      ? `${activeVersion.format.toUpperCase()} · ${sizeDeltaLabel(currentAsset.sizeBytes, activeVersion.sizeBytes)}`
+                      : null
+                  }
+                  mode={viewMode}
+                />
+              ) : (
+                <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
+                  <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
+                    <video
+                      key={`${currentAsset.id}-${viewMode === "original" ? "orig" : activeVersion?.id || "orig"}`}
+                      src={
+                        viewMode !== "original" && activeVersion
+                          ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
+                          : `/api/v1/media/${currentAsset.id}/file`
+                      }
+                      controls
+                      playsInline
+                      className="max-h-[460px] max-w-full"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Filmstrip Dock */}
+            <div className="flex h-24 shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-4">
+              <div className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1">
+                {assets.map((a) => {
+                  const isSelected = a.id === currentAsset.id;
+                  const isClean = a.versions.some((v) => v.metadataStripped);
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setSelectedId(a.id)}
+                      className="group flex shrink-0 flex-col items-center gap-1"
+                    >
+                      <div
+                        className={`relative h-14 w-16 overflow-hidden rounded-lg bg-slate-100 transition ${
+                          isSelected
+                            ? "ring-2 ring-[#2563EB] ring-offset-2"
+                            : "border border-slate-200 opacity-85 group-hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={`/api/v1/media/${a.id}/thumbnail`}
+                          alt={a.originalName}
+                          className="h-full w-full object-cover"
+                        />
+                        {isClean ? (
+                          <span
+                            title="Cleaned export available"
+                            className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs"
+                          >
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        ) : (
+                          <span
+                            title="Pending metadata scrub"
+                            className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-white shadow-xs"
+                          >
+                            <Clock className="h-2.5 w-2.5" />
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`max-w-[68px] truncate font-mono-tabular text-[10px] ${
+                          isSelected
+                            ? "font-semibold text-[#2563EB]"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {a.originalName}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mb-4 flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 text-[10px] font-medium text-slate-500 transition hover:border-[#2563EB] hover:bg-blue-50/40 hover:text-[#2563EB]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add</span>
+                </button>
+              </div>
+
+              {assets.some((a) => a.versions.length === 0) ? (
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  onClick={batchScrubAll}
+                  className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-50 sm:inline-flex"
+                >
+                  {batchBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Layers className="h-3.5 w-3.5" />
+                  )}
+                  Scrub All ({assets.filter((a) => a.versions.length === 0).length})
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {/* RIGHT INSPECTOR PANEL */}
+          <aside className="flex w-full shrink-0 flex-col border-t border-slate-200 bg-white lg:h-full lg:w-[390px] lg:border-t-0">
+            {/* Inspector Tabs */}
+            <div className="grid h-12 shrink-0 grid-cols-3 border-b border-slate-200 px-2 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setInspectorTab("inspect")}
+                className={`border-b-2 transition ${
+                  inspectorTab === "inspect"
+                    ? "border-[#2563EB] text-[#2563EB]"
+                    : "border-transparent text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Inspect
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectorTab("export")}
+                className={`border-b-2 transition ${
+                  inspectorTab === "export"
+                    ? "border-[#2563EB] text-[#2563EB]"
+                    : "border-transparent text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Export
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectorTab("history")}
+                className={`border-b-2 transition ${
+                  inspectorTab === "history"
+                    ? "border-[#2563EB] text-[#2563EB]"
+                    : "border-transparent text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Versions ({currentAsset.versions.length})
+              </button>
+            </div>
+
+            {/* Active Job Strip */}
+            {activeJob && (jobRunning || activeJob.status === "FAILED") ? (
+              <div className="shrink-0 border-b border-slate-200 bg-blue-50/70 px-4 py-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-800">
+                    {activeJob.statusDetail || activeJob.status}
+                  </span>
+                  <span className="font-mono-tabular font-semibold text-[#2563EB]">
+                    {activeJob.progress}%
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blue-100">
+                  <div
+                    className={`h-full transition-all ${
+                      activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
+                    }`}
+                    style={{ width: `${activeJob.progress}%` }}
+                  />
+                </div>
+                {jobRunning ? (
+                  <button
+                    type="button"
+                    onClick={cancelActiveJob}
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-rose-700 hover:text-rose-900"
+                  >
+                    <Square className="h-3 w-3" />
+                    Cancel job
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              {inspectorTab === "inspect" ? (
+                <div className="space-y-4">
+                  {/* 2x2 Summary Cards */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Fields Found
+                      </p>
+                      <p className="font-display mt-1 text-lg font-bold text-slate-900">
+                        {meta?.before?.summary?.totalFields ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Sensitive / GPS
+                      </p>
+                      <p
+                        className={`font-display mt-1 text-lg font-bold ${
+                          meta?.before?.summary?.hasGps
+                            ? "text-rose-600"
+                            : (meta?.before?.summary?.sensitiveCount ?? 0) > 0
+                              ? "text-amber-600"
+                              : "text-emerald-600"
+                        }`}
+                      >
+                        {meta?.before?.summary?.sensitiveCount ?? 0}
+                        {meta?.before?.summary?.hasGps ? " (GPS)" : ""}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        AI / Prompt Tags
+                      </p>
+                      <p className="font-display mt-1 text-lg font-bold text-slate-900">
+                        {meta?.before?.summary?.aiTagCount ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Provenance
+                      </p>
+                      <span
+                        className={`mt-1.5 inline-block rounded border px-2 py-0.5 font-mono-tabular text-[10px] font-semibold ${
+                          hasC2pa
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : "border-slate-200 bg-white text-slate-600"
+                        }`}
+                      >
+                        {provenanceShortLabel(
+                          meta?.provenance?.before?.status || "credential_absent"
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Metadata Scrub Engine Card */}
+                  <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                        <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
+                        Metadata Scrub
+                      </span>
+                      <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setScrubMode("lossless")}
+                          className={`rounded-md px-2 py-0.5 font-medium ${
+                            scrubMode === "lossless"
+                              ? "bg-blue-50 text-[#2563EB]"
+                              : "text-slate-500"
+                          }`}
+                        >
+                          Lossless
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setScrubMode("reencode")}
+                          className={`rounded-md px-2 py-0.5 font-medium ${
+                            scrubMode === "reencode"
+                              ? "bg-blue-50 text-[#2563EB]"
+                              : "text-slate-500"
+                          }`}
+                        >
+                          Re-encode
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="flex items-start gap-2 text-[11px] leading-snug text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={consentScrub}
+                        onChange={(e) => setConsentScrub(e.target.checked)}
+                        className="mt-0.5 accent-[#2563EB]"
+                      />
+                      <span>
+                        Strip EXIF, GPS, IPTC, XMP, and generator chunks into a new clean
+                        export (keeps original untouched).
+                      </span>
+                    </label>
+
+                    {hasC2pa ? (
+                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                        <input
+                          type="checkbox"
+                          checked={consentDropC2pa}
+                          onChange={(e) => setConsentDropC2pa(e.target.checked)}
+                          className="mt-0.5 accent-amber-600"
+                        />
+                        <span>
+                          C2PA Content Credentials detected. Confirm you understand stripping
+                          removes the embedded manifest.
+                        </span>
+                      </label>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={
+                        jobRunning || !consentScrub || (hasC2pa && !consentDropC2pa)
+                      }
+                      onClick={runQuickScrub}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Scrub Metadata Now
+                    </button>
+                  </div>
+
+                  {/* Verified Clean Banner */}
+                  {meta?.after ? (
+                    <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <div>
+                        <p className="font-semibold">
+                          Verified Clean Output · -{meta.after.removedFieldsCount} fields
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-emerald-700">
+                          Remaining fields: {meta.after.summary?.totalFields ?? 0} · Size
+                          delta: {meta.after.byteDelta >= 0 ? "+" : "-"}
+                          {formatBytes(Math.abs(meta.after.byteDelta))}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Audited Metadata Keys */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex gap-1 text-[11px]">
+                        {(["ALL", "SENSITIVE", "AI"] as const).map((f) => (
+                          <button
+                            key={f}
+                            type="button"
+                            onClick={() => setMetaFilter(f)}
+                            className={`rounded-md px-2 py-1 font-medium ${
+                              metaFilter === f
+                                ? "bg-slate-900 text-white"
+                                : "bg-slate-100 text-slate-600 hover:text-slate-900"
+                            }`}
+                          >
+                            {f}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={downloadJsonReport}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      >
+                        <FileJson className="h-3 w-3" />
+                        JSON Export
+                      </button>
+                    </div>
+
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        type="search"
+                        value={metaSearch}
+                        onChange={(e) => setMetaSearch(e.target.value)}
+                        placeholder="Filter tags (ex: prompt, gps, c2pa)..."
+                        className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+                      />
+                    </div>
+
+                    {filteredFields.length === 0 ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
+                        {fields.length === 0
+                          ? "No embedded EXIF, XMP, IPTC, or AI text metadata present."
+                          : "No fields match filter."}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {filteredFields.map((f, idx) => {
+                          const wasRemoved = removedKeysSet.has(f.key);
+                          return (
+                            <div
+                              key={`${f.key}-${idx}`}
+                              className="rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] shadow-2xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`truncate font-mono-tabular font-semibold ${
+                                    wasRemoved
+                                      ? "text-slate-400 line-through"
+                                      : f.sensitivity === "HIGH"
+                                        ? "text-rose-700"
+                                        : "text-[#2563EB]"
+                                  }`}
+                                >
+                                  {f.key}
+                                </span>
+                                <span
+                                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase ${
+                                    wasRemoved
+                                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                                      : f.sensitivity === "HIGH"
+                                        ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                                        : f.sensitivity === "MEDIUM"
+                                          ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                                          : "bg-slate-100 text-slate-600"
+                                  }`}
+                                >
+                                  {wasRemoved ? "Stripped" : f.sensitivity}
+                                </span>
+                              </div>
+                              <p className="mt-1 break-all font-mono-tabular text-[11px] text-slate-600">
+                                {f.value}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : inspectorTab === "export" ? (
+                currentAsset.mediaType === "IMAGE" ? (
+                  /* IMAGE STUDIO CONTROLS */
+                  <div className="space-y-4 text-xs">
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-semibold text-slate-600">
+                        Quick Presets
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {SYSTEM_IMAGE_PRESETS.map((p) => (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => {
+                              setImgFormat(p.format);
+                              setImgQuality(p.quality);
+                              setImgWidth(p.width ? String(p.width) : "");
+                              setImgHeight(p.height ? String(p.height) : "");
+                              setImgFit(p.fit || "cover");
+                              setImgStripMeta(p.stripMetadata);
+                              setImgLosslessScrub(false);
+                            }}
+                            className="truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#2563EB]"
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Format
+                        </label>
+                        <select
+                          value={imgFormat}
+                          onChange={(e) => setImgFormat(e.target.value as typeof imgFormat)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                        >
+                          <option value="webp">WebP</option>
+                          <option value="jpeg">JPEG (MozJPEG)</option>
+                          <option value="png">PNG</option>
+                          <option value="avif">AVIF</option>
+                        </select>
+                      </div>
+                      <div>
+                        <div className="mb-1 flex justify-between text-[11px] text-slate-600">
+                          <span className="font-medium">Quality</span>
+                          <span className="font-mono-tabular font-semibold text-slate-900">
+                            {imgQuality}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={20}
+                          max={100}
+                          value={imgQuality}
+                          onChange={(e) => setImgQuality(Number(e.target.value))}
+                          className="mt-1.5 w-full accent-[#2563EB]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Width
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Auto"
+                          value={imgWidth}
+                          onChange={(e) => setImgWidth(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Height
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Auto"
+                          value={imgHeight}
+                          onChange={(e) => setImgHeight(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Fit
+                        </label>
+                        <select
+                          value={imgFit}
+                          onChange={(e) => setImgFit(e.target.value as typeof imgFit)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900"
+                        >
+                          <option value="cover">Crop</option>
+                          <option value="contain">Contain</option>
+                          <option value="inside">Inside</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5 border-t border-slate-200 pt-3">
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                        Adjustments
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-[11px] text-slate-600">
+                          <span>Sharpen</span>
+                          <span className="font-mono-tabular font-semibold text-slate-900">
+                            {imgSharpen.toFixed(1)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={3}
+                          step={0.2}
+                          value={imgSharpen}
+                          onChange={(e) => setImgSharpen(Number(e.target.value))}
+                          className="w-full accent-[#2563EB]"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <div className="flex justify-between text-[11px] text-slate-600">
+                            <span>Brightness</span>
+                            <span className="font-mono-tabular font-semibold text-slate-900">
+                              {imgBrightness.toFixed(2)}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.7}
+                            max={1.3}
+                            step={0.05}
+                            value={imgBrightness}
+                            onChange={(e) => setImgBrightness(Number(e.target.value))}
+                            className="w-full accent-[#2563EB]"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-[11px] text-slate-600">
+                            <span>Saturation</span>
+                            <span className="font-mono-tabular font-semibold text-slate-900">
+                              {imgSaturation.toFixed(2)}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.7}
+                            max={1.3}
+                            step={0.05}
+                            value={imgSaturation}
+                            onChange={(e) => setImgSaturation(Number(e.target.value))}
+                            className="w-full accent-[#2563EB]"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={imgContrast}
+                            onChange={(e) => setImgContrast(e.target.checked)}
+                            className="accent-[#2563EB]"
+                          />
+                          Normalize contrast
+                        </label>
+                        <select
+                          value={imgDenoise}
+                          onChange={(e) => setImgDenoise(e.target.value as typeof imgDenoise)}
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800"
+                        >
+                          <option value="0">Denoise: Off</option>
+                          <option value="3">Denoise: 3px</option>
+                          <option value="5">Denoise: 5px</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600">
+                      <label className="flex items-center gap-2 font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={imgStripMeta}
+                          onChange={(e) => setImgStripMeta(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Strip personal & AI metadata
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={imgPreserveColor}
+                          onChange={(e) => setImgPreserveColor(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Convert color profile to sRGB
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={imgLosslessScrub}
+                          onChange={(e) => setImgLosslessScrub(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Lossless container strip (unchanged size/format)
+                      </label>
+                    </div>
+
+                    {hasC2pa && imgStripMeta ? (
+                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                        <input
+                          type="checkbox"
+                          checked={consentDropC2pa}
+                          onChange={(e) => setConsentDropC2pa(e.target.checked)}
+                          className="mt-0.5 accent-amber-600"
+                        />
+                        <span>
+                          Acknowledge removing embedded C2PA Content Credentials
+                        </span>
+                      </label>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={jobRunning || (hasC2pa && imgStripMeta && !consentDropC2pa)}
+                      onClick={runImageExport}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-45"
+                    >
+                      {jobRunning ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : null}
+                      Export Clean Image
+                    </button>
+                  </div>
+                ) : (
+                  /* VIDEO STUDIO CONTROLS */
+                  <div className="space-y-4 text-xs">
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-semibold text-slate-600">
+                        Video Presets
+                      </p>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {SYSTEM_VIDEO_PRESETS.map((p) => (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => {
+                              setVidFormat(p.format);
+                              setVidCodec(p.codec);
+                              setVidCrf(p.crf);
+                              setVidWidth(p.width ? String(p.width) : "");
+                              setVidHeight(p.height ? String(p.height) : "");
+                              setVidAspectMode(p.aspectMode === "crop" ? "crop" : "pad");
+                              setVidAudio(p.audioMode);
+                              setVidStripMeta(p.stripMetadata);
+                              setVidLosslessRemux(false);
+                            }}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#2563EB]"
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Container
+                        </label>
+                        <select
+                          value={vidFormat}
+                          onChange={(e) => {
+                            const f = e.target.value as typeof vidFormat;
+                            setVidFormat(f);
+                            if (f === "webm") {
+                              setVidCodec("vp9");
+                              if (vidAudio === "aac") setVidAudio("opus");
+                            } else if (vidCodec === "vp9") {
+                              setVidCodec("h264");
+                            }
+                          }}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                        >
+                          <option value="mp4">MP4</option>
+                          <option value="mov">MOV</option>
+                          <option value="webm">WebM</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Codec
+                        </label>
+                        <select
+                          value={vidFormat === "webm" ? "vp9" : vidCodec}
+                          disabled={vidFormat === "webm"}
+                          onChange={(e) => setVidCodec(e.target.value as typeof vidCodec)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 disabled:opacity-50"
+                        >
+                          <option value="h264">H.264</option>
+                          <option value="h265">H.265</option>
+                          {vidFormat === "webm" ? <option value="vp9">VP9</option> : null}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px] text-slate-600">
+                        <span className="font-medium">CRF Quality</span>
+                        <span className="font-mono-tabular font-semibold text-slate-900">
+                          {vidCrf}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={14}
+                        max={34}
+                        value={vidCrf}
+                        onChange={(e) => setVidCrf(Number(e.target.value))}
+                        className="w-full accent-[#2563EB]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Width
+                        </label>
+                        <input
+                          type="number"
+                          step={2}
+                          placeholder="Auto"
+                          value={vidWidth}
+                          onChange={(e) => setVidWidth(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Height
+                        </label>
+                        <input
+                          type="number"
+                          step={2}
+                          placeholder="Auto"
+                          value={vidHeight}
+                          onChange={(e) => setVidHeight(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Aspect
+                        </label>
+                        <select
+                          value={vidAspectMode}
+                          onChange={(e) => setVidAspectMode(e.target.value as typeof vidAspectMode)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900"
+                        >
+                          <option value="pad">Pad</option>
+                          <option value="crop">Crop</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                        Audio
+                      </label>
+                      <select
+                        value={vidAudio}
+                        onChange={(e) => setVidAudio(e.target.value as typeof vidAudio)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                      >
+                        <option value="aac">Encode AAC (160k)</option>
+                        <option value="keep">Copy original stream</option>
+                        <option value="opus">Encode Opus</option>
+                        <option value="strip">Strip audio track</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600">
+                      <label className="flex items-center gap-2 font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={vidStripMeta}
+                          onChange={(e) => setVidStripMeta(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Strip container tags, chapters & GPS atoms
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={vidLosslessRemux}
+                          onChange={(e) => setVidLosslessRemux(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Lossless container remux (no video re-encode)
+                      </label>
+                    </div>
+
+                    {hasC2pa && vidStripMeta ? (
+                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                        <input
+                          type="checkbox"
+                          checked={consentDropC2pa}
+                          onChange={(e) => setConsentDropC2pa(e.target.checked)}
+                          className="mt-0.5 accent-amber-600"
+                        />
+                        <span>
+                          Acknowledge removing embedded C2PA Content Credentials
+                        </span>
+                      </label>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={jobRunning || (hasC2pa && vidStripMeta && !consentDropC2pa)}
+                      onClick={runVideoExport}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-45"
+                    >
+                      {jobRunning ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : null}
+                      Render Video
+                    </button>
+                  </div>
+                )
+              ) : (
+                /* VERSIONS TAB */
+                <div className="space-y-2.5">
+                  {currentAsset.versions.length === 0 ? (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                      No exported versions yet. Use Scrub Metadata or the Export tab to
+                      render a clean file.
+                    </div>
+                  ) : (
+                    currentAsset.versions.map((v) => {
+                      const active = v.id === activeVersionId;
+                      return (
+                        <div
+                          key={v.id}
+                          className={`rounded-xl border p-3 text-xs transition ${
+                            active
+                              ? "border-[#2563EB] bg-blue-50/40"
+                              : "border-slate-200 bg-white"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveVersionId(v.id);
+                                setViewMode("split");
+                                void loadMetadata(currentAsset.id, v.id);
+                              }}
+                              className="text-left"
+                            >
+                              <p className="font-semibold text-slate-900">
+                                v{v.versionNumber} · {v.label}
+                              </p>
+                              <p className="font-mono-tabular mt-0.5 text-[11px] text-slate-500">
+                                {v.width ?? "?"}×{v.height ?? "?"} ·{" "}
+                                {sizeDeltaLabel(currentAsset.sizeBytes, v.sizeBytes)}
+                              </p>
+                            </button>
+                            <a
+                              href={`/api/v1/media/${currentAsset.id}/download?versionId=${v.id}`}
+                              className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Download
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {/* Provenance Disclosures */}
+              {meta?.provenance?.before?.disclosures?.length ? (
+                <div className="mt-5 border-t border-slate-200 pt-3 text-[11px] text-slate-500">
+                  {meta.provenance.before.disclosures.map((d, i) => (
+                    <p key={i} className="mt-1.5 flex items-start gap-1.5">
+                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
+                      <span>{d}</span>
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

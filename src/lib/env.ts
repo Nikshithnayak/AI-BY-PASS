@@ -1,0 +1,134 @@
+import crypto from "node:crypto";
+import path from "node:path";
+
+const isProd = process.env.NODE_ENV === "production";
+
+const globalSecrets = globalThis as unknown as {
+  __ambEphemeralAuthSecret?: string;
+};
+
+function getEphemeralSecret(): string {
+  if (!globalSecrets.__ambEphemeralAuthSecret) {
+    globalSecrets.__ambEphemeralAuthSecret = crypto
+      .randomBytes(32)
+      .toString("hex");
+  }
+  return globalSecrets.__ambEphemeralAuthSecret;
+}
+
+function getSecret(name: string, devFallback: string): string {
+  const val = process.env[name]?.trim();
+  if (val && val.length >= 16 && !val.startsWith("replace-with-")) {
+    return val;
+  }
+  if (isProd) {
+    // Allow derived or ephemeral CSPRNG secret so initial Railway deploys do not crash-loop
+    const authSeed = process.env.AUTH_SECRET?.trim();
+    if (name === "STORAGE_SIGNING_SECRET" && authSeed && authSeed.length >= 16) {
+      return crypto
+        .createHmac("sha256", authSeed)
+        .update("storage-signing-key")
+        .digest("hex");
+    }
+    return getEphemeralSecret();
+  }
+  return devFallback;
+}
+
+export const env = {
+  get appUrl(): string {
+    return (
+      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      (process.env.RAILWAY_PUBLIC_DOMAIN
+        ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN.trim()}`
+        : "http://localhost:3000")
+    );
+  },
+  get databaseUrl(): string {
+    return process.env.DATABASE_URL?.trim() || "file:./dev.db";
+  },
+  get authSecret(): string {
+    return getSecret("AUTH_SECRET", "dev-auth-secret-change-in-production-32bytes");
+  },
+  get storageSigningSecret(): string {
+    return getSecret(
+      "STORAGE_SIGNING_SECRET",
+      "dev-storage-signing-secret-change-in-prod-32b"
+    );
+  },
+  get googleClientId(): string {
+    return process.env.GOOGLE_CLIENT_ID?.trim() || "";
+  },
+  get googleClientSecret(): string {
+    return process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+  },
+  get googleRedirectUri(): string {
+    return (
+      process.env.GOOGLE_REDIRECT_URI?.trim() ||
+      `${this.appUrl}/api/v1/auth/google/callback`
+    );
+  },
+  get googleOAuthEnabled(): boolean {
+    return Boolean(this.googleClientId && this.googleClientSecret);
+  },
+  get storageDriver(): "local" | "s3" {
+    if (process.env.STORAGE_DRIVER === "s3") return "s3";
+    if (process.env.STORAGE_DRIVER === "local") return "local";
+    return process.env.S3_BUCKET?.trim() &&
+      process.env.S3_ACCESS_KEY_ID?.trim() &&
+      process.env.S3_SECRET_ACCESS_KEY?.trim()
+      ? "s3"
+      : "local";
+  },
+  get localStorageDir(): string {
+    const raw = process.env.LOCAL_STORAGE_DIR?.trim() || "./storage/private";
+    return path.isAbsolute(raw)
+      ? raw
+      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), raw);
+  },
+  get s3Bucket(): string {
+    return process.env.S3_BUCKET?.trim() || "";
+  },
+  get s3Region(): string {
+    return process.env.S3_REGION?.trim() || "auto";
+  },
+  get s3Endpoint(): string {
+    return process.env.S3_ENDPOINT?.trim() || "";
+  },
+  get s3AccessKeyId(): string {
+    return process.env.S3_ACCESS_KEY_ID?.trim() || "";
+  },
+  get s3SecretAccessKey(): string {
+    return process.env.S3_SECRET_ACCESS_KEY?.trim() || "";
+  },
+  get s3ForcePathStyle(): boolean {
+    return process.env.S3_FORCE_PATH_STYLE === "true";
+  },
+  get maxImageUploadBytes(): number {
+    const mb = Number(process.env.MAX_IMAGE_UPLOAD_MB || "50");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
+  },
+  get maxVideoUploadBytes(): number {
+    const mb = Number(process.env.MAX_VIDEO_UPLOAD_MB || "500");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 500) * 1024 * 1024;
+  },
+  get workerConcurrency(): number {
+    const c = Number(process.env.WORKER_CONCURRENCY || "2");
+    return Number.isFinite(c) && c >= 1 && c <= 8 ? Math.floor(c) : 2;
+  },
+  get ffmpegPath(): string {
+    return process.env.FFMPEG_PATH?.trim() || "ffmpeg";
+  },
+  get ffprobePath(): string {
+    return process.env.FFPROBE_PATH?.trim() || "ffprobe";
+  },
+  get emailProvider(): "console" | "resend" {
+    return process.env.EMAIL_PROVIDER === "resend" ? "resend" : "console";
+  },
+  get resendApiKey(): string {
+    return process.env.RESEND_API_KEY?.trim() || "";
+  },
+  get emailFrom(): string {
+    return process.env.EMAIL_FROM?.trim() || "no-reply@aimediabypass.local";
+  },
+};

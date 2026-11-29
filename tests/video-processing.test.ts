@@ -1,0 +1,110 @@
+import { spawn } from "node:child_process";
+import fsp from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { env } from "@/lib/env";
+import { diffMetadataInspections, inspectVideoFile } from "@/lib/media/metadata";
+import { detectMediaSignature } from "@/lib/media/validation";
+import { generateVideoThumbnail, processVideoFile } from "@/lib/media/video-processor";
+
+async function runFfmpegRaw(args: string[]): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const p = spawn(env.ffmpegPath, args, { shell: false });
+    const errs: Buffer[] = [];
+    p.stderr.on("data", (d: Buffer) => errs.push(d));
+    p.on("error", reject);
+    p.on("close", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(Buffer.concat(errs).toString("utf8")));
+    });
+  });
+}
+
+describe("Real FFmpeg video inspection & transcoding", () => {
+  let tempDir = "";
+
+  afterAll(async () => {
+    if (tempDir) {
+      await fsp.rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("inspects video metadata including GPS/comment, transcodes & strips tags, and generates thumbnail", async () => {
+    tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "amb-vid-test-"));
+    const inputPath = path.join(tempDir, "source.mp4");
+    const outputPath = path.join(tempDir, "clean.mp4");
+    const thumbPath = path.join(tempDir, "thumb.webp");
+
+    await runFfmpegRaw([
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=duration=1.2:size=320x240:rate=24",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:duration=1.2",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-metadata",
+      "title=Synthetic Prompt Video",
+      "-metadata",
+      "comment=Generated with Runway Gen-3",
+      "-metadata",
+      "location=+37.7749-122.4194/",
+      inputPath,
+    ]);
+
+    const headBuf = await fsp.readFile(inputPath);
+    expect(detectMediaSignature(headBuf)?.format).toBe("mp4");
+
+    const before = await inspectVideoFile(inputPath, "mp4", headBuf.length);
+    expect(before.width).toBe(320);
+    expect(before.height).toBe(240);
+    expect(before.hasAudio).toBe(true);
+    expect(before.summary.hasGps).toBe(true);
+    expect(before.riskLevel).toBe("HIGH");
+
+    const res = await processVideoFile({
+      jobId: "test-video-job",
+      inputPath,
+      outputPath,
+      sourceFormat: "mp4",
+      durationSeconds: before.durationSeconds,
+      hasAudio: true,
+      rawParams: {
+        format: "mp4",
+        codec: "h264",
+        crf: 24,
+        width: 320,
+        height: 320,
+        aspectMode: "pad",
+        audioMode: "strip",
+        stripMetadata: true,
+        losslessRemux: false,
+        consentToDropProvenance: true,
+      },
+    });
+
+    expect(res.width).toBe(320);
+    expect(res.height).toBe(320);
+
+    const after = await inspectVideoFile(outputPath, "mp4", res.sizeBytes);
+    expect(after.hasAudio).toBe(false);
+    expect(after.summary.hasGps).toBe(false);
+    expect(after.fields.some((f) => f.key.includes("comment"))).toBe(false);
+
+    const diff = diffMetadataInspections(before, after);
+    expect(diff.removedCount).toBeGreaterThanOrEqual(2);
+
+    await generateVideoThumbnail(outputPath, thumbPath, after.durationSeconds);
+    const thumbBuf = await fsp.readFile(thumbPath);
+    expect(detectMediaSignature(thumbBuf)?.format).toBe("webp");
+  });
+});

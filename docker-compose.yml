@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: amb
+      POSTGRES_PASSWORD: amb_dev_password
+      POSTGRES_DB: ai_media_bypass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U amb -d ai_media_bypass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  app:
+    build:
+      context: .
+      args:
+        DB_PROVIDER: postgresql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://amb:amb_dev_password@postgres:5432/ai_media_bypass
+      AUTH_SECRET: change-this-in-production-to-at-least-32-chars
+      STORAGE_SIGNING_SECRET: change-this-storage-secret-32-chars-minimum
+      STORAGE_DRIVER: s3
+      S3_BUCKET: ai-media-bypass
+      S3_REGION: us-east-1
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin_password
+      S3_FORCE_PATH_STYLE: "true"
+      NEXT_PUBLIC_APP_URL: http://localhost:8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  pg_data:
+  minio_data:

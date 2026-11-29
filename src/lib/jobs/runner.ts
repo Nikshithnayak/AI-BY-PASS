@@ -1,0 +1,484 @@
+import crypto from "node:crypto";
+import fsp from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
+import { logger } from "@/lib/logger";
+import { buildStorageKey, getStorageProvider } from "@/lib/storage";
+import {
+  generateImageThumbnail,
+  ImageProcessParamsSchema,
+  processImageBuffer,
+} from "@/lib/media/image-processor";
+import {
+  diffMetadataInspections,
+  inspectImageBuffer,
+  inspectVideoFile,
+  type MediaMetadataInspection,
+} from "@/lib/media/metadata";
+import {
+  cancelActiveVideoProcess,
+  generateVideoThumbnail,
+  processVideoFile,
+  VideoProcessParamsSchema,
+} from "@/lib/media/video-processor";
+
+const cancelledJobIds = new Set<string>();
+const pendingQueue: string[] = [];
+let activeCount = 0;
+let recoveryRan = false;
+
+async function recoverStaleJobsIfNeeded() {
+  if (recoveryRan) return;
+  recoveryRan = true;
+  try {
+    const stale = await prisma.processingJob.findMany({
+      where: { status: { in: ["QUEUED", "RUNNING"] } },
+      select: { id: true },
+    });
+    for (const j of stale) {
+      await prisma.processingJob.update({
+        where: { id: j.id },
+        data: { status: "QUEUED", statusDetail: "Resuming after server restart" },
+      });
+      if (!pendingQueue.includes(j.id)) {
+        pendingQueue.push(j.id);
+      }
+    }
+    pumpQueue();
+  } catch (err) {
+    logger.error("job.recovery_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+export async function enqueueProcessingJob(input: {
+  workspaceId: string;
+  assetId: string;
+  createdById: string;
+  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "METADATA_SCRUB";
+  params: Record<string, unknown>;
+  batchId?: string | null;
+}) {
+  await recoverStaleJobsIfNeeded();
+  const job = await prisma.processingJob.create({
+    data: {
+      workspaceId: input.workspaceId,
+      assetId: input.assetId,
+      createdById: input.createdById,
+      batchId: input.batchId ?? null,
+      jobType: input.jobType,
+      status: "QUEUED",
+      progress: 0,
+      statusDetail: "Queued for worker",
+      paramsJson: JSON.stringify(input.params),
+    },
+  });
+
+  pendingQueue.push(job.id);
+  pumpQueue();
+  return job;
+}
+
+export async function cancelProcessingJob(jobId: string, workspaceId: string) {
+  const job = await prisma.processingJob.findFirst({
+    where: { id: jobId, workspaceId },
+  });
+  if (!job) return null;
+
+  if (job.status === "COMPLETED" || job.status === "FAILED" || job.status === "CANCELLED") {
+    return job;
+  }
+
+  cancelledJobIds.add(job.id);
+  cancelActiveVideoProcess(job.id);
+
+  return prisma.processingJob.update({
+    where: { id: job.id },
+    data: {
+      status: "CANCELLED",
+      statusDetail: "Cancelled by user",
+      completedAt: new Date(),
+    },
+  });
+}
+
+function pumpQueue() {
+  while (activeCount < env.workerConcurrency && pendingQueue.length > 0) {
+    const jobId = pendingQueue.shift();
+    if (!jobId) break;
+    activeCount++;
+    void executeJob(jobId).finally(() => {
+      activeCount--;
+      pumpQueue();
+    });
+  }
+}
+
+async function getBeforeInspection(
+  _assetId: string,
+  fallbackFn: () => Promise<MediaMetadataInspection>
+): Promise<MediaMetadataInspection> {
+  return fallbackFn();
+}
+
+async function executeJob(jobId: string) {
+  const storage = getStorageProvider();
+  const tempDir = await fsp.mkdtemp(
+    path.join(os.tmpdir(), `amb-job-${crypto.randomBytes(4).toString("hex")}-`)
+  );
+
+  try {
+    const job = await prisma.processingJob.findUnique({
+      where: { id: jobId },
+      include: { asset: true },
+    });
+    if (!job || cancelledJobIds.has(jobId) || job.status === "CANCELLED") {
+      return;
+    }
+
+    await prisma.processingJob.update({
+      where: { id: jobId },
+      data: {
+        status: "RUNNING",
+        progress: 5,
+        statusDetail: "Loading source media",
+        startedAt: new Date(),
+      },
+    });
+
+    const parsedParams = JSON.parse(job.paramsJson || "{}") as Record<string, unknown>;
+    const nextVersionAgg = await prisma.mediaVersion.aggregate({
+      where: { assetId: job.assetId },
+      _max: { versionNumber: true },
+    });
+    const versionNumber = (nextVersionAgg._max.versionNumber ?? 0) + 1;
+
+    if (job.asset.mediaType === "IMAGE") {
+      const srcBuf = await storage.getObjectBuffer(job.asset.storageKey);
+      if (cancelledJobIds.has(jobId)) return;
+
+      const beforeInspection = await getBeforeInspection(job.assetId, () =>
+        inspectImageBuffer(srcBuf, job.asset.format)
+      );
+
+      if (
+        beforeInspection.provenance.manifestPresent &&
+        parsedParams.stripMetadata !== false &&
+        !parsedParams.consentToDropProvenance
+      ) {
+        throw new Error(
+          "This image contains C2PA Content Credentials. Explicit user consent is required before stripping or re-encoding it."
+        );
+      }
+
+      await prisma.processingJob.update({
+        where: { id: jobId },
+        data: { progress: 35, statusDetail: "Processing image pixels & metadata" },
+      });
+
+      const imgParams = ImageProcessParamsSchema.parse(parsedParams);
+      const processed = await processImageBuffer(
+        srcBuf,
+        job.asset.format,
+        imgParams
+      );
+
+      if (cancelledJobIds.has(jobId)) return;
+
+      await prisma.processingJob.update({
+        where: { id: jobId },
+        data: { progress: 70, statusDetail: "Inspecting output & uploading" },
+      });
+
+      const afterInspection = await inspectImageBuffer(
+        processed.buffer,
+        processed.format
+      );
+      const diff = diffMetadataInspections(beforeInspection, afterInspection);
+
+      const ext = processed.format === "jpeg" ? ".jpg" : `.${processed.format}`;
+      const versionKey = buildStorageKey(
+        job.workspaceId,
+        job.assetId,
+        "versions",
+        ext
+      );
+      await storage.putObject(versionKey, processed.buffer, processed.mimeType);
+
+      const thumbBuf = await generateImageThumbnail(processed.buffer);
+      const thumbKey = buildStorageKey(
+        job.workspaceId,
+        job.assetId,
+        "thumbnails",
+        ".webp"
+      );
+      await storage.putObject(thumbKey, thumbBuf, "image/webp");
+
+      const version = await prisma.$transaction(async (tx) => {
+        const created = await tx.mediaVersion.create({
+          data: {
+            assetId: job.assetId,
+            jobId: job.id,
+            versionNumber,
+            label:
+              imgParams.label ||
+              (imgParams.losslessMetadataScrub
+                ? `Lossless Clean (${processed.format.toUpperCase()})`
+                : `${processed.format.toUpperCase()} · ${processed.width}×${processed.height}`),
+            mimeType: processed.mimeType,
+            format: processed.format,
+            sizeBytes: processed.sizeBytes,
+            width: processed.width,
+            height: processed.height,
+            codec: processed.format,
+            storageKey: versionKey,
+            thumbnailKey: thumbKey,
+            metadataStripped: imgParams.stripMetadata,
+            provenanceStatus: afterInspection.provenance.status,
+            settingsJson: JSON.stringify(imgParams),
+          },
+        });
+
+        await tx.metadataReport.create({
+          data: {
+            assetId: job.assetId,
+            versionId: created.id,
+            phase: "AFTER",
+            summaryJson: JSON.stringify({
+              ...afterInspection.summary,
+              fields: afterInspection.fields,
+              diff,
+            }),
+            rawMetadataJson: JSON.stringify(afterInspection.rawMetadata),
+            sensitiveFieldsJson: JSON.stringify(afterInspection.sensitiveFields),
+            aiTagsJson: JSON.stringify(afterInspection.aiTags),
+            riskLevel: afterInspection.riskLevel,
+            removedFieldsCount: diff.removedCount,
+            byteDelta: diff.byteDelta,
+          },
+        });
+
+        await tx.provenanceRecord.create({
+          data: {
+            assetId: job.assetId,
+            versionId: created.id,
+            status: afterInspection.provenance.status,
+            manifestPresent: afterInspection.provenance.manifestPresent,
+            generatorDetected: afterInspection.provenance.generatorDetected,
+            assertionsJson: JSON.stringify(afterInspection.provenance.assertions),
+            disclosuresJson: JSON.stringify(
+              afterInspection.provenance.disclosures
+            ),
+          },
+        });
+
+        await tx.processingJob.update({
+          where: { id: job.id },
+          data: {
+            status: "COMPLETED",
+            progress: 100,
+            statusDetail: `Completed (${diff.removedCount} metadata fields removed)`,
+            resultVersionId: created.id,
+            completedAt: new Date(),
+          },
+        });
+
+        return created;
+      });
+
+      logger.info("job.image_completed", {
+        jobId: job.id,
+        versionId: version.id,
+        removedFields: diff.removedCount,
+      });
+      return;
+    }
+
+    // VIDEO processing branch
+    const inputExt = job.asset.format === "mov" ? ".mov" : job.asset.format === "webm" ? ".webm" : ".mp4";
+    const inputPath = path.join(tempDir, `input${inputExt}`);
+    await storage.materializeToFile(job.asset.storageKey, inputPath);
+
+    if (cancelledJobIds.has(jobId)) return;
+
+    const beforeInspection = await getBeforeInspection(job.assetId, () =>
+      inspectVideoFile(inputPath, job.asset.format, job.asset.sizeBytes)
+    );
+
+    if (
+      beforeInspection.provenance.manifestPresent &&
+      parsedParams.stripMetadata !== false &&
+      !parsedParams.consentToDropProvenance
+    ) {
+      throw new Error(
+        "This video contains C2PA Content Credentials. Explicit user consent is required before stripping or transcoding it."
+      );
+    }
+
+    const vidParams = VideoProcessParamsSchema.parse(parsedParams);
+    const outputPath = path.join(tempDir, `output.${vidParams.format}`);
+    const thumbPath = path.join(tempDir, `thumb.webp`);
+
+    const processed = await processVideoFile({
+      jobId,
+      inputPath,
+      outputPath,
+      sourceFormat: job.asset.format,
+      durationSeconds: job.asset.durationSeconds,
+      hasAudio: Boolean(job.asset.hasAudio),
+      rawParams: vidParams,
+      onProgress: (pct, detail) => {
+        if (!cancelledJobIds.has(jobId)) {
+          void prisma.processingJob
+            .update({
+              where: { id: jobId },
+              data: { progress: pct, statusDetail: detail },
+            })
+            .catch(() => {});
+        }
+      },
+    });
+
+    if (cancelledJobIds.has(jobId)) return;
+
+    const afterInspection = await inspectVideoFile(
+      outputPath,
+      processed.format,
+      processed.sizeBytes
+    );
+    const diff = diffMetadataInspections(beforeInspection, afterInspection);
+
+    const versionKey = buildStorageKey(
+      job.workspaceId,
+      job.assetId,
+      "versions",
+      `.${processed.format}`
+    );
+    await storage.uploadFromFilePath(versionKey, outputPath, processed.mimeType);
+
+    let thumbKey: string | null = null;
+    try {
+      await generateVideoThumbnail(
+        outputPath,
+        thumbPath,
+        processed.durationSeconds
+      );
+      thumbKey = buildStorageKey(
+        job.workspaceId,
+        job.assetId,
+        "thumbnails",
+        ".webp"
+      );
+      await storage.uploadFromFilePath(thumbKey, thumbPath, "image/webp");
+    } catch {
+      thumbKey = job.asset.thumbnailKey;
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const created = await tx.mediaVersion.create({
+        data: {
+          assetId: job.assetId,
+          jobId: job.id,
+          versionNumber,
+          label:
+            vidParams.label ||
+            (vidParams.losslessRemux
+              ? `Lossless Scrub (${processed.format.toUpperCase()})`
+              : `${processed.format.toUpperCase()} · ${processed.width ?? "?"}×${processed.height ?? "?"}`),
+          mimeType: processed.mimeType,
+          format: processed.format,
+          sizeBytes: processed.sizeBytes,
+          width: processed.width,
+          height: processed.height,
+          durationSeconds: processed.durationSeconds,
+          codec: processed.codec,
+          storageKey: versionKey,
+          thumbnailKey: thumbKey,
+          metadataStripped: vidParams.stripMetadata,
+          provenanceStatus: afterInspection.provenance.status,
+          settingsJson: JSON.stringify(vidParams),
+        },
+      });
+
+      await tx.metadataReport.create({
+        data: {
+          assetId: job.assetId,
+          versionId: created.id,
+          phase: "AFTER",
+          summaryJson: JSON.stringify({
+            ...afterInspection.summary,
+            fields: afterInspection.fields,
+            diff,
+          }),
+          rawMetadataJson: JSON.stringify(afterInspection.rawMetadata),
+          sensitiveFieldsJson: JSON.stringify(afterInspection.sensitiveFields),
+          aiTagsJson: JSON.stringify(afterInspection.aiTags),
+          riskLevel: afterInspection.riskLevel,
+          removedFieldsCount: diff.removedCount,
+          byteDelta: diff.byteDelta,
+        },
+      });
+
+      await tx.provenanceRecord.create({
+        data: {
+          assetId: job.assetId,
+          versionId: created.id,
+          status: afterInspection.provenance.status,
+          manifestPresent: afterInspection.provenance.manifestPresent,
+          generatorDetected: afterInspection.provenance.generatorDetected,
+          assertionsJson: JSON.stringify(afterInspection.provenance.assertions),
+          disclosuresJson: JSON.stringify(afterInspection.provenance.disclosures),
+        },
+      });
+
+      await tx.processingJob.update({
+        where: { id: job.id },
+        data: {
+          status: "COMPLETED",
+          progress: 100,
+          statusDetail: `Completed (${diff.removedCount} metadata fields removed)`,
+          resultVersionId: created.id,
+          completedAt: new Date(),
+        },
+      });
+    });
+
+    logger.info("job.video_completed", {
+      jobId: job.id,
+      removedFields: diff.removedCount,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg === "JOB_CANCELLED" || cancelledJobIds.has(jobId)) {
+      await prisma.processingJob
+        .update({
+          where: { id: jobId },
+          data: {
+            status: "CANCELLED",
+            statusDetail: "Cancelled by user",
+            completedAt: new Date(),
+          },
+        })
+        .catch(() => {});
+    } else {
+      logger.error("job.failed", { jobId, error: msg });
+      await prisma.processingJob
+        .update({
+          where: { id: jobId },
+          data: {
+            status: "FAILED",
+            errorMessage: msg.slice(0, 1000),
+            statusDetail: "Processing failed",
+            completedAt: new Date(),
+          },
+        })
+        .catch(() => {});
+    }
+  } finally {
+    cancelledJobIds.delete(jobId);
+    await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  }
+}

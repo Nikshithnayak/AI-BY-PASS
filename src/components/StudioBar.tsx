@@ -1,0 +1,165 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Plus } from "lucide-react";
+
+const TABS = [
+  { href: "/", label: "Workbench" },
+  { href: "/library", label: "Archive" },
+  { href: "/jobs", label: "Queue" },
+  { href: "/settings", label: "Settings" },
+];
+
+export function StudioBar({
+  onAddMedia,
+  rightSlot,
+}: {
+  onAddMedia?: () => void;
+  rightSlot?: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [activeJobs, setActiveJobs] = useState(0);
+  const [ffmpegOk, setFfmpegOk] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    async function poll() {
+      try {
+        const [jobsRes, healthRes] = await Promise.all([
+          fetch("/api/v1/jobs"),
+          fetch("/api/v1/health"),
+        ]);
+        if (!alive) return;
+        if (jobsRes.ok) {
+          const j = await jobsRes.json();
+          const running = (j.jobs || []).filter(
+            (x: { status: string }) => x.status === "QUEUED" || x.status === "RUNNING"
+          ).length;
+          setActiveJobs(running);
+        }
+        if (healthRes.ok) {
+          const h = await healthRes.json();
+          setFfmpegOk(Boolean(h?.checks?.ffmpeg && h?.checks?.ffprobe));
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }
+    void poll();
+    const id = setInterval(poll, 3500);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  return (
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:h-[52px] sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
+      <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#2563EB] shadow-xs">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="4"
+                y="4"
+                width="16"
+                height="16"
+                rx="3"
+                stroke="#FFFFFF"
+                strokeWidth="2"
+              />
+              <path
+                d="M8 16L16 8"
+                stroke="#FFFFFF"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <circle cx="8.5" cy="8.5" r="1.5" fill="#FFFFFF" />
+            </svg>
+          </div>
+          <span className="font-display text-sm font-bold tracking-tight text-slate-900">
+            Ai Media Bypass
+          </span>
+        </Link>
+
+        <span
+          title={ffmpegOk ? "FFmpeg & Sharp online" : "Checking engine status"}
+          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium md:inline-flex ${
+            ffmpegOk === false
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : "border-emerald-200 bg-emerald-50 text-emerald-700"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              ffmpegOk === true
+                ? "bg-emerald-500"
+                : ffmpegOk === false
+                  ? "bg-rose-500"
+                  : "bg-slate-400"
+            }`}
+          />
+          {ffmpegOk === false ? "FFmpeg missing" : "Engine Ready"}
+        </span>
+      </div>
+
+      <nav
+        aria-label="Studio navigation"
+        className="order-3 flex w-full items-center justify-between gap-1 rounded-lg border border-slate-200/80 bg-slate-100 p-1 sm:order-none sm:w-auto sm:justify-start"
+      >
+        {TABS.map((t) => {
+          const active =
+            t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition sm:flex-none sm:px-3 ${
+                active
+                  ? "bg-white font-semibold text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <span>{t.label}</span>
+              {t.href === "/jobs" && activeJobs > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563EB] px-1 font-mono-tabular text-[10px] font-semibold text-white">
+                  {activeJobs}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="flex items-center gap-2">
+        {rightSlot}
+        {onAddMedia ? (
+          <button
+            type="button"
+            onClick={onAddMedia}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Add Media</span>
+          </button>
+        ) : (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Open Studio</span>
+          </Link>
+        )}
+      </div>
+    </header>
+  );
+}
