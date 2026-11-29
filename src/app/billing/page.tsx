@@ -423,6 +423,16 @@ function BillingContent() {
           </div>
         </>
       )}
+
+      <footer className="flex flex-wrap items-center justify-center gap-4 pt-2 text-[11px] text-slate-500">
+        <Link href="/privacy-policy" className="hover:text-slate-800 hover:underline">
+          Privacy Policy
+        </Link>
+        <span>·</span>
+        <Link href="/terms" className="hover:text-slate-800 hover:underline">
+          Terms of Service
+        </Link>
+      </footer>
     </main>
   );
 }

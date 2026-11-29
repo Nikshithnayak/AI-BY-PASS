@@ -153,6 +153,15 @@ function LoginForm() {
           >
             Create free account
           </Link>
+          <div className="mt-2 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+            <Link href="/privacy-policy" className="hover:text-slate-700 hover:underline">
+              Privacy Policy
+            </Link>
+            <span>·</span>
+            <Link href="/terms" className="hover:text-slate-700 hover:underline">
+              Terms of Service
+            </Link>
+          </div>
         </div>
       </div>
     </main>

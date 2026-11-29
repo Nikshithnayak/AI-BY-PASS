@@ -148,7 +148,7 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
     expect(healthRes.status).toBe(200);
     expect((await healthRes.json()).status).toBe("ok");
 
-    for (const route of ["/", "/login", "/register", "/billing"]) {
+    for (const route of ["/", "/login", "/register", "/billing", "/privacy-policy", "/terms"]) {
       const pageRes = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
       expect(pageRes.status).toBe(200);
     }

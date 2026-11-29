@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+import { StudioBar } from "@/components/StudioBar";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy — Ai Media Bypass",
+  description:
+    "How Ai Media Bypass processes uploaded media, metadata reports, account sessions, and YouPI-PG UPI payments.",
+};
+
+export default function PrivacyPolicyPage() {
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
+      <StudioBar />
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 p-4 sm:p-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+            <div>
+              <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
+                Privacy Policy
+              </h1>
+              <p className="text-xs text-slate-500">
+                Last updated: November 30, 2026
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <section className="space-y-1.5">
+              <h2 className="font-display text-sm font-bold text-slate-900">
+                1. Information We Collect
+              </h2>
+              <p>
+                When you create an account on <strong>Ai Media Bypass</strong>, we store your name,
+                email address, salted password hash (via scrypt), and session records. Session
+                cookies (<code className="font-mono-tabular">amb_session</code>) are HTTP-only and
+                used solely to keep you signed in to your workspace.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h2 className="font-display text-sm font-bold text-slate-900">
+                2. Uploaded Media &amp; Metadata Reports
+              </h2>
+              <p>
+                Images and videos you upload are stored in your private workspace storage solely to
+                inspect EXIF/XMP/PNG/MP4 metadata, scrub personal tags, and render exports requested
+                by you. Original and processed files are isolated to your workspace and served only
+                via authenticated routes or short-lived signed URLs. You can delete individual assets
+                in the <Link href="/library" className="font-semibold text-[#2563EB] hover:underline">Archive</Link>{" "}
+                or wipe your workspace media at any time in{" "}
+                <Link href="/settings" className="font-semibold text-[#2563EB] hover:underline">Settings</Link>.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h2 className="font-display text-sm font-bold text-slate-900">
+                3. Quotas &amp; UPI Payments (YouPI-PG)
+              </h2>
+              <p>
+                Free accounts track daily UTC image and video usage counts to enforce the daily free
+                quota. When upgrading to Pro Unlimited via <strong>YouPI-PG</strong>, checkout is
+                handled on the YouPI-PG UPI payment portal. Ai Media Bypass never collects or stores
+                credit card numbers, bank passwords, or UPI PINs—we store only the merchant order
+                ID, payment session ID, and subscription status verified via signed YouPI-PG API
+                responses and HMAC-SHA256 webhooks.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h2 className="font-display text-sm font-bold text-slate-900">
+                4. Data Sharing &amp; Retention
+              </h2>
+              <p>
+                We do not sell or share your uploaded media or account records with third-party
+                advertisers. Media retention can be configured in your workspace settings, and
+                deleting your files removes both the stored binary objects and associated metadata
+                reports.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h2 className="font-display text-sm font-bold text-slate-900">
+                5. Contact &amp; Legal Links
+              </h2>
+              <p>
+                Review our{" "}
+                <Link href="/terms" className="font-semibold text-[#2563EB] hover:underline">
+                  Terms of Service
+                </Link>{" "}
+                or manage your subscription on the{" "}
+                <Link href="/billing" className="font-semibold text-[#2563EB] hover:underline">
+                  Plans &amp; Billing
+                </Link>{" "}
+                page.
+              </p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
