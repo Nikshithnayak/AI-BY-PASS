@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import { prisma } from "@/lib/db";
-import { enqueueProcessingJob } from "@/lib/jobs/runner";
+import { enqueueQuotaCheckedJob } from "@/lib/jobs/runner";
 import { VideoProcessParamsSchema } from "@/lib/media/video-processor";
 
 const RequestSchema = z.object({
@@ -57,13 +57,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const job = await enqueueProcessingJob({
+  const queued = await enqueueQuotaCheckedJob({
     workspaceId: auth.ctx.workspace.id,
     assetId: asset.id,
     createdById: auth.ctx.user.id,
     jobType: "VIDEO_PROCESS",
+    mediaKind: "VIDEO",
     params: parsed.data.params,
   });
+  if (!queued.ok) return queued.response;
 
-  return NextResponse.json({ job }, { status: 202 });
+  return NextResponse.json({ job: queued.job }, { status: 202 });
 }

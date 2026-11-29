@@ -1,7 +1,12 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import type { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
+import { generateOpaqueToken, hashOpaqueToken } from "./password";
 
-const DEFAULT_USER_ID = "studio-default-user";
-const DEFAULT_WORKSPACE_ID = "studio-default-workspace";
+export const SESSION_COOKIE_NAME = "amb_session";
+const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 export interface AuthContext {
   sessionId: string;
@@ -22,75 +27,169 @@ export interface AuthContext {
   };
 }
 
-let cachedContextPromise: Promise<AuthContext> | null = null;
+function shouldUseSecureCookie(req?: NextRequest): boolean {
+  if (req) {
+    const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol;
+    if (proto.startsWith("https")) return true;
+    const host = req.headers.get("host") || "";
+    if (host.startsWith("localhost") || host.startsWith("127.0.0.1")) {
+      return false;
+    }
+  }
+  return env.appUrl.startsWith("https://");
+}
 
-async function ensureDefaultStudioContext(): Promise<AuthContext> {
-  const user = await prisma.user.upsert({
-    where: { id: DEFAULT_USER_ID },
-    update: {},
-    create: {
-      id: DEFAULT_USER_ID,
-      email: "studio@aimediabypass.local",
-      name: "Studio Owner",
-      role: "OWNER",
-      settings: {
-        create: {
-          defaultStripMetadata: true,
-          preserveColorProfile: true,
-          retentionDays: 90,
-          theme: "light",
-        },
-      },
+export function setSessionCookie(
+  res: NextResponse,
+  rawToken: string,
+  req?: NextRequest
+): void {
+  res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    secure: shouldUseSecureCookie(req),
+  });
+}
+
+export function clearSessionCookie(res: NextResponse, req?: NextRequest): void {
+  res.cookies.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+    secure: shouldUseSecureCookie(req),
+  });
+}
+
+export function extractRequestClientMeta(req: NextRequest): {
+  userAgent?: string;
+  ipAddress?: string;
+} {
+  const userAgent = req.headers.get("user-agent")?.slice(0, 300) || undefined;
+  const forwarded = req.headers.get("x-forwarded-for");
+  const ipAddress = (forwarded ? forwarded.split(",")[0] : req.headers.get("x-real-ip"))
+    ?.trim()
+    .slice(0, 80);
+  return { userAgent, ipAddress };
+}
+
+export async function createSessionForUser(
+  userId: string,
+  meta?: { userAgent?: string; ipAddress?: string }
+): Promise<{ sessionId: string; rawToken: string; expiresAt: Date }> {
+  const rawToken = generateOpaqueToken(32);
+  const tokenHash = hashOpaqueToken(rawToken);
+  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
+
+  const session = await prisma.session.create({
+    data: {
+      userId,
+      tokenHash,
+      userAgent: meta?.userAgent ?? null,
+      ipAddress: meta?.ipAddress ?? null,
+      expiresAt,
     },
   });
 
-  const workspace = await prisma.workspace.upsert({
-    where: { id: DEFAULT_WORKSPACE_ID },
-    update: {},
-    create: {
-      id: DEFAULT_WORKSPACE_ID,
-      name: "Studio Workspace",
-      slug: "studio-workspace",
-      ownerId: user.id,
+  return { sessionId: session.id, rawToken, expiresAt };
+}
+
+export async function deleteSessionByRawToken(rawToken: string): Promise<void> {
+  if (!rawToken) return;
+  const tokenHash = hashOpaqueToken(rawToken);
+  await prisma.session.deleteMany({ where: { tokenHash } }).catch(() => {});
+}
+
+export async function provisionPersonalWorkspace(
+  userId: string,
+  displayName: string
+) {
+  const cleanName = displayName.trim() || "Creator";
+  const slug = `studio-${userId.slice(-8)}-${crypto.randomBytes(3).toString("hex")}`;
+  return prisma.workspace.create({
+    data: {
+      name: `${cleanName}'s Studio`,
+      slug,
+      ownerId: userId,
       members: {
         create: {
-          userId: user.id,
+          userId,
           role: "OWNER",
         },
       },
     },
   });
+}
+
+export async function getOptionalAuthContext(): Promise<AuthContext | null> {
+  let rawToken = "";
+  try {
+    const cookieStore = await cookies();
+    rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value?.trim() || "";
+  } catch {
+    return null;
+  }
+  if (!rawToken) return null;
+
+  const tokenHash = hashOpaqueToken(rawToken);
+  const session = await prisma.session.findUnique({
+    where: { tokenHash },
+    include: {
+      user: {
+        include: {
+          memberships: {
+            include: { workspace: true },
+            orderBy: { createdAt: "asc" },
+            take: 1,
+          },
+          ownedWorkspaces: {
+            orderBy: { createdAt: "asc" },
+            take: 1,
+          },
+        },
+      },
+    },
+  });
+
+  if (!session) return null;
+  if (session.expiresAt <= new Date()) {
+    await prisma.session.deleteMany({ where: { id: session.id } }).catch(() => {});
+    return null;
+  }
+
+  let membership = session.user.memberships[0];
+  let workspace = membership?.workspace ?? session.user.ownedWorkspaces[0];
+
+  if (!workspace) {
+    workspace = await provisionPersonalWorkspace(session.user.id, session.user.name);
+  }
 
   return {
-    sessionId: "open-studio-session",
+    sessionId: session.id,
     user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      avatarUrl: user.avatarUrl,
-      emailVerifiedAt: user.emailVerifiedAt,
-      googleId: user.googleId,
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+      avatarUrl: session.user.avatarUrl,
+      emailVerifiedAt: session.user.emailVerifiedAt,
+      googleId: session.user.googleId,
     },
     workspace: {
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
       storageQuotaBytes: workspace.storageQuotaBytes,
-      role: "OWNER",
+      role: membership?.role || "OWNER",
     },
   };
 }
 
-export async function getAuthContext(): Promise<AuthContext> {
-  if (!cachedContextPromise) {
-    cachedContextPromise = ensureDefaultStudioContext().catch((err) => {
-      cachedContextPromise = null;
-      throw err;
-    });
-  }
-  return cachedContextPromise;
+export async function getAuthContext(): Promise<AuthContext | null> {
+  return getOptionalAuthContext();
 }
 
 export function clearCachedStudioContext() {
-  cachedContextPromise = null;
+  // Sessions are resolved live from PostgreSQL/SQLite; kept as a safe hook.
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import { prisma } from "@/lib/db";
-import { enqueueProcessingJob } from "@/lib/jobs/runner";
+import { enqueueQuotaCheckedJob } from "@/lib/jobs/runner";
 
 const ScrubSchema = z.object({
   mode: z.enum(["lossless", "reencode"]).default("lossless"),
@@ -80,13 +80,15 @@ export async function POST(
           label: isLossless ? "Metadata Scrub (Container Remux)" : "Metadata Scrub (Clean Encode)",
         };
 
-  const job = await enqueueProcessingJob({
+  const queued = await enqueueQuotaCheckedJob({
     workspaceId: auth.ctx.workspace.id,
     assetId: asset.id,
     createdById: auth.ctx.user.id,
     jobType: "METADATA_SCRUB",
+    mediaKind: asset.mediaType === "VIDEO" ? "VIDEO" : "IMAGE",
     params: jobParams,
   });
+  if (!queued.ok) return queued.response;
 
-  return NextResponse.json({ job }, { status: 202 });
+  return NextResponse.json({ job: queued.job }, { status: 202 });
 }

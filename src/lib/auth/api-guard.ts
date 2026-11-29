@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthContext, type AuthContext } from "./session";
+import { getOptionalAuthContext, type AuthContext } from "./session";
 
 export function apiError(
   status: number,
@@ -22,6 +22,16 @@ export function apiError(
 export async function requireApiAuth(): Promise<
   { ok: true; ctx: AuthContext } | { ok: false; response: NextResponse }
 > {
-  const ctx = await getAuthContext();
+  const ctx = await getOptionalAuthContext();
+  if (!ctx) {
+    return {
+      ok: false,
+      response: apiError(
+        401,
+        "AUTH_REQUIRED",
+        "Sign in or create an account to process and store media."
+      ),
+    };
+  }
   return { ok: true, ctx };
 }

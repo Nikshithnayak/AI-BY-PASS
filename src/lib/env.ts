@@ -131,4 +131,47 @@ export const env = {
   get emailFrom(): string {
     return process.env.EMAIL_FROM?.trim() || "no-reply@aimediabypass.local";
   },
+  get freeDailyImageLimit(): number {
+    const n = Number(process.env.FREE_DAILY_IMAGE_LIMIT || "2");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
+  },
+  get freeDailyVideoLimit(): number {
+    const n = Number(process.env.FREE_DAILY_VIDEO_LIMIT || "1");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
+  },
+  get stripeSecretKey(): string {
+    return process.env.STRIPE_SECRET_KEY?.trim() || "";
+  },
+  get stripeWebhookSecret(): string {
+    return process.env.STRIPE_WEBHOOK_SECRET?.trim() || "";
+  },
+  get stripePriceId(): string {
+    return process.env.STRIPE_PRICE_ID?.trim() || "";
+  },
+  get stripeEnabled(): boolean {
+    return Boolean(this.stripeSecretKey);
+  },
+  get razorpayKeyId(): string {
+    return process.env.RAZORPAY_KEY_ID?.trim() || "";
+  },
+  get razorpayKeySecret(): string {
+    return process.env.RAZORPAY_KEY_SECRET?.trim() || "";
+  },
+  get razorpayWebhookSecret(): string {
+    return process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
+  },
+  get razorpayPlanId(): string {
+    return process.env.RAZORPAY_PLAN_ID?.trim() || "";
+  },
+  get razorpayCurrency(): string {
+    return (process.env.RAZORPAY_CURRENCY?.trim() || "USD").toUpperCase();
+  },
+  get razorpayAmount(): number {
+    const fallback = this.razorpayCurrency === "INR" ? 8500 : 100;
+    const n = Number(process.env.RAZORPAY_AMOUNT || String(fallback));
+    return Number.isFinite(n) && n >= 100 ? Math.floor(n) : fallback;
+  },
+  get razorpayEnabled(): boolean {
+    return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
+  },
 };

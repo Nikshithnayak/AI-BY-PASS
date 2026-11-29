@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
+import { quotaExceededResponse, refundDailyQuota, reserveDailyQuota } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { enqueueProcessingJob } from "@/lib/jobs/runner";
 import { ImageProcessParamsSchema } from "@/lib/media/image-processor";
@@ -52,21 +53,46 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const reservation = await reserveDailyQuota(
+    auth.ctx.user.id,
+    parsed.data.mediaType,
+    assets.length
+  );
+  if (!reservation.allowed) {
+    return quotaExceededResponse(parsed.data.mediaType, reservation.summary);
+  }
+
   const batchId = `batch_${crypto.randomBytes(6).toString("hex")}`;
   const jobType =
     parsed.data.mediaType === "IMAGE" ? "IMAGE_PROCESS" : "VIDEO_PROCESS";
 
   const jobs = [];
-  for (const asset of assets) {
-    const job = await enqueueProcessingJob({
-      workspaceId: auth.ctx.workspace.id,
-      assetId: asset.id,
-      createdById: auth.ctx.user.id,
-      jobType,
-      params: validatedParams.data,
-      batchId,
-    });
-    jobs.push(job);
+  try {
+    for (const asset of assets) {
+      const job = await enqueueProcessingJob({
+        workspaceId: auth.ctx.workspace.id,
+        assetId: asset.id,
+        createdById: auth.ctx.user.id,
+        jobType,
+        params: validatedParams.data,
+        batchId,
+        quotaReservation: reservation.isPro
+          ? undefined
+          : { kind: parsed.data.mediaType, dateKey: reservation.dateKey },
+      });
+      jobs.push(job);
+    }
+  } catch (err) {
+    const unqueued = assets.length - jobs.length;
+    if (!reservation.isPro && unqueued > 0) {
+      await refundDailyQuota(
+        auth.ctx.user.id,
+        parsed.data.mediaType,
+        reservation.dateKey,
+        unqueued
+      );
+    }
+    throw err;
   }
 
   return NextResponse.json({ batchId, count: jobs.length, jobs }, { status: 202 });

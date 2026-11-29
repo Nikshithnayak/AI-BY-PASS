@@ -1,0 +1,220 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
+
+export type QuotaMediaKind = "IMAGE" | "VIDEO";
+
+export interface BillingQuotaSummary {
+  plan: "FREE" | "PRO";
+  status: string;
+  provider: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  isPro: boolean;
+  priceUsdCents: number;
+  quota: {
+    dateKey: string;
+    resetsAt: string;
+    imageUsed: number;
+    imageLimit: number;
+    videoUsed: number;
+    videoLimit: number;
+    imageRemaining: number | null;
+    videoRemaining: number | null;
+  };
+  gateways: {
+    stripeEnabled: boolean;
+    razorpayEnabled: boolean;
+  };
+}
+
+export function getUtcDateKey(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function getUtcResetIso(now = new Date()): string {
+  const tomorrow = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0)
+  );
+  return tomorrow.toISOString();
+}
+
+export function isSubscriptionActive(
+  sub: {
+    plan: string;
+    status: string;
+    currentPeriodEnd: Date | null;
+  } | null,
+  now = new Date()
+): boolean {
+  if (!sub) return false;
+  if (sub.plan !== "PRO" || sub.status !== "ACTIVE") return false;
+  if (sub.currentPeriodEnd && sub.currentPeriodEnd <= now) return false;
+  return true;
+}
+
+export async function getBillingAndQuotaSummary(
+  userId: string
+): Promise<BillingQuotaSummary> {
+  const now = new Date();
+  const dateKey = getUtcDateKey(now);
+  const [sub, usage] = await Promise.all([
+    prisma.subscription.findUnique({ where: { userId } }),
+    prisma.dailyQuotaUsage.findUnique({
+      where: { userId_dateKey: { userId, dateKey } },
+    }),
+  ]);
+
+  const isPro = isSubscriptionActive(sub, now);
+  const imageUsed = usage?.imageCount ?? 0;
+  const videoUsed = usage?.videoCount ?? 0;
+  const imageLimit = env.freeDailyImageLimit;
+  const videoLimit = env.freeDailyVideoLimit;
+
+  return {
+    plan: isPro ? "PRO" : "FREE",
+    status: isPro ? "ACTIVE" : sub?.status || "INACTIVE",
+    provider: sub?.provider ?? null,
+    currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
+    cancelAtPeriodEnd: Boolean(sub?.cancelAtPeriodEnd),
+    isPro,
+    priceUsdCents: 100,
+    quota: {
+      dateKey,
+      resetsAt: getUtcResetIso(now),
+      imageUsed,
+      imageLimit,
+      videoUsed,
+      videoLimit,
+      imageRemaining: isPro ? null : Math.max(0, imageLimit - imageUsed),
+      videoRemaining: isPro ? null : Math.max(0, videoLimit - videoUsed),
+    },
+    gateways: {
+      stripeEnabled: env.stripeEnabled,
+      razorpayEnabled: env.razorpayEnabled,
+    },
+  };
+}
+
+export type QuotaReservationResult =
+  | {
+      allowed: true;
+      isPro: boolean;
+      dateKey: string;
+      reservedCount: number;
+    }
+  | {
+      allowed: false;
+      summary: BillingQuotaSummary;
+    };
+
+/**
+ * Atomically checks active Pro status or reserves `count` daily quota slots
+ * for the authenticated user on today's UTC dateKey.
+ */
+export async function reserveDailyQuota(
+  userId: string,
+  kind: QuotaMediaKind,
+  count = 1
+): Promise<QuotaReservationResult> {
+  const now = new Date();
+  const dateKey = getUtcDateKey(now);
+  const limit =
+    kind === "IMAGE" ? env.freeDailyImageLimit : env.freeDailyVideoLimit;
+
+  const reserved = await prisma.$transaction(async (tx) => {
+    const sub = await tx.subscription.findUnique({ where: { userId } });
+    if (isSubscriptionActive(sub, now)) {
+      return { allowed: true as const, isPro: true, dateKey, reservedCount: 0 };
+    }
+
+    if (count > limit) {
+      return { allowed: false as const };
+    }
+
+    await tx.dailyQuotaUsage.upsert({
+      where: { userId_dateKey: { userId, dateKey } },
+      update: {},
+      create: { userId, dateKey, imageCount: 0, videoCount: 0 },
+    });
+
+    const maxAllowedBefore = limit - count;
+    const updated =
+      kind === "IMAGE"
+        ? await tx.dailyQuotaUsage.updateMany({
+            where: {
+              userId,
+              dateKey,
+              imageCount: { lte: maxAllowedBefore },
+            },
+            data: { imageCount: { increment: count } },
+          })
+        : await tx.dailyQuotaUsage.updateMany({
+            where: {
+              userId,
+              dateKey,
+              videoCount: { lte: maxAllowedBefore },
+            },
+            data: { videoCount: { increment: count } },
+          });
+
+    if (updated.count === 0) {
+      return { allowed: false as const };
+    }
+
+    return { allowed: true as const, isPro: false, dateKey, reservedCount: count };
+  });
+
+  if (!reserved.allowed) {
+    const summary = await getBillingAndQuotaSummary(userId);
+    return { allowed: false, summary };
+  }
+
+  return reserved;
+}
+
+export async function refundDailyQuota(
+  userId: string,
+  kind: QuotaMediaKind,
+  dateKey: string,
+  count = 1
+): Promise<void> {
+  if (!userId || !dateKey || count <= 0) return;
+  try {
+    if (kind === "IMAGE") {
+      await prisma.dailyQuotaUsage.updateMany({
+        where: { userId, dateKey, imageCount: { gte: count } },
+        data: { imageCount: { decrement: count } },
+      });
+    } else {
+      await prisma.dailyQuotaUsage.updateMany({
+        where: { userId, dateKey, videoCount: { gte: count } },
+        data: { videoCount: { decrement: count } },
+      });
+    }
+  } catch {
+    // non-fatal refund guard
+  }
+}
+
+export function quotaExceededResponse(
+  kind: QuotaMediaKind,
+  summary: BillingQuotaSummary
+): NextResponse {
+  const limit =
+    kind === "IMAGE" ? summary.quota.imageLimit : summary.quota.videoLimit;
+  const used =
+    kind === "IMAGE" ? summary.quota.imageUsed : summary.quota.videoUsed;
+  const noun = kind === "IMAGE" ? "images" : "video";
+  return NextResponse.json(
+    {
+      error: {
+        code: "SUBSCRIPTION_REQUIRED",
+        message: `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Pro ($1/mo) for unlimited processing or create another account.`,
+        upgradeUrl: "/billing",
+        billing: summary,
+      },
+    },
+    { status: 402 }
+  );
+}

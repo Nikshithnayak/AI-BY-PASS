@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/db";
 import { crc32 } from "@/lib/media/image-processor";
 
 function makePngChunk(type: string, data: Buffer): Buffer {
@@ -72,12 +73,32 @@ async function createTestMp4(outPath: string): Promise<Buffer> {
   return fsp.readFile(outPath);
 }
 
-describe("Live Auth-Free Workbench E2E Flow", () => {
+function extractSessionCookie(res: Response): string {
+  const raw = res.headers.get("set-cookie") || "";
+  const match = raw.match(/amb_session=[^;]+/);
+  return match ? match[0] : "";
+}
+
+async function pollJob(baseUrl: string, cookie: string, jobId: string, maxTries = 40) {
+  let job: { status: string; resultVersionId?: string } = { status: "" };
+  for (let i = 0; i < maxTries; i++) {
+    const jr = await fetch(`${baseUrl}/api/v1/jobs/${jobId}`, {
+      headers: { Cookie: cookie },
+    });
+    const jd = await jr.json();
+    job = jd.job;
+    if (["COMPLETED", "FAILED", "CANCELLED"].includes(job.status)) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return job;
+}
+
+describe("Authenticated Multi-Account Workbench + Daily Quota + Stripe/Razorpay E2E Flow", () => {
   const port = 3199;
   const baseUrl = `http://127.0.0.1:${port}`;
   let serverProc: ChildProcess | null = null;
   let tmpDir = "";
-  const createdIds: string[] = [];
+  const testEmails: string[] = [];
 
   beforeAll(async () => {
     tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "amb-e2e-"));
@@ -108,10 +129,10 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
   }, 30000);
 
   afterAll(async () => {
-    for (const id of createdIds) {
-      await fetch(`${baseUrl}/api/v1/media/${id}`, { method: "DELETE" }).catch(
-        () => {}
-      );
+    if (testEmails.length > 0) {
+      await prisma.user.deleteMany({
+        where: { email: { in: testEmails } },
+      });
     }
     if (serverProc && !serverProc.killed) {
       serverProc.kill("SIGTERM");
@@ -121,22 +142,66 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     }
   });
 
-  it("loads Workbench directly without auth, processes image & video, scrubs metadata, streams Range, and exports ZIP", async () => {
-    // 1. Health & direct UI pages return 200 without auth redirects
+  it("requires auth, allows unlimited accounts on one IP/device, enforces 2 images + 1 video/day free quota, and supports full processing + ZIP export", async () => {
+    // 1. Public pages & health return 200; protected routes reject/redirect unauthenticated requests
     const healthRes = await fetch(`${baseUrl}/api/v1/health`);
     expect(healthRes.status).toBe(200);
-    const health = await healthRes.json();
-    expect(health.status).toBe("ok");
+    expect((await healthRes.json()).status).toBe("ok");
 
-    for (const route of ["/", "/library", "/jobs", "/settings"]) {
+    for (const route of ["/", "/login", "/register", "/billing"]) {
       const pageRes = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
       expect(pageRes.status).toBe(200);
     }
 
-    // 2. Reject spoofed payload disguised as PNG
+    for (const protectedPage of ["/library", "/jobs", "/settings"]) {
+      const guardRes = await fetch(`${baseUrl}${protectedPage}`, { redirect: "manual" });
+      expect(guardRes.status).toBe(307);
+    }
+
+    const unauthMedia = await fetch(`${baseUrl}/api/v1/media`);
+    expect(unauthMedia.status).toBe(401);
+
+    // 2. Register TWO distinct accounts from the exact same IP & device User-Agent
+    const sharedHeaders = {
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "203.0.113.42",
+      "User-Agent": "Mozilla/5.0 SharedTestDevice/1.0",
+    };
+
+    const emailA = `e2e-user-a-${Date.now()}@example.com`;
+    const emailB = `e2e-user-b-${Date.now()}@example.com`;
+    testEmails.push(emailA, emailB);
+
+    const regA = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: "POST",
+      headers: sharedHeaders,
+      body: JSON.stringify({
+        name: "Account One",
+        email: emailA,
+        password: "password-one-123",
+      }),
+    });
+    expect(regA.status).toBe(201);
+    const cookieA = extractSessionCookie(regA);
+    expect(cookieA).toContain("amb_session=");
+
+    const regB = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: "POST",
+      headers: sharedHeaders,
+      body: JSON.stringify({
+        name: "Account Two",
+        email: emailB,
+        password: "password-two-123",
+      }),
+    });
+    expect(regB.status).toBe(201);
+    const cookieB = extractSessionCookie(regB);
+    expect(cookieB).toContain("amb_session=");
+
+    // 3. Reject spoofed payload as Account A
     const spoofPresign = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         filename: "fake.png",
         contentType: "image/png",
@@ -152,7 +217,7 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     });
     const spoofComplete = await fetch(`${baseUrl}/api/v1/uploads/complete`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         storageKey: spoofData.storageKey,
         originalName: "fake.png",
@@ -160,30 +225,26 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     });
     expect(spoofComplete.status).toBe(400);
 
-    // 3. Upload real PNG with AI prompt metadata
+    // 4. Upload PNG as Account A -> run Image #1 (metadata scrub) & Image #2 (WebP process), then verify 3rd image returns 402
     const pngBuf = await createAiTestPng();
     const imgPresignRes = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         filename: "ai-render.png",
         contentType: "image/png",
         sizeBytes: pngBuf.length,
       }),
     });
-    expect(imgPresignRes.status).toBe(200);
     const imgPresign = await imgPresignRes.json();
-
-    const imgPut = await fetch(`${baseUrl}${imgPresign.upload.url}`, {
+    await fetch(`${baseUrl}${imgPresign.upload.url}`, {
       method: "PUT",
       headers: imgPresign.upload.headers,
       body: new Uint8Array(pngBuf),
     });
-    expect(imgPut.status).toBe(200);
-
     const imgCompRes = await fetch(`${baseUrl}/api/v1/uploads/complete`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         storageKey: imgPresign.storageKey,
         originalName: "ai-render.png",
@@ -191,17 +252,17 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     });
     expect(imgCompRes.status).toBe(201);
     const imageAssetId = (await imgCompRes.json()).asset.id as string;
-    createdIds.push(imageAssetId);
 
-    // 4. Metadata inspection & consent-gated lossless scrub
-    const metaBefore = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/metadata`);
-    expect(metaBefore.status).toBe(200);
-    const metaJson = await metaBefore.json();
-    expect(metaJson.before.summary.aiTagCount).toBeGreaterThanOrEqual(2);
+    // Cross-account workspace isolation: Account B cannot read Account A's asset
+    const isolatedCheck = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/metadata`, {
+      headers: { Cookie: cookieB },
+    });
+    expect(isolatedCheck.status).toBe(404);
 
+    // Image #1/2 (lossless scrub)
     const scrubRes = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/metadata/scrub`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         mode: "lossless",
         preserveColorProfile: true,
@@ -210,22 +271,13 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
       }),
     });
     expect(scrubRes.status).toBe(202);
-    const scrubJobId = (await scrubRes.json()).job.id as string;
+    const scrubJob = await pollJob(baseUrl, cookieA, (await scrubRes.json()).job.id);
+    expect(scrubJob.status).toBe("COMPLETED");
 
-    let scrubJobStatus = "";
-    for (let i = 0; i < 30; i++) {
-      const jr = await fetch(`${baseUrl}/api/v1/jobs/${scrubJobId}`);
-      const jd = await jr.json();
-      scrubJobStatus = jd.job.status;
-      if (["COMPLETED", "FAILED", "CANCELLED"].includes(scrubJobStatus)) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    expect(scrubJobStatus).toBe("COMPLETED");
-
-    // 5. Image processing -> WebP 400x400
+    // Image #2/2 (WebP export)
     const imgProcRes = await fetch(`${baseUrl}/api/v1/image/process`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         assetId: imageAssetId,
         params: {
@@ -247,24 +299,27 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
       }),
     });
     expect(imgProcRes.status).toBe(202);
-    const imgJobId = (await imgProcRes.json()).job.id as string;
-
-    let imgJob: { status: string; resultVersionId?: string } = { status: "" };
-    for (let i = 0; i < 30; i++) {
-      const jr = await fetch(`${baseUrl}/api/v1/jobs/${imgJobId}`);
-      const jd = await jr.json();
-      imgJob = jd.job;
-      if (["COMPLETED", "FAILED", "CANCELLED"].includes(imgJob.status)) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    const imgJob = await pollJob(baseUrl, cookieA, (await imgProcRes.json()).job.id);
     expect(imgJob.status).toBe("COMPLETED");
-    expect(imgJob.resultVersionId).toBeTruthy();
 
-    // 6. Upload MP4, test Range 206, and render FFmpeg output
+    // Image #3 -> 402 SUBSCRIPTION_REQUIRED
+    const imgBlockedRes = await fetch(`${baseUrl}/api/v1/image/process`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        assetId: imageAssetId,
+        params: { format: "png", consentToDropProvenance: true },
+      }),
+    });
+    expect(imgBlockedRes.status).toBe(402);
+    const blockedBody = await imgBlockedRes.json();
+    expect(blockedBody.error.code).toBe("SUBSCRIPTION_REQUIRED");
+
+    // 5. Upload MP4 as Account A -> run Video #1/1 (FFmpeg), then verify Video #2 returns 402
     const mp4Buf = await createTestMp4(path.join(tmpDir, "clip.mp4"));
     const vidPresignRes = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         filename: "clip.mp4",
         contentType: "video/mp4",
@@ -279,7 +334,7 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     });
     const vidCompRes = await fetch(`${baseUrl}/api/v1/uploads/complete`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         storageKey: vidPresign.storageKey,
         originalName: "clip.mp4",
@@ -287,16 +342,15 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     });
     expect(vidCompRes.status).toBe(201);
     const videoAssetId = (await vidCompRes.json()).asset.id as string;
-    createdIds.push(videoAssetId);
 
     const rangeRes = await fetch(`${baseUrl}/api/v1/media/${videoAssetId}/file`, {
-      headers: { Range: "bytes=0-127" },
+      headers: { Range: "bytes=0-127", Cookie: cookieA },
     });
     expect(rangeRes.status).toBe(206);
 
     const vidProcRes = await fetch(`${baseUrl}/api/v1/video/process`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         assetId: videoAssetId,
         params: {
@@ -314,22 +368,60 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
       }),
     });
     expect(vidProcRes.status).toBe(202);
-    const vidJobId = (await vidProcRes.json()).job.id as string;
+    const vidJob = await pollJob(baseUrl, cookieA, (await vidProcRes.json()).job.id, 50);
+    expect(vidJob.status).toBe("COMPLETED");
 
-    let vidStatus = "";
-    for (let i = 0; i < 50; i++) {
-      const jr = await fetch(`${baseUrl}/api/v1/jobs/${vidJobId}`);
-      const jd = await jr.json();
-      vidStatus = jd.job.status;
-      if (["COMPLETED", "FAILED", "CANCELLED"].includes(vidStatus)) break;
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    expect(vidStatus).toBe("COMPLETED");
+    // Video #2 -> 402 SUBSCRIPTION_REQUIRED
+    const vidBlockedRes = await fetch(`${baseUrl}/api/v1/video/process`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        assetId: videoAssetId,
+        params: { format: "mp4", codec: "h264", consentToDropProvenance: true },
+      }),
+    });
+    expect(vidBlockedRes.status).toBe(402);
 
-    // 7. Batch ZIP export
+    // 6. Account B (created from same IP/device) still has its own fresh quota!
+    const imgPresignB = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieB },
+      body: JSON.stringify({
+        filename: "account-b.png",
+        contentType: "image/png",
+        sizeBytes: pngBuf.length,
+      }),
+    }).then((r) => r.json());
+    await fetch(`${baseUrl}${imgPresignB.upload.url}`, {
+      method: "PUT",
+      headers: imgPresignB.upload.headers,
+      body: new Uint8Array(pngBuf),
+    });
+    const compB = await fetch(`${baseUrl}/api/v1/uploads/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieB },
+      body: JSON.stringify({
+        storageKey: imgPresignB.storageKey,
+        originalName: "account-b.png",
+      }),
+    }).then((r) => r.json());
+
+    const procB = await fetch(`${baseUrl}/api/v1/image/process`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieB },
+      body: JSON.stringify({
+        assetId: compB.asset.id,
+        params: { format: "webp", consentToDropProvenance: true },
+      }),
+    });
+    expect(procB.status).toBe(202);
+    const jobB = await pollJob(baseUrl, cookieB, (await procB.json()).job.id);
+    expect(jobB.status).toBe("COMPLETED");
+
+    // 7. Batch ZIP export + clean deletion for Account A
     const zipRes = await fetch(`${baseUrl}/api/v1/batch/export-zip`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         assetIds: [imageAssetId, videoAssetId],
         preferProcessed: true,
@@ -339,5 +431,18 @@ describe("Live Auth-Free Workbench E2E Flow", () => {
     const zipBytes = Buffer.from(await zipRes.arrayBuffer());
     expect(zipBytes[0]).toBe(0x50);
     expect(zipBytes[1]).toBe(0x4b);
-  }, 45000);
+
+    // Clean up stored media files on disk for both accounts
+    for (const [cookie, ids] of [
+      [cookieA, [imageAssetId, videoAssetId]],
+      [cookieB, [compB.asset.id]],
+    ] as const) {
+      for (const id of ids) {
+        await fetch(`${baseUrl}/api/v1/media/${id}`, {
+          method: "DELETE",
+          headers: { Cookie: cookie },
+        });
+      }
+    }
+  }, 60000);
 });

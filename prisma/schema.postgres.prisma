@@ -27,6 +27,8 @@ model User {
   mediaAssets         MediaAsset[]
   processingJobs      ProcessingJob[]
   settings            UserSetting?
+  subscription        Subscription?
+  dailyQuotas         DailyQuotaUsage[]
   auditLogs           AuditLog[]
 }
 
@@ -272,4 +274,52 @@ model AuditLog {
   user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, createdAt])
+}
+
+model Subscription {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  plan                   String    @default("FREE") // FREE | PRO
+  status                 String    @default("INACTIVE") // INACTIVE | ACTIVE | PAST_DUE | CANCELED
+  provider               String?   // stripe | razorpay
+  providerCustomerId     String?
+  providerSubscriptionId String?
+  providerOrderId        String?
+  providerPaymentId      String?
+  amountUsdCents         Int       @default(100)
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([providerCustomerId])
+  @@index([providerSubscriptionId])
+  @@index([providerOrderId])
+}
+
+model DailyQuotaUsage {
+  id         String   @id @default(cuid())
+  userId     String
+  dateKey    String   // YYYY-MM-DD (UTC)
+  imageCount Int      @default(0)
+  videoCount Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dateKey])
+  @@index([dateKey])
+}
+
+model PaymentWebhookEvent {
+  id        String   @id @default(cuid())
+  provider  String
+  eventId   String
+  eventType String
+  createdAt DateTime @default(now())
+
+  @@unique([provider, eventId])
 }

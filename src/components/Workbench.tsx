@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -20,13 +21,16 @@ import {
   Image as ImageIcon,
   Layers,
   Loader2,
+  LogIn,
   Plus,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Square,
   Trash2,
   UploadCloud,
+  UserPlus,
 } from "lucide-react";
 import { formatBytes, formatDuration } from "@/lib/format";
 import { SYSTEM_IMAGE_PRESETS, SYSTEM_VIDEO_PRESETS } from "@/lib/presets";
@@ -214,11 +218,29 @@ export function Workbench() {
     errorMessage: string | null;
   } | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
 
   const loadAssets = useCallback(
     async (preferId?: string) => {
       try {
+        const meRes = await fetch("/api/v1/auth/me");
+        const me = await meRes.json().catch(() => null);
+        if (!me?.authenticated) {
+          setAuthenticated(false);
+          setAssets([]);
+          setSelectedId("");
+          return;
+        }
+        setAuthenticated(true);
+
         const res = await fetch("/api/v1/media?limit=60");
+        if (res.status === 401) {
+          setAuthenticated(false);
+          setAssets([]);
+          return;
+        }
         const json = await res.json();
         if (!res.ok) throw new Error(json?.error?.message || "Failed to load media");
         const list = (json.items || []) as MediaAssetItem[];
@@ -239,6 +261,9 @@ export function Workbench() {
 
   useEffect(() => {
     void loadAssets();
+    const onRefresh = () => void loadAssets();
+    window.addEventListener("amb:refresh-bar", onRefresh);
+    return () => window.removeEventListener("amb:refresh-bar", onRefresh);
   }, [loadAssets]);
 
   const currentAsset = useMemo(
@@ -279,6 +304,7 @@ export function Workbench() {
         setActiveJob(json.job);
         if (json.job.status === "COMPLETED") {
           clearInterval(timer);
+          window.dispatchEvent(new Event("amb:refresh-bar"));
           await loadAssets(currentAsset?.id);
           if (json.resultVersion?.id && currentAsset) {
             setActiveVersionId(json.resultVersion.id);
@@ -287,6 +313,7 @@ export function Workbench() {
           }
         } else if (json.job.status === "FAILED" || json.job.status === "CANCELLED") {
           clearInterval(timer);
+          window.dispatchEvent(new Event("amb:refresh-bar"));
           if (json.job.errorMessage) setError(json.job.errorMessage);
         }
       } catch {
@@ -379,8 +406,20 @@ export function Workbench() {
     }
   }
 
+  function triggerFilePicker() {
+    if (authenticated === false) {
+      setAuthModalOpen(true);
+      return;
+    }
+    fileInputRef.current?.click();
+  }
+
   function handleFileList(list: FileList | null) {
     if (!list || list.length === 0) return;
+    if (authenticated === false) {
+      setAuthModalOpen(true);
+      return;
+    }
     setError(null);
     for (const file of Array.from(list)) {
       void uploadSingleFile(file);
@@ -391,6 +430,19 @@ export function Workbench() {
     e.preventDefault();
     setDragActive(false);
     handleFileList(e.dataTransfer.files);
+  }
+
+  function handleProcessFailure(status: number, json: { error?: { code?: string; message?: string } }, fallback: string) {
+    const msg = json?.error?.message || fallback;
+    if (status === 401 || json?.error?.code === "AUTH_REQUIRED") {
+      setAuthModalOpen(true);
+      return;
+    }
+    if (status === 402 || json?.error?.code === "SUBSCRIPTION_REQUIRED") {
+      setUpgradeMessage(msg);
+      return;
+    }
+    setError(msg);
   }
 
   async function runQuickScrub() {
@@ -408,9 +460,10 @@ export function Workbench() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json?.error?.message || "Could not start metadata scrub");
+      handleProcessFailure(res.status, json, "Could not start metadata scrub");
       return;
     }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
     setActiveJob(json.job);
   }
 
@@ -442,9 +495,10 @@ export function Workbench() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json?.error?.message || "Image processing failed");
+      handleProcessFailure(res.status, json, "Image processing failed");
       return;
     }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
     setActiveJob(json.job);
   }
 
@@ -472,15 +526,17 @@ export function Workbench() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json?.error?.message || "Video encoding failed");
+      handleProcessFailure(res.status, json, "Video encoding failed");
       return;
     }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
     setActiveJob(json.job);
   }
 
   async function cancelActiveJob() {
     if (!activeJob) return;
     await fetch(`/api/v1/jobs/${activeJob.id}/cancel`, { method: "POST" });
+    window.dispatchEvent(new Event("amb:refresh-bar"));
   }
 
   async function batchScrubAll() {
@@ -490,7 +546,7 @@ export function Workbench() {
     setError(null);
     try {
       for (const item of uncleaned) {
-        await fetch(`/api/v1/media/${item.id}/metadata/scrub`, {
+        const res = await fetch(`/api/v1/media/${item.id}/metadata/scrub`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -500,7 +556,13 @@ export function Workbench() {
             consentToDropProvenance: true,
           }),
         });
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          handleProcessFailure(res.status, json, "Batch scrub stopped");
+          break;
+        }
       }
+      window.dispatchEvent(new Event("amb:refresh-bar"));
       setTimeout(() => void loadAssets(currentAsset?.id), 1200);
     } finally {
       setBatchBusy(false);
@@ -587,7 +649,7 @@ export function Workbench() {
       />
 
       <StudioBar
-        onAddMedia={() => fileInputRef.current?.click()}
+        onAddMedia={triggerFilePicker}
         rightSlot={
           currentAsset ? (
             <a
@@ -684,16 +746,39 @@ export function Workbench() {
                 Sharp & FFmpeg.
               </p>
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
-              >
-                <Plus className="h-4 w-4" />
-                Select Images or Videos
-              </button>
+              {authenticated === false ? (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/login?next=/"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    Sign In to Process
+                  </Link>
+                  <Link
+                    href="/register?next=/"
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Create Free Account
+                  </Link>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={triggerFilePicker}
+                  className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+                >
+                  <Plus className="h-4 w-4" />
+                  Select Images or Videos
+                </button>
+              )}
 
-              <p className="mt-5 font-mono-tabular text-[11px] text-slate-400">
+              <p className="mt-4 text-[11px] font-medium text-slate-500">
+                Free tier: 2 images &amp; 1 video/day · Pro unlimited $1/mo · Multiple accounts allowed per IP/device
+              </p>
+
+              <p className="mt-2 font-mono-tabular text-[11px] text-slate-400">
                 JPEG · PNG · WebP (50 MB max) · MP4 · MOV · WebM (500 MB max)
               </p>
             </div>
@@ -1714,6 +1799,82 @@ export function Workbench() {
           </aside>
         </div>
       )}
+
+      {authModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h2 className="font-display text-base font-bold text-slate-900">
+              Sign in required to process media
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              Free accounts include 2 image exports/scrubs and 1 video render per
+              day. You can create multiple accounts on one IP or device.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <Link
+                href="/login?next=/"
+                className="flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign In
+              </Link>
+              <Link
+                href="/register?next=/"
+                className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Create Free Account
+              </Link>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="mt-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {upgradeMessage ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-center gap-2 text-[#2563EB]">
+              <Sparkles className="h-5 w-5" />
+              <h2 className="font-display text-base font-bold text-slate-900">
+                Daily Free Limit Reached
+              </h2>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              {upgradeMessage}
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <Link
+                href="/billing"
+                className="flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#1D4ED8]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Upgrade to Pro ($1/month — Stripe / Razorpay)
+              </Link>
+              <Link
+                href="/register?next=/"
+                className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Create Another Free Account
+              </Link>
+              <button
+                type="button"
+                onClick={() => setUpgradeMessage(null)}
+                className="mt-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

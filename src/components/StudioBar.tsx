@@ -1,16 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react";
 
 const TABS = [
   { href: "/", label: "Workbench" },
   { href: "/library", label: "Archive" },
   { href: "/jobs", label: "Queue" },
+  { href: "/billing", label: "Billing" },
   { href: "/settings", label: "Settings" },
 ];
+
+interface AuthSnapshot {
+  authenticated: boolean;
+  user: { id: string; email: string; name: string } | null;
+  billing: {
+    plan: "FREE" | "PRO";
+    isPro: boolean;
+    quota: {
+      imageUsed: number;
+      imageLimit: number;
+      videoUsed: number;
+      videoLimit: number;
+    };
+  } | null;
+}
 
 export function StudioBar({
   onAddMedia,
@@ -20,8 +36,37 @@ export function StudioBar({
   rightSlot?: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [activeJobs, setActiveJobs] = useState(0);
   const [ffmpegOk, setFfmpegOk] = useState<boolean | null>(null);
+  const [authInfo, setAuthInfo] = useState<AuthSnapshot | null>(null);
+
+  const refreshBar = useCallback(async () => {
+    try {
+      const meRes = await fetch("/api/v1/auth/me");
+      if (meRes.ok) {
+        const me = (await meRes.json()) as AuthSnapshot;
+        setAuthInfo(me);
+        if (me.authenticated) {
+          const jobsRes = await fetch("/api/v1/jobs");
+          if (jobsRes.ok) {
+            const j = await jobsRes.json();
+            const running = (j.jobs || []).filter(
+              (x: { status: string }) =>
+                x.status === "QUEUED" || x.status === "RUNNING"
+            ).length;
+            setActiveJobs(running);
+            return running;
+          }
+        } else {
+          setActiveJobs(0);
+        }
+      }
+    } catch {
+      // ignore transient network glitches
+    }
+    return 0;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -30,26 +75,10 @@ export function StudioBar({
     let lastHealthOk = false;
 
     async function poll() {
-      try {
-        const now = Date.now();
-        const shouldCheckHealth =
-          lastHealthAt === 0 || !lastHealthOk || now - lastHealthAt >= 60_000;
-
-        const jobsRes = await fetch("/api/v1/jobs");
-        let nextDelay = pathname.startsWith("/jobs") ? 5000 : 20_000;
-
-        if (alive && jobsRes.ok) {
-          const j = await jobsRes.json();
-          const running = (j.jobs || []).filter(
-            (x: { status: string }) => x.status === "QUEUED" || x.status === "RUNNING"
-          ).length;
-          setActiveJobs(running);
-          if (running > 0) {
-            nextDelay = 3000;
-          }
-        }
-
-        if (shouldCheckHealth) {
+      const running = await refreshBar();
+      const now = Date.now();
+      if (lastHealthAt === 0 || !lastHealthOk || now - lastHealthAt >= 60_000) {
+        try {
           const healthRes = await fetch("/api/v1/health");
           if (alive) {
             const h = await healthRes.json().catch(() => null);
@@ -58,24 +87,39 @@ export function StudioBar({
             lastHealthOk = ok;
             lastHealthAt = Date.now();
           }
+        } catch {
+          // ignore transient errors
         }
+      }
 
-        if (alive) {
-          timer = setTimeout(() => void poll(), nextDelay);
-        }
-      } catch {
-        if (alive) {
-          timer = setTimeout(() => void poll(), 10_000);
-        }
+      if (alive) {
+        const delay =
+          running > 0 ? 3000 : pathname.startsWith("/jobs") ? 5000 : 20_000;
+        timer = setTimeout(() => void poll(), delay);
       }
     }
 
+    const onCustomRefresh = () => {
+      void refreshBar();
+    };
+    window.addEventListener("amb:refresh-bar", onCustomRefresh);
     void poll();
+
     return () => {
       alive = false;
       if (timer) clearTimeout(timer);
+      window.removeEventListener("amb:refresh-bar", onCustomRefresh);
     };
-  }, [pathname]);
+  }, [pathname, refreshBar]);
+
+  async function signOut() {
+    await fetch("/api/v1/auth/logout", { method: "POST" });
+    setAuthInfo({ authenticated: false, user: null, billing: null });
+    setActiveJobs(0);
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:h-[52px] sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
@@ -114,7 +158,7 @@ export function StudioBar({
 
         <span
           title={ffmpegOk ? "FFmpeg & Sharp online" : "Checking engine status"}
-          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium md:inline-flex ${
+          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${
             ffmpegOk === false
               ? "border-rose-200 bg-rose-50 text-rose-700"
               : "border-emerald-200 bg-emerald-50 text-emerald-700"
@@ -144,7 +188,7 @@ export function StudioBar({
             <Link
               key={t.href}
               href={t.href}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition sm:flex-none sm:px-3 ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition sm:flex-none sm:px-3 ${
                 active
                   ? "bg-white font-semibold text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -161,13 +205,74 @@ export function StudioBar({
         })}
       </nav>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         {rightSlot}
+
+        {authInfo?.authenticated && authInfo.billing ? (
+          <>
+            <Link
+              href="/billing"
+              title="Daily Free Quota & $1/mo Pro Plan"
+              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold transition md:inline-flex ${
+                authInfo.billing.isPro
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <Sparkles className="h-3 w-3 text-[#2563EB]" />
+              {authInfo.billing.isPro ? (
+                <span>PRO</span>
+              ) : (
+                <span>
+                  {authInfo.billing.quota.imageUsed}/{authInfo.billing.quota.imageLimit} IMG ·{" "}
+                  {authInfo.billing.quota.videoUsed}/{authInfo.billing.quota.videoLimit} VID
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href="/register"
+              title="Create another free account"
+              className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:inline-flex"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-slate-500" />
+              <span>New Acc</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={signOut}
+              title={`Sign out (${authInfo.user?.email || ""})`}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5 text-slate-500" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </>
+        ) : authInfo ? (
+          <>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <LogIn className="h-3.5 w-3.5 text-slate-500" />
+              <span>Sign In</span>
+            </Link>
+            <Link
+              href="/register"
+              className="hidden items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 sm:inline-flex"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Sign Up</span>
+            </Link>
+          </>
+        ) : null}
+
         {onAddMedia ? (
           <button
             type="button"
             onClick={onAddMedia}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] sm:px-3"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Add Media</span>
@@ -175,7 +280,7 @@ export function StudioBar({
         ) : (
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] sm:px-3"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Open Studio</span>

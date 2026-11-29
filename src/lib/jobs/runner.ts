@@ -5,6 +5,12 @@ import path from "node:path";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import {
+  quotaExceededResponse,
+  refundDailyQuota,
+  reserveDailyQuota,
+  type QuotaMediaKind,
+} from "@/lib/billing/quota";
 import { buildStorageKey, getStorageProvider } from "@/lib/storage";
 import {
   generateImageThumbnail,
@@ -54,6 +60,27 @@ async function recoverStaleJobsIfNeeded() {
   }
 }
 
+interface JobQuotaMeta {
+  kind: QuotaMediaKind;
+  dateKey: string;
+}
+
+function extractQuotaMeta(paramsJson: string): JobQuotaMeta | null {
+  try {
+    const parsed = JSON.parse(paramsJson || "{}") as { _quota?: JobQuotaMeta };
+    if (
+      parsed?._quota &&
+      (parsed._quota.kind === "IMAGE" || parsed._quota.kind === "VIDEO") &&
+      typeof parsed._quota.dateKey === "string"
+    ) {
+      return parsed._quota;
+    }
+  } catch {
+    // ignore malformed paramsJson
+  }
+  return null;
+}
+
 export async function enqueueProcessingJob(input: {
   workspaceId: string;
   assetId: string;
@@ -61,8 +88,12 @@ export async function enqueueProcessingJob(input: {
   jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "METADATA_SCRUB";
   params: Record<string, unknown>;
   batchId?: string | null;
+  quotaReservation?: JobQuotaMeta;
 }) {
   await recoverStaleJobsIfNeeded();
+  const payload = input.quotaReservation
+    ? { ...input.params, _quota: input.quotaReservation }
+    : input.params;
   const job = await prisma.processingJob.create({
     data: {
       workspaceId: input.workspaceId,
@@ -73,13 +104,60 @@ export async function enqueueProcessingJob(input: {
       status: "QUEUED",
       progress: 0,
       statusDetail: "Queued for worker",
-      paramsJson: JSON.stringify(input.params),
+      paramsJson: JSON.stringify(payload),
     },
   });
 
   pendingQueue.push(job.id);
   pumpQueue();
   return job;
+}
+
+export async function enqueueQuotaCheckedJob(input: {
+  workspaceId: string;
+  assetId: string;
+  createdById: string;
+  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "METADATA_SCRUB";
+  mediaKind: QuotaMediaKind;
+  params: Record<string, unknown>;
+  batchId?: string | null;
+}) {
+  const reservation = await reserveDailyQuota(
+    input.createdById,
+    input.mediaKind,
+    1
+  );
+  if (!reservation.allowed) {
+    return {
+      ok: false as const,
+      response: quotaExceededResponse(input.mediaKind, reservation.summary),
+    };
+  }
+
+  try {
+    const job = await enqueueProcessingJob({
+      workspaceId: input.workspaceId,
+      assetId: input.assetId,
+      createdById: input.createdById,
+      jobType: input.jobType,
+      params: input.params,
+      batchId: input.batchId,
+      quotaReservation: reservation.isPro
+        ? undefined
+        : { kind: input.mediaKind, dateKey: reservation.dateKey },
+    });
+    return { ok: true as const, job };
+  } catch (err) {
+    if (!reservation.isPro) {
+      await refundDailyQuota(
+        input.createdById,
+        input.mediaKind,
+        reservation.dateKey,
+        1
+      );
+    }
+    throw err;
+  }
 }
 
 export async function cancelProcessingJob(jobId: string, workspaceId: string) {
@@ -95,14 +173,23 @@ export async function cancelProcessingJob(jobId: string, workspaceId: string) {
   cancelledJobIds.add(job.id);
   cancelActiveVideoProcess(job.id);
 
-  return prisma.processingJob.update({
-    where: { id: job.id },
+  const transitioned = await prisma.processingJob.updateMany({
+    where: { id: job.id, status: { in: ["QUEUED", "RUNNING"] } },
     data: {
       status: "CANCELLED",
       statusDetail: "Cancelled by user",
       completedAt: new Date(),
     },
   });
+
+  if (transitioned.count === 1) {
+    const quota = extractQuotaMeta(job.paramsJson);
+    if (quota) {
+      await refundDailyQuota(job.createdById, quota.kind, quota.dateKey, 1);
+    }
+  }
+
+  return prisma.processingJob.findUnique({ where: { id: job.id } });
 }
 
 function pumpQueue() {
@@ -465,9 +552,12 @@ async function executeJob(jobId: string) {
         .catch(() => {});
     } else {
       logger.error("job.failed", { jobId, error: msg });
+      const failedJob = await prisma.processingJob
+        .findUnique({ where: { id: jobId }, select: { createdById: true, paramsJson: true, status: true } })
+        .catch(() => null);
       await prisma.processingJob
-        .update({
-          where: { id: jobId },
+        .updateMany({
+          where: { id: jobId, status: { in: ["QUEUED", "RUNNING"] } },
           data: {
             status: "FAILED",
             errorMessage: msg.slice(0, 1000),
@@ -476,6 +566,12 @@ async function executeJob(jobId: string) {
           },
         })
         .catch(() => {});
+      if (failedJob && (failedJob.status === "QUEUED" || failedJob.status === "RUNNING")) {
+        const quota = extractQuotaMeta(failedJob.paramsJson);
+        if (quota) {
+          await refundDailyQuota(failedJob.createdById, quota.kind, quota.dateKey, 1);
+        }
+      }
     }
   } finally {
     cancelledJobIds.delete(jobId);

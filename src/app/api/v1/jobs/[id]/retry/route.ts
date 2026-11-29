@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import { prisma } from "@/lib/db";
-import { enqueueProcessingJob } from "@/lib/jobs/runner";
+import { enqueueQuotaCheckedJob } from "@/lib/jobs/runner";
 
 export async function POST(
   _req: NextRequest,
@@ -13,6 +13,7 @@ export async function POST(
   const { id } = await context.params;
   const existing = await prisma.processingJob.findFirst({
     where: { id, workspaceId: auth.ctx.workspace.id },
+    include: { asset: { select: { mediaType: true } } },
   });
 
   if (!existing) {
@@ -23,14 +24,22 @@ export async function POST(
   }
 
   const params = JSON.parse(existing.paramsJson || "{}") as Record<string, unknown>;
-  const job = await enqueueProcessingJob({
+  delete params._quota;
+  const mediaKind =
+    existing.jobType === "VIDEO_PROCESS" || existing.asset.mediaType === "VIDEO"
+      ? "VIDEO"
+      : "IMAGE";
+
+  const queued = await enqueueQuotaCheckedJob({
     workspaceId: auth.ctx.workspace.id,
     assetId: existing.assetId,
     createdById: auth.ctx.user.id,
     jobType: existing.jobType as "IMAGE_PROCESS" | "VIDEO_PROCESS" | "METADATA_SCRUB",
+    mediaKind,
     params,
     batchId: existing.batchId,
   });
+  if (!queued.ok) return queued.response;
 
-  return NextResponse.json({ job }, { status: 202 });
+  return NextResponse.json({ job: queued.job }, { status: 202 });
 }
