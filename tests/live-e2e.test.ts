@@ -93,7 +93,7 @@ async function pollJob(baseUrl: string, cookie: string, jobId: string, maxTries 
   return job;
 }
 
-describe("Authenticated Multi-Account Workbench + Daily Quota + Stripe/Razorpay E2E Flow", () => {
+describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flow", () => {
   const port = 3199;
   const baseUrl = `http://127.0.0.1:${port}`;
   let serverProc: ChildProcess | null = null;

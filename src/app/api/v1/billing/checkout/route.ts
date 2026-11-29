@@ -1,58 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
-import {
-  createRazorpayCheckout,
-  createStripeCheckoutSession,
-} from "@/lib/billing/providers";
+import { createYoupiCheckoutSession } from "@/lib/billing/providers";
 import { env } from "@/lib/env";
 
 const CheckoutSchema = z.object({
-  provider: z.enum(["stripe", "razorpay"]),
+  provider: z.enum(["youpi-pg"]).optional().default("youpi-pg"),
+  method: z.enum(["UPI", "MANUAL_UPI"]).optional(),
 });
 
 export async function POST(req: NextRequest) {
   const auth = await requireApiAuth();
   if (!auth.ok) return auth.response;
 
-  const body = await req.json().catch(() => null);
-  const parsed = CheckoutSchema.safeParse(body);
+  const rawBody = await req.json().catch(() => ({}));
+  const parsed = CheckoutSchema.safeParse(rawBody ?? {});
   if (!parsed.success) {
-    return apiError(400, "VALIDATION_ERROR", "Select either Stripe or Razorpay.");
+    return apiError(400, "VALIDATION_ERROR", "Invalid YouPI-PG checkout parameters.");
+  }
+
+  if (!env.youpiEnabled) {
+    return apiError(
+      503,
+      "GATEWAY_NOT_CONFIGURED",
+      "YouPI-PG keys (YOUPI_API_URL, YOUPI_MERCHANT_ID, YOUPI_MERCHANT_KEY) are not configured on the server yet."
+    );
   }
 
   try {
-    if (parsed.data.provider === "stripe") {
-      if (!env.stripeEnabled) {
-        return apiError(
-          503,
-          "GATEWAY_NOT_CONFIGURED",
-          "Stripe keys (STRIPE_SECRET_KEY) are not configured on the server yet."
-        );
-      }
-      const session = await createStripeCheckoutSession(auth.ctx.user);
-      return NextResponse.json({
-        provider: "stripe",
-        sessionId: session.id,
-        checkoutUrl: session.url,
-      });
-    }
-
-    if (!env.razorpayEnabled) {
-      return apiError(
-        503,
-        "GATEWAY_NOT_CONFIGURED",
-        "Razorpay keys (RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET) are not configured on the server yet."
-      );
-    }
-
-    const rzp = await createRazorpayCheckout(auth.ctx.user);
-    return NextResponse.json(rzp);
+    const session = await createYoupiCheckoutSession(
+      auth.ctx.user,
+      parsed.data.method
+    );
+    return NextResponse.json(session);
   } catch (err) {
     return apiError(
       502,
       "PAYMENT_GATEWAY_ERROR",
-      err instanceof Error ? err.message : "Payment gateway request failed"
+      err instanceof Error ? err.message : "YouPI-PG checkout request failed"
     );
   }
 }

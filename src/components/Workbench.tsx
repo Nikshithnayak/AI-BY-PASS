@@ -396,10 +396,10 @@ export function Workbench() {
         prev.map((u) =>
           u.id === taskId
             ? {
-                ...u,
-                status: "error",
-                error: err instanceof Error ? err.message : "Upload failed",
-              }
+              ...u,
+              status: "error",
+              error: err instanceof Error ? err.message : "Upload failed",
+            }
             : u
         )
       );
@@ -820,11 +820,10 @@ export function Workbench() {
                         type="button"
                         disabled={m !== "original" && !activeVersion}
                         onClick={() => setViewMode(m)}
-                        className={`rounded-md px-2.5 py-1 capitalize transition disabled:opacity-40 ${
-                          viewMode === m
-                            ? "bg-white font-semibold text-[#2563EB] shadow-xs"
-                            : "text-slate-600 hover:text-slate-900"
-                        }`}
+                        className={`rounded-md px-2.5 py-1 capitalize transition disabled:opacity-40 ${viewMode === m
+                          ? "bg-white font-semibold text-[#2563EB] shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                          }`}
                       >
                         {m === "processed" ? "Clean" : m}
                       </button>
@@ -835,22 +834,20 @@ export function Workbench() {
                     <button
                       type="button"
                       onClick={() => setViewMode("original")}
-                      className={`rounded-md px-2.5 py-1 ${
-                        viewMode === "original"
-                          ? "bg-white font-semibold text-[#2563EB] shadow-xs"
-                          : "text-slate-600"
-                      }`}
+                      className={`rounded-md px-2.5 py-1 ${viewMode === "original"
+                        ? "bg-white font-semibold text-[#2563EB] shadow-xs"
+                        : "text-slate-600"
+                        }`}
                     >
                       Original
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode("processed")}
-                      className={`rounded-md px-2.5 py-1 ${
-                        viewMode !== "original"
-                          ? "bg-white font-semibold text-[#2563EB] shadow-xs"
-                          : "text-slate-600"
-                      }`}
+                      className={`rounded-md px-2.5 py-1 ${viewMode !== "original"
+                        ? "bg-white font-semibold text-[#2563EB] shadow-xs"
+                        : "text-slate-600"
+                        }`}
                     >
                       v{activeVersion.versionNumber}
                     </button>
@@ -919,11 +916,10 @@ export function Workbench() {
                       className="group flex shrink-0 flex-col items-center gap-1"
                     >
                       <div
-                        className={`relative h-14 w-16 overflow-hidden rounded-lg bg-slate-100 transition ${
-                          isSelected
-                            ? "ring-2 ring-[#2563EB] ring-offset-2"
-                            : "border border-slate-200 opacity-85 group-hover:opacity-100"
-                        }`}
+                        className={`relative h-14 w-16 overflow-hidden rounded-lg bg-slate-100 transition ${isSelected
+                          ? "ring-2 ring-[#2563EB] ring-offset-2"
+                          : "border border-slate-200 opacity-85 group-hover:opacity-100"
+                          }`}
                       >
                         <img
                           src={`/api/v1/media/${a.id}/thumbnail`}
@@ -947,11 +943,10 @@ export function Workbench() {
                         )}
                       </div>
                       <span
-                        className={`max-w-[68px] truncate font-mono-tabular text-[10px] ${
-                          isSelected
-                            ? "font-semibold text-[#2563EB]"
-                            : "text-slate-500"
-                        }`}
+                        className={`max-w-[68px] truncate font-mono-tabular text-[10px] ${isSelected
+                          ? "font-semibold text-[#2563EB]"
+                          : "text-slate-500"
+                          }`}
                       >
                         {a.originalName}
                       </span>
@@ -994,33 +989,30 @@ export function Workbench() {
               <button
                 type="button"
                 onClick={() => setInspectorTab("inspect")}
-                className={`border-b-2 transition ${
-                  inspectorTab === "inspect"
-                    ? "border-[#2563EB] text-[#2563EB]"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
-                }`}
+                className={`border-b-2 transition ${inspectorTab === "inspect"
+                  ? "border-[#2563EB] text-[#2563EB]"
+                  : "border-transparent text-slate-500 hover:text-slate-900"
+                  }`}
               >
                 Inspect
               </button>
               <button
                 type="button"
                 onClick={() => setInspectorTab("export")}
-                className={`border-b-2 transition ${
-                  inspectorTab === "export"
-                    ? "border-[#2563EB] text-[#2563EB]"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
-                }`}
+                className={`border-b-2 transition ${inspectorTab === "export"
+                  ? "border-[#2563EB] text-[#2563EB]"
+                  : "border-transparent text-slate-500 hover:text-slate-900"
+                  }`}
               >
                 Export
               </button>
               <button
                 type="button"
                 onClick={() => setInspectorTab("history")}
-                className={`border-b-2 transition ${
-                  inspectorTab === "history"
-                    ? "border-[#2563EB] text-[#2563EB]"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
-                }`}
+                className={`border-b-2 transition ${inspectorTab === "history"
+                  ? "border-[#2563EB] text-[#2563EB]"
+                  : "border-transparent text-slate-500 hover:text-slate-900"
+                  }`}
               >
                 Versions ({currentAsset.versions.length})
               </button>
@@ -1039,9 +1031,8 @@ export function Workbench() {
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blue-100">
                   <div
-                    className={`h-full transition-all ${
-                      activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
-                    }`}
+                    className={`h-full transition-all ${activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
+                      }`}
                     style={{ width: `${activeJob.progress}%` }}
                   />
                 </div>
@@ -1076,13 +1067,12 @@ export function Workbench() {
                         Sensitive / GPS
                       </p>
                       <p
-                        className={`font-display mt-1 text-lg font-bold ${
-                          meta?.before?.summary?.hasGps
-                            ? "text-rose-600"
-                            : (meta?.before?.summary?.sensitiveCount ?? 0) > 0
-                              ? "text-amber-600"
-                              : "text-emerald-600"
-                        }`}
+                        className={`font-display mt-1 text-lg font-bold ${meta?.before?.summary?.hasGps
+                          ? "text-rose-600"
+                          : (meta?.before?.summary?.sensitiveCount ?? 0) > 0
+                            ? "text-amber-600"
+                            : "text-emerald-600"
+                          }`}
                       >
                         {meta?.before?.summary?.sensitiveCount ?? 0}
                         {meta?.before?.summary?.hasGps ? " (GPS)" : ""}
@@ -1101,11 +1091,10 @@ export function Workbench() {
                         Provenance
                       </p>
                       <span
-                        className={`mt-1.5 inline-block rounded border px-2 py-0.5 font-mono-tabular text-[10px] font-semibold ${
-                          hasC2pa
-                            ? "border-amber-200 bg-amber-50 text-amber-800"
-                            : "border-slate-200 bg-white text-slate-600"
-                        }`}
+                        className={`mt-1.5 inline-block rounded border px-2 py-0.5 font-mono-tabular text-[10px] font-semibold ${hasC2pa
+                          ? "border-amber-200 bg-amber-50 text-amber-800"
+                          : "border-slate-200 bg-white text-slate-600"
+                          }`}
                       >
                         {provenanceShortLabel(
                           meta?.provenance?.before?.status || "credential_absent"
@@ -1125,22 +1114,20 @@ export function Workbench() {
                         <button
                           type="button"
                           onClick={() => setScrubMode("lossless")}
-                          className={`rounded-md px-2 py-0.5 font-medium ${
-                            scrubMode === "lossless"
-                              ? "bg-blue-50 text-[#2563EB]"
-                              : "text-slate-500"
-                          }`}
+                          className={`rounded-md px-2 py-0.5 font-medium ${scrubMode === "lossless"
+                            ? "bg-blue-50 text-[#2563EB]"
+                            : "text-slate-500"
+                            }`}
                         >
                           Lossless
                         </button>
                         <button
                           type="button"
                           onClick={() => setScrubMode("reencode")}
-                          className={`rounded-md px-2 py-0.5 font-medium ${
-                            scrubMode === "reencode"
-                              ? "bg-blue-50 text-[#2563EB]"
-                              : "text-slate-500"
-                          }`}
+                          className={`rounded-md px-2 py-0.5 font-medium ${scrubMode === "reencode"
+                            ? "bg-blue-50 text-[#2563EB]"
+                            : "text-slate-500"
+                            }`}
                         >
                           Re-encode
                         </button>
@@ -1214,11 +1201,10 @@ export function Workbench() {
                             key={f}
                             type="button"
                             onClick={() => setMetaFilter(f)}
-                            className={`rounded-md px-2 py-1 font-medium ${
-                              metaFilter === f
-                                ? "bg-slate-900 text-white"
-                                : "bg-slate-100 text-slate-600 hover:text-slate-900"
-                            }`}
+                            className={`rounded-md px-2 py-1 font-medium ${metaFilter === f
+                              ? "bg-slate-900 text-white"
+                              : "bg-slate-100 text-slate-600 hover:text-slate-900"
+                              }`}
                           >
                             {f}
                           </button>
@@ -1262,26 +1248,24 @@ export function Workbench() {
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span
-                                  className={`truncate font-mono-tabular font-semibold ${
-                                    wasRemoved
-                                      ? "text-slate-400 line-through"
-                                      : f.sensitivity === "HIGH"
-                                        ? "text-rose-700"
-                                        : "text-[#2563EB]"
-                                  }`}
+                                  className={`truncate font-mono-tabular font-semibold ${wasRemoved
+                                    ? "text-slate-400 line-through"
+                                    : f.sensitivity === "HIGH"
+                                      ? "text-rose-700"
+                                      : "text-[#2563EB]"
+                                    }`}
                                 >
                                   {f.key}
                                 </span>
                                 <span
-                                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase ${
-                                    wasRemoved
-                                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                                      : f.sensitivity === "HIGH"
-                                        ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
-                                        : f.sensitivity === "MEDIUM"
-                                          ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
-                                          : "bg-slate-100 text-slate-600"
-                                  }`}
+                                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase ${wasRemoved
+                                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                                    : f.sensitivity === "HIGH"
+                                      ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                                      : f.sensitivity === "MEDIUM"
+                                        ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                                        : "bg-slate-100 text-slate-600"
+                                    }`}
                                 >
                                   {wasRemoved ? "Stripped" : f.sensitivity}
                                 </span>
@@ -1746,11 +1730,10 @@ export function Workbench() {
                       return (
                         <div
                           key={v.id}
-                          className={`rounded-xl border p-3 text-xs transition ${
-                            active
-                              ? "border-[#2563EB] bg-blue-50/40"
-                              : "border-slate-200 bg-white"
-                          }`}
+                          className={`rounded-xl border p-3 text-xs transition ${active
+                            ? "border-[#2563EB] bg-blue-50/40"
+                            : "border-slate-200 bg-white"
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <button
@@ -1855,7 +1838,7 @@ export function Workbench() {
                 className="flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#1D4ED8]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Upgrade to Pro ($1/month — Stripe / Razorpay)
+                Upgrade to Pro ($1/month via YouPI-PG UPI)
               </Link>
               <Link
                 href="/register?next=/"

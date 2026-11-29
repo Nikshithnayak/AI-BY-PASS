@@ -23,8 +23,10 @@ export interface BillingQuotaSummary {
     videoRemaining: number | null;
   };
   gateways: {
-    stripeEnabled: boolean;
-    razorpayEnabled: boolean;
+    youpiEnabled: boolean;
+    youpiPaymentMethod: "UPI" | "MANUAL_UPI";
+    youpiAmount: string;
+    youpiCurrency: string;
   };
 }
 
@@ -90,8 +92,10 @@ export async function getBillingAndQuotaSummary(
       videoRemaining: isPro ? null : Math.max(0, videoLimit - videoUsed),
     },
     gateways: {
-      stripeEnabled: env.stripeEnabled,
-      razorpayEnabled: env.razorpayEnabled,
+      youpiEnabled: env.youpiEnabled,
+      youpiPaymentMethod: env.youpiPaymentMethod,
+      youpiAmount: env.youpiAmount,
+      youpiCurrency: env.youpiCurrency,
     },
   };
 }
@@ -210,7 +214,7 @@ export function quotaExceededResponse(
     {
       error: {
         code: "SUBSCRIPTION_REQUIRED",
-        message: `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Pro ($1/mo) for unlimited processing or create another account.`,
+        message: `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Pro ($1/mo via YouPI-PG UPI) for unlimited processing or create another account.`,
         upgradeUrl: "/billing",
         billing: summary,
       },

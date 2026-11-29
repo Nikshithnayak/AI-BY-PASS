@@ -281,7 +281,7 @@ model Subscription {
   userId                 String    @unique
   plan                   String    @default("FREE") // FREE | PRO
   status                 String    @default("INACTIVE") // INACTIVE | ACTIVE | PAST_DUE | CANCELED
-  provider               String?   // stripe | razorpay
+  provider               String?   // youpi-pg
   providerCustomerId     String?
   providerSubscriptionId String?
   providerOrderId        String?

@@ -99,7 +99,7 @@ export async function createSessionForUser(
 export async function deleteSessionByRawToken(rawToken: string): Promise<void> {
   if (!rawToken) return;
   const tokenHash = hashOpaqueToken(rawToken);
-  await prisma.session.deleteMany({ where: { tokenHash } }).catch(() => {});
+  await prisma.session.deleteMany({ where: { tokenHash } }).catch(() => { });
 }
 
 export async function provisionPersonalWorkspace(
@@ -155,7 +155,7 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
 
   if (!session) return null;
   if (session.expiresAt <= new Date()) {
-    await prisma.session.deleteMany({ where: { id: session.id } }).catch(() => {});
+    await prisma.session.deleteMany({ where: { id: session.id } }).catch(() => { });
     return null;
   }
 

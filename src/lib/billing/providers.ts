@@ -2,320 +2,299 @@ import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
+export type YoupiPaymentMethod = "UPI" | "MANUAL_UPI";
+
+export interface YoupiWebhookPayload {
+  event?: string;
+  deliveryId?: string;
+  timestamp?: number | string;
+  paymentId?: string;
+  orderId?: string;
+  attemptId?: string;
+  amount?: string;
+  amountPaise?: number | string;
+  currency?: string;
+  method?: string;
+  utr?: string;
+  verificationTag?: string;
+  verificationLevel?: number;
+  settlementState?: string;
+  completedAt?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface YoupiPaymentRecord {
+  paymentId: string;
+  orderId: string;
+  amount: string;
+  amountPaise: string;
+  currency: string;
+  status: string;
+  settlementState?: string;
+  method?: string;
+  checkoutUrl?: string;
+  completedAt?: string | null;
+  utr?: string;
+  metadata?: Record<string, unknown>;
+}
+
 function timingSafeHexEqual(a: string, b: string): boolean {
-  if (!a || !b || a.length !== b.length) return false;
+  if (!a || !b || a.length !== b.length || a.length % 2 !== 0) return false;
   try {
-    return crypto.timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+    const bufA = Buffer.from(a, "hex");
+    const bufB = Buffer.from(b, "hex");
+    if (bufA.length !== bufB.length || bufA.length === 0) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
   } catch {
     return false;
   }
 }
 
-export function verifyStripeWebhookSignature(
-  rawBody: string,
-  sigHeader: string,
-  secret: string,
-  nowUnixSeconds = Math.floor(Date.now() / 1000),
-  toleranceSeconds = 300
-): boolean {
-  if (!sigHeader || !secret) return false;
-  const parts = sigHeader.split(",").map((s) => s.trim());
-  let timestamp = "";
-  const v1Sigs: string[] = [];
-
-  for (const part of parts) {
-    const [k, v] = part.split("=");
-    if (k === "t" && v) timestamp = v;
-    if (k === "v1" && v) v1Sigs.push(v);
-  }
-
-  const tsNum = Number(timestamp);
-  if (!timestamp || !Number.isFinite(tsNum) || v1Sigs.length === 0) {
-    return false;
-  }
-  if (Math.abs(nowUnixSeconds - tsNum) > toleranceSeconds) {
-    return false;
-  }
-
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(`${timestamp}.${rawBody}`)
-    .digest("hex");
-
-  return v1Sigs.some((sig) => timingSafeHexEqual(expected, sig));
+function computeHmacHex(data: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(data, "utf8").digest("hex");
 }
 
-export function verifyRazorpayPaymentSignature(input: {
-  orderId?: string;
-  subscriptionId?: string;
-  paymentId: string;
-  signature: string;
+/**
+ * Verifies an incoming YouPI-PG webhook against `X-Gateway-Signature` (and
+ * optional `X-Gateway-Signature-V2`, `X-Gateway-Timestamp`, `X-Gateway-Delivery-Id`).
+ */
+export function verifyYoupiWebhookSignature(input: {
+  rawBody: string;
+  signatureHeader: string;
   secret: string;
-}): boolean {
-  if (!input.paymentId || !input.signature || !input.secret) return false;
-  const payload = input.subscriptionId
-    ? `${input.paymentId}|${input.subscriptionId}`
-    : input.orderId
-      ? `${input.orderId}|${input.paymentId}`
+  signatureV2Header?: string | null;
+  timestampHeader?: string | null;
+  deliveryIdHeader?: string | null;
+  toleranceMs?: number;
+  nowMs?: number;
+}): {
+  valid: boolean;
+  reason?: string;
+  payload?: YoupiWebhookPayload;
+} {
+  const { rawBody, signatureHeader, secret } = input;
+  if (!secret || !signatureHeader || !signatureHeader.startsWith("sha256=")) {
+    return { valid: false, reason: "Missing secret or sha256= signature header" };
+  }
+
+  const nowMs = input.nowMs ?? Date.now();
+  const toleranceMs = input.toleranceMs ?? 2 * 60 * 60 * 1000;
+  const sigHex = signatureHeader.slice("sha256=".length).trim().toLowerCase();
+
+  const tsRaw =
+    input.timestampHeader !== undefined && input.timestampHeader !== null
+      ? String(input.timestampHeader).trim()
       : "";
-  if (!payload) return false;
-
-  const expected = crypto
-    .createHmac("sha256", input.secret)
-    .update(payload)
-    .digest("hex");
-
-  return timingSafeHexEqual(expected, input.signature);
-}
-
-export function verifyRazorpayWebhookSignature(
-  rawBody: string,
-  sigHeader: string,
-  secret: string
-): boolean {
-  if (!sigHeader || !secret) return false;
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(rawBody)
-    .digest("hex");
-  return timingSafeHexEqual(expected, sigHeader.trim());
-}
-
-export async function createStripeCheckoutSession(user: {
-  id: string;
-  email: string;
-}): Promise<{ id: string; url: string }> {
-  const form = new URLSearchParams();
-  form.set("mode", "subscription");
-  form.set("client_reference_id", user.id);
-  form.set("customer_email", user.email);
-  form.set(
-    "success_url",
-    `${env.appUrl}/billing?checkout=success&provider=stripe&session_id={CHECKOUT_SESSION_ID}`
-  );
-  form.set("cancel_url", `${env.appUrl}/billing?checkout=canceled&provider=stripe`);
-  form.set("metadata[userId]", user.id);
-  form.set("subscription_data[metadata][userId]", user.id);
-
-  if (env.stripePriceId) {
-    form.set("line_items[0][price]", env.stripePriceId);
-    form.set("line_items[0][quantity]", "1");
-  } else {
-    form.set("line_items[0][price_data][currency]", "usd");
-    form.set("line_items[0][price_data][unit_amount]", "100");
-    form.set("line_items[0][price_data][recurring][interval]", "month");
-    form.set(
-      "line_items[0][price_data][product_data][name]",
-      "Ai Media Bypass Pro (Unlimited)"
-    );
-    form.set(
-      "line_items[0][price_data][product_data][description]",
-      "Unlimited daily image scrubs, exports, and FFmpeg video renders."
-    );
-    form.set("line_items[0][quantity]", "1");
-  }
-
-  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.stripeSecretKey}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: form.toString(),
-  });
-  const json = (await res.json()) as {
-    id?: string;
-    url?: string;
-    error?: { message?: string };
-  };
-  if (!res.ok || !json.id || !json.url) {
-    throw new Error(json?.error?.message || "Failed to initialize Stripe Checkout session");
-  }
-  return { id: json.id, url: json.url };
-}
-
-export async function fetchStripeCheckoutSession(sessionId: string) {
-  const res = await fetch(
-    `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=subscription`,
-    {
-      headers: { Authorization: `Bearer ${env.stripeSecretKey}` },
+  if (tsRaw) {
+    const tsNum = Number(tsRaw);
+    if (!Number.isFinite(tsNum) || Math.abs(nowMs - tsNum) > toleranceMs) {
+      return { valid: false, reason: "Webhook timestamp outside tolerance window" };
     }
+  }
+
+  const expectedRaw = computeHmacHex(rawBody, secret);
+  const expectedTimestamped = tsRaw
+    ? computeHmacHex(`${tsRaw}.${rawBody}`, secret)
+    : "";
+
+  const matchesRaw = timingSafeHexEqual(expectedRaw, sigHex);
+  const matchesTimestamped = Boolean(
+    expectedTimestamped && timingSafeHexEqual(expectedTimestamped, sigHex)
   );
-  const json = (await res.json()) as {
-    id?: string;
-    payment_status?: string;
-    status?: string;
-    client_reference_id?: string | null;
-    customer?: string | null;
-    metadata?: Record<string, string>;
-    subscription?:
-      | string
-      | {
-          id?: string;
-          status?: string;
-          current_period_end?: number;
-          cancel_at_period_end?: boolean;
-        };
-    error?: { message?: string };
-  };
-  if (!res.ok || !json.id) {
-    throw new Error(json?.error?.message || "Unable to verify Stripe Checkout session");
+
+  if (!matchesRaw && !matchesTimestamped) {
+    return { valid: false, reason: "Signature mismatch" };
   }
-  return json;
+
+  if (input.signatureV2Header) {
+    if (!input.signatureV2Header.startsWith("sha256=") || !tsRaw) {
+      return { valid: false, reason: "Malformed V2 signature or missing timestamp" };
+    }
+    const v2Hex = input.signatureV2Header.slice("sha256=".length).trim().toLowerCase();
+    if (!timingSafeHexEqual(expectedTimestamped, v2Hex)) {
+      return { valid: false, reason: "V2 signature mismatch" };
+    }
+  }
+
+  let parsed: YoupiWebhookPayload;
+  try {
+    parsed = JSON.parse(rawBody) as YoupiWebhookPayload;
+  } catch {
+    return { valid: false, reason: "Malformed JSON body" };
+  }
+
+  if (parsed.timestamp !== undefined && parsed.timestamp !== null) {
+    const bodyTs = Number(parsed.timestamp);
+    if (!Number.isFinite(bodyTs) || Math.abs(nowMs - bodyTs) > toleranceMs) {
+      return { valid: false, reason: "Payload timestamp outside tolerance window" };
+    }
+    if (tsRaw && String(parsed.timestamp).trim() !== tsRaw) {
+      return { valid: false, reason: "Header timestamp does not match payload" };
+    }
+  }
+
+  if (
+    input.deliveryIdHeader &&
+    parsed.deliveryId &&
+    String(parsed.deliveryId).trim() !== String(input.deliveryIdHeader).trim()
+  ) {
+    return { valid: false, reason: "Delivery ID mismatch" };
+  }
+
+  return { valid: true, payload: parsed };
 }
 
-export async function createStripePortalSession(customerId: string): Promise<string> {
-  const form = new URLSearchParams();
-  form.set("customer", customerId);
-  form.set("return_url", `${env.appUrl}/billing`);
+/**
+ * Determines whether a YouPI-PG webhook event or payment status unlocks Pro.
+ * Strictly requires `RECONCILED` (with `settlementState === "RECONCILED"`) or `SUCCESS`
+ * unless `acceptObservedSuccess` is explicitly enabled for automated observer flows.
+ */
+export function isYoupiPaidOutcome(input: {
+  eventOrStatus?: string | null;
+  settlementState?: string | null;
+  acceptObservedSuccess?: boolean;
+}): boolean {
+  const state = (input.eventOrStatus || "").trim().toUpperCase();
+  const settlement = (input.settlementState || "").trim().toUpperCase();
 
-  const res = await fetch("https://api.stripe.com/v1/billing_portal/sessions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.stripeSecretKey}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: form.toString(),
-  });
-  const json = (await res.json()) as { url?: string; error?: { message?: string } };
-  if (!res.ok || !json.url) {
-    throw new Error(json?.error?.message || "Unable to open Stripe Billing Portal");
+  if (state === "RECONCILED") {
+    return !settlement || settlement === "RECONCILED";
   }
-  return json.url;
+  if (state === "SUCCESS") {
+    return true;
+  }
+  if (state === "OBSERVED_SUCCESS" && input.acceptObservedSuccess) {
+    return true;
+  }
+  return false;
 }
 
-export async function createRazorpayCheckout(user: {
-  id: string;
-  email: string;
-  name: string;
-}): Promise<{
-  provider: "razorpay";
-  mode: "subscription" | "order";
-  keyId: string;
-  orderId?: string;
-  subscriptionId?: string;
-  amount: number;
+function buildCheckoutUrl(rawCheckoutUrl: string | undefined, paymentId: string): string {
+  if (env.youpiCheckoutUrl) {
+    return `${env.youpiCheckoutUrl}/checkout/${encodeURIComponent(paymentId)}`;
+  }
+  if (rawCheckoutUrl) return rawCheckoutUrl;
+  return `${env.youpiApiUrl}/checkout/${encodeURIComponent(paymentId)}`;
+}
+
+export async function createYoupiCheckoutSession(
+  user: {
+    id: string;
+    email: string;
+    name: string;
+  },
+  methodOverride?: YoupiPaymentMethod
+): Promise<{
+  provider: "youpi-pg";
+  paymentId: string;
+  orderId: string;
+  amount: string;
+  amountPaise: string;
   currency: string;
-  name: string;
-  description: string;
-  prefill: { name: string; email: string };
+  status: string;
+  method: YoupiPaymentMethod;
+  checkoutUrl: string;
 }> {
-  const authHeader = `Basic ${Buffer.from(
-    `${env.razorpayKeyId}:${env.razorpayKeySecret}`
-  ).toString("base64")}`;
+  const merchantKey = env.youpiMerchantKey || env.youpiWebhookSecret;
+  const orderId = `AMB_${user.id.slice(-8)}_${Date.now()}`;
+  const method = methodOverride || env.youpiPaymentMethod;
 
-  if (env.razorpayPlanId) {
-    const res = await fetch("https://api.razorpay.com/v1/subscriptions", {
-      method: "POST",
-      headers: {
-        Authorization: authHeader,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        plan_id: env.razorpayPlanId,
-        total_count: 120,
-        quantity: 1,
-        customer_notify: 1,
-        notes: {
-          userId: user.id,
-          email: user.email,
-        },
-      }),
-    });
-    const sub = (await res.json()) as {
-      id?: string;
-      error?: { description?: string };
-    };
-    if (!res.ok || !sub.id) {
-      throw new Error(sub?.error?.description || "Failed to create Razorpay subscription");
-    }
-
-    await prisma.subscription.upsert({
-      where: { userId: user.id },
-      update: {
-        provider: "razorpay",
-        providerSubscriptionId: sub.id,
-      },
-      create: {
-        userId: user.id,
-        plan: "FREE",
-        status: "INACTIVE",
-        provider: "razorpay",
-        providerSubscriptionId: sub.id,
-      },
-    });
-
-    return {
-      provider: "razorpay",
-      mode: "subscription",
-      keyId: env.razorpayKeyId,
-      subscriptionId: sub.id,
-      amount: env.razorpayAmount,
-      currency: env.razorpayCurrency,
-      name: "Ai Media Bypass Pro",
-      description: "$1/month unlimited media processing",
-      prefill: { name: user.name, email: user.email },
-    };
-  }
-
-  const res = await fetch("https://api.razorpay.com/v1/orders", {
+  const res = await fetch(`${env.youpiApiUrl}/api/v1/payments`, {
     method: "POST",
     headers: {
-      Authorization: authHeader,
       "Content-Type": "application/json",
+      "X-Merchant-Id": env.youpiMerchantId,
+      "X-Merchant-Key": merchantKey,
+      "Idempotency-Key": orderId,
     },
     body: JSON.stringify({
-      amount: env.razorpayAmount,
-      currency: env.razorpayCurrency,
-      receipt: `amb_${user.id.slice(-8)}_${Date.now()}`,
-      notes: {
+      orderId,
+      amount: env.youpiAmount,
+      currency: env.youpiCurrency,
+      method,
+      returnUrl: `${env.appUrl}/billing?checkout=return&provider=youpi-pg`,
+      customer: {
+        email: user.email,
+        fullName: user.name,
+      },
+      metadata: {
         userId: user.id,
         email: user.email,
         plan: "PRO_MONTHLY",
       },
     }),
   });
-  const order = (await res.json()) as {
-    id?: string;
-    amount?: number;
-    currency?: string;
-    error?: { description?: string };
+
+  const json = (await res.json().catch(() => ({}))) as Partial<YoupiPaymentRecord> & {
+    error?: string;
+    message?: string;
   };
-  if (!res.ok || !order.id) {
-    throw new Error(order?.error?.description || "Failed to create Razorpay order");
+
+  if (!res.ok || !json.paymentId) {
+    throw new Error(
+      json.message || json.error || `Failed to create YouPI-PG session (HTTP ${res.status})`
+    );
   }
+
+  const checkoutUrl = buildCheckoutUrl(json.checkoutUrl, json.paymentId);
 
   await prisma.subscription.upsert({
     where: { userId: user.id },
     update: {
-      provider: "razorpay",
-      providerOrderId: order.id,
+      provider: "youpi-pg",
+      providerOrderId: json.orderId || orderId,
+      providerPaymentId: json.paymentId,
     },
     create: {
       userId: user.id,
       plan: "FREE",
       status: "INACTIVE",
-      provider: "razorpay",
-      providerOrderId: order.id,
+      provider: "youpi-pg",
+      providerOrderId: json.orderId || orderId,
+      providerPaymentId: json.paymentId,
     },
   });
 
   return {
-    provider: "razorpay",
-    mode: "order",
-    keyId: env.razorpayKeyId,
-    orderId: order.id,
-    amount: order.amount ?? env.razorpayAmount,
-    currency: order.currency ?? env.razorpayCurrency,
-    name: "Ai Media Bypass Pro",
-    description: "30-day Pro access (Unlimited image & video exports)",
-    prefill: { name: user.name, email: user.email },
+    provider: "youpi-pg",
+    paymentId: json.paymentId,
+    orderId: json.orderId || orderId,
+    amount: json.amount || env.youpiAmount,
+    amountPaise: String(json.amountPaise || ""),
+    currency: json.currency || env.youpiCurrency,
+    status: json.status || "INITIATED",
+    method,
+    checkoutUrl,
   };
+}
+
+export async function fetchYoupiPaymentStatus(
+  paymentId: string
+): Promise<YoupiPaymentRecord> {
+  const merchantKey = env.youpiMerchantKey || env.youpiWebhookSecret;
+  const res = await fetch(
+    `${env.youpiApiUrl}/api/v1/payments/${encodeURIComponent(paymentId)}`,
+    {
+      headers: {
+        "X-Merchant-Key": merchantKey,
+      },
+    }
+  );
+  const json = (await res.json().catch(() => ({}))) as Partial<YoupiPaymentRecord> & {
+    error?: string;
+    message?: string;
+  };
+  if (!res.ok || !json.paymentId) {
+    throw new Error(
+      json.message || json.error || `Unable to fetch YouPI-PG payment status (HTTP ${res.status})`
+    );
+  }
+  return json as YoupiPaymentRecord;
 }
 
 export async function activateProSubscription(input: {
   userId: string;
-  provider: "stripe" | "razorpay";
+  provider?: "youpi-pg";
   customerId?: string | null;
   subscriptionId?: string | null;
   orderId?: string | null;
@@ -325,12 +304,13 @@ export async function activateProSubscription(input: {
 }) {
   const periodEnd =
     input.currentPeriodEnd ?? new Date(Date.now() + 31 * 24 * 60 * 60 * 1000);
+  const provider = input.provider ?? "youpi-pg";
   return prisma.subscription.upsert({
     where: { userId: input.userId },
     update: {
       plan: "PRO",
       status: "ACTIVE",
-      provider: input.provider,
+      provider,
       ...(input.customerId !== undefined ? { providerCustomerId: input.customerId } : {}),
       ...(input.subscriptionId !== undefined
         ? { providerSubscriptionId: input.subscriptionId }
@@ -344,7 +324,7 @@ export async function activateProSubscription(input: {
       userId: input.userId,
       plan: "PRO",
       status: "ACTIVE",
-      provider: input.provider,
+      provider,
       providerCustomerId: input.customerId ?? null,
       providerSubscriptionId: input.subscriptionId ?? null,
       providerOrderId: input.orderId ?? null,
@@ -357,7 +337,7 @@ export async function activateProSubscription(input: {
 }
 
 export async function recordWebhookEventOnce(
-  provider: "stripe" | "razorpay",
+  provider: "youpi-pg",
   eventId: string,
   eventType: string
 ): Promise<boolean> {

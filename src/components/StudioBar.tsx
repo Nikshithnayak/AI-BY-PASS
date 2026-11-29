@@ -158,20 +158,18 @@ export function StudioBar({
 
         <span
           title={ffmpegOk ? "FFmpeg & Sharp online" : "Checking engine status"}
-          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${
-            ffmpegOk === false
-              ? "border-rose-200 bg-rose-50 text-rose-700"
-              : "border-emerald-200 bg-emerald-50 text-emerald-700"
-          }`}
+          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${ffmpegOk === false
+            ? "border-rose-200 bg-rose-50 text-rose-700"
+            : "border-emerald-200 bg-emerald-50 text-emerald-700"
+            }`}
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              ffmpegOk === true
-                ? "bg-emerald-500"
-                : ffmpegOk === false
-                  ? "bg-rose-500"
-                  : "bg-slate-400"
-            }`}
+            className={`h-1.5 w-1.5 rounded-full ${ffmpegOk === true
+              ? "bg-emerald-500"
+              : ffmpegOk === false
+                ? "bg-rose-500"
+                : "bg-slate-400"
+              }`}
           />
           {ffmpegOk === false ? "FFmpeg missing" : "Engine Ready"}
         </span>
@@ -188,11 +186,10 @@ export function StudioBar({
             <Link
               key={t.href}
               href={t.href}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition sm:flex-none sm:px-3 ${
-                active
-                  ? "bg-white font-semibold text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition sm:flex-none sm:px-3 ${active
+                ? "bg-white font-semibold text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               <span>{t.label}</span>
               {t.href === "/jobs" && activeJobs > 0 ? (
@@ -213,11 +210,10 @@ export function StudioBar({
             <Link
               href="/billing"
               title="Daily Free Quota & $1/mo Pro Plan"
-              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold transition md:inline-flex ${
-                authInfo.billing.isPro
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-              }`}
+              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold transition md:inline-flex ${authInfo.billing.isPro
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
             >
               <Sparkles className="h-3 w-3 text-[#2563EB]" />
               {authInfo.billing.isPro ? (

@@ -139,39 +139,55 @@ export const env = {
     const n = Number(process.env.FREE_DAILY_VIDEO_LIMIT || "1");
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
   },
-  get stripeSecretKey(): string {
-    return process.env.STRIPE_SECRET_KEY?.trim() || "";
+  get youpiApiUrl(): string {
+    const raw =
+      process.env.YOUPI_API_URL?.trim() ||
+      process.env.BASE_PAYMENT_API_URL?.trim() ||
+      "";
+    return raw.replace(/\/+$/, "");
   },
-  get stripeWebhookSecret(): string {
-    return process.env.STRIPE_WEBHOOK_SECRET?.trim() || "";
+  get youpiCheckoutUrl(): string {
+    const raw =
+      process.env.YOUPI_CHECKOUT_URL?.trim() ||
+      process.env.BASE_CHECKOUT_URL?.trim() ||
+      "";
+    return raw.replace(/\/+$/, "");
   },
-  get stripePriceId(): string {
-    return process.env.STRIPE_PRICE_ID?.trim() || "";
+  get youpiMerchantId(): string {
+    return process.env.YOUPI_MERCHANT_ID?.trim() || "";
   },
-  get stripeEnabled(): boolean {
-    return Boolean(this.stripeSecretKey);
+  get youpiMerchantKey(): string {
+    return (
+      process.env.YOUPI_MERCHANT_KEY?.trim() ||
+      process.env.YOUPI_MERCHANT_API_KEY?.trim() ||
+      ""
+    );
   },
-  get razorpayKeyId(): string {
-    return process.env.RAZORPAY_KEY_ID?.trim() || "";
+  get youpiWebhookSecret(): string {
+    return process.env.YOUPI_WEBHOOK_SECRET?.trim() || "";
   },
-  get razorpayKeySecret(): string {
-    return process.env.RAZORPAY_KEY_SECRET?.trim() || "";
+  get youpiPaymentMethod(): "UPI" | "MANUAL_UPI" {
+    return process.env.YOUPI_PAYMENT_METHOD?.trim().toUpperCase() === "MANUAL_UPI"
+      ? "MANUAL_UPI"
+      : "UPI";
   },
-  get razorpayWebhookSecret(): string {
-    return process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
+  get youpiCurrency(): string {
+    return (process.env.YOUPI_CURRENCY?.trim() || "INR").toUpperCase();
   },
-  get razorpayPlanId(): string {
-    return process.env.RAZORPAY_PLAN_ID?.trim() || "";
+  get youpiAmount(): string {
+    const raw = process.env.YOUPI_AMOUNT?.trim() || "85.00";
+    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "85.00";
   },
-  get razorpayCurrency(): string {
-    return (process.env.RAZORPAY_CURRENCY?.trim() || "USD").toUpperCase();
+  get youpiAcceptObservedSuccess(): boolean {
+    return (
+      process.env.YOUPI_ACCEPT_OBSERVED_SUCCESS?.trim().toLowerCase() === "true"
+    );
   },
-  get razorpayAmount(): number {
-    const fallback = this.razorpayCurrency === "INR" ? 8500 : 100;
-    const n = Number(process.env.RAZORPAY_AMOUNT || String(fallback));
-    return Number.isFinite(n) && n >= 100 ? Math.floor(n) : fallback;
-  },
-  get razorpayEnabled(): boolean {
-    return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
+  get youpiEnabled(): boolean {
+    return Boolean(
+      this.youpiApiUrl &&
+        this.youpiMerchantId &&
+        (this.youpiMerchantKey || this.youpiWebhookSecret)
+    );
   },
 };
