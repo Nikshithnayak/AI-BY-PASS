@@ -22,7 +22,51 @@ export interface SystemVideoPreset {
   codec: "h264" | "h265" | "vp9";
   audioMode: "keep" | "aac" | "opus" | "strip";
   stripMetadata: boolean;
+  aiDeepClean?: boolean;
 }
+
+export interface SystemDocumentPreset {
+  key: string;
+  name: string;
+  description: string;
+  stripMetadata: boolean;
+  stripWatermarks: boolean;
+  stripCommentsAndRevisions: boolean;
+  humanizeText: boolean;
+  customAuthor?: string;
+  customSoftware?: string;
+}
+
+export const SYSTEM_DOCUMENT_PRESETS: SystemDocumentPreset[] = [
+  {
+    key: "doc_clean_metadata_watermarks",
+    name: "Clean Metadata + Watermarks (Lossless Layout)",
+    description: "Strips PDF/Office metadata, XMP, revision IDs, and hidden Unicode/homoglyphs",
+    stripMetadata: true,
+    stripWatermarks: true,
+    stripCommentsAndRevisions: true,
+    humanizeText: false,
+  },
+  {
+    key: "doc_clean_and_humanize",
+    name: "Scrub + Humanize AI Phrasing",
+    description: "Strips metadata/watermarks and polishes cliché AI phrasing in DOCX/PPTX",
+    stripMetadata: true,
+    stripWatermarks: true,
+    stripCommentsAndRevisions: true,
+    humanizeText: true,
+  },
+  {
+    key: "doc_resume_word_spoof",
+    name: "Resume Clean (Microsoft Word Profile)",
+    description: "Replaces Canva/ChatGPT generator metadata with clean Microsoft Word profile",
+    stripMetadata: true,
+    stripWatermarks: true,
+    stripCommentsAndRevisions: true,
+    humanizeText: true,
+    customSoftware: "Microsoft Word",
+  },
+];
 
 export const SYSTEM_IMAGE_PRESETS: SystemImagePreset[] = [
   {
@@ -88,6 +132,17 @@ export const SYSTEM_IMAGE_PRESETS: SystemImagePreset[] = [
 ];
 
 export const SYSTEM_VIDEO_PRESETS: SystemVideoPreset[] = [
+  {
+    key: "ai_deep_clean_original",
+    name: "AI Video Deep Clean (Original Size)",
+    description: "Re-encodes video + audio, strips SEI/C2PA/GPS atoms, and resets frame hashes",
+    format: "mp4",
+    crf: 21,
+    codec: "h264",
+    audioMode: "aac",
+    stripMetadata: true,
+    aiDeepClean: true,
+  },
   {
     key: "clean_h264_1080p",
     name: "Balanced MP4 (1080p H.264)",

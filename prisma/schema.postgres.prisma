@@ -300,13 +300,14 @@ model Subscription {
 }
 
 model DailyQuotaUsage {
-  id         String   @id @default(cuid())
-  userId     String
-  dateKey    String   // YYYY-MM-DD (UTC)
-  imageCount Int      @default(0)
-  videoCount Int      @default(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id            String   @id @default(cuid())
+  userId        String
+  dateKey       String   // YYYY-MM-DD (UTC)
+  imageCount    Int      @default(0)
+  videoCount    Int      @default(0)
+  documentCount Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

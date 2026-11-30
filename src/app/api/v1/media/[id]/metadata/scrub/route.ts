@@ -69,23 +69,41 @@ export async function POST(
           consentToDropProvenance: parsed.data.consentToDropProvenance,
           label: isLossless ? "Metadata Scrub (Lossless)" : "Metadata Scrub (Clean Re-encode)",
         }
-      : {
-          format: asset.format,
-          codec: asset.format === "webm" ? "vp9" : "h264",
-          crf: 20,
-          audioMode: "keep",
-          stripMetadata: true,
-          losslessRemux: isLossless && asset.format !== "webm",
-          consentToDropProvenance: parsed.data.consentToDropProvenance,
-          label: isLossless ? "Metadata Scrub (Container Remux)" : "Metadata Scrub (Clean Encode)",
-        };
+      : asset.mediaType === "DOCUMENT"
+        ? {
+            stripMetadata: true,
+            stripWatermarks: true,
+            stripCommentsAndRevisions: true,
+            humanizeText: !isLossless,
+            label: isLossless
+              ? "Document Clean (Metadata + Watermarks)"
+              : "Document Clean + Text Humanize",
+          }
+        : {
+            format: asset.format,
+            codec: asset.format === "webm" ? "vp9" : "h264",
+            crf: 22,
+            audioMode: isLossless ? "keep" : "aac",
+            stripMetadata: true,
+            losslessRemux: isLossless && asset.format !== "webm",
+            aiDeepClean: !isLossless,
+            consentToDropProvenance: parsed.data.consentToDropProvenance,
+            label: isLossless ? "Metadata Scrub (SEI + Container)" : "AI Deep Clean (Re-encode)",
+          };
+
+  const mediaKind =
+    asset.mediaType === "VIDEO"
+      ? "VIDEO"
+      : asset.mediaType === "DOCUMENT"
+        ? "DOCUMENT"
+        : "IMAGE";
 
   const queued = await enqueueQuotaCheckedJob({
     workspaceId: auth.ctx.workspace.id,
     assetId: asset.id,
     createdById: auth.ctx.user.id,
-    jobType: "METADATA_SCRUB",
-    mediaKind: asset.mediaType === "VIDEO" ? "VIDEO" : "IMAGE",
+    jobType: asset.mediaType === "DOCUMENT" ? "DOCUMENT_PROCESS" : "METADATA_SCRUB",
+    mediaKind,
     params: jobParams,
   });
   if (!queued.ok) return queued.response;

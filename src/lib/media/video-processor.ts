@@ -14,6 +14,8 @@ export const VideoProcessParamsSchema = z.object({
   audioMode: z.enum(["keep", "aac", "opus", "strip"]).default("aac"),
   stripMetadata: z.boolean().default(true),
   losslessRemux: z.boolean().default(false),
+  aiDeepClean: z.boolean().default(false),
+  customSoftware: z.string().max(120).optional(),
   consentToDropProvenance: z.boolean().default(false),
   label: z.string().max(120).optional(),
 });
@@ -48,7 +50,12 @@ export function buildFfmpegArgs(
   inputPath: string,
   outputPath: string,
   params: VideoProcessParams,
-  hasAudio: boolean
+  hasAudio: boolean,
+  sourceInfo?: {
+    codec?: string | null;
+    width?: number | null;
+    height?: number | null;
+  }
 ): string[] {
   const args: string[] = [
     "-y",
@@ -59,20 +66,53 @@ export function buildFfmpegArgs(
     "pipe:1",
     "-i",
     inputPath,
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a?",
+    "-dn",
+    "-sn",
   ];
 
   if (params.stripMetadata) {
-    args.push("-map_metadata", "-1", "-map_chapters", "-1", "-fflags", "+bitexact");
+    args.push(
+      "-map_metadata",
+      "-1",
+      "-map_chapters",
+      "-1",
+      "-fflags",
+      "+bitexact",
+      "-flags:v",
+      "+bitexact",
+      "-flags:a",
+      "+bitexact"
+    );
+  }
+
+  const cleanSoftware = params.customSoftware?.trim();
+  if (cleanSoftware) {
+    args.push("-metadata", `encoder=${cleanSoftware}`);
   }
 
   const canRemux =
     params.losslessRemux &&
+    !params.aiDeepClean &&
     !params.width &&
     !params.height &&
     params.format !== "webm";
 
   if (canRemux) {
     args.push("-c:v", "copy");
+    const srcCodec = (sourceInfo?.codec || "").toLowerCase();
+    if (params.stripMetadata && (srcCodec === "h264" || srcCodec === "avc1")) {
+      args.push("-bsf:v", "filter_units=remove_types=6");
+    } else if (
+      params.stripMetadata &&
+      (srcCodec === "hevc" || srcCodec === "h265" || srcCodec === "hvc1")
+    ) {
+      args.push("-bsf:v", "filter_units=remove_types=39|40");
+    }
+
     if (params.audioMode === "strip" || !hasAudio) {
       args.push("-an");
     } else {
@@ -101,9 +141,26 @@ export function buildFfmpegArgs(
         `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:black`
       );
     }
+  } else if (params.width) {
+    const w = params.width - (params.width % 2);
+    vfParts.push(`scale=${w}:-2`);
+  } else if (params.height) {
+    const h = params.height - (params.height % 2);
+    vfParts.push(`scale=-2:${h}`);
+  } else if (
+    params.aiDeepClean &&
+    (sourceInfo?.width ?? 0) >= 256 &&
+    (sourceInfo?.height ?? 0) >= 256
+  ) {
+    vfParts.push("crop=iw-4:ih-4:2:2", "scale=trunc(iw/2)*2:trunc(ih/2)*2");
   } else {
     vfParts.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");
   }
+
+  if (params.aiDeepClean) {
+    vfParts.push("hqdn3d=1.2:1.0:2:2", "eq=contrast=1.01:saturation=1.01");
+  }
+
   args.push("-vf", vfParts.join(","));
 
   // Codec mapping with container compatibility enforcement
@@ -119,7 +176,7 @@ export function buildFfmpegArgs(
       "-c:v",
       "libx264",
       "-preset",
-      "medium",
+      "fast",
       "-crf",
       String(params.crf),
       "-pix_fmt",
@@ -130,7 +187,7 @@ export function buildFfmpegArgs(
       "-c:v",
       "libx265",
       "-preset",
-      "medium",
+      "fast",
       "-crf",
       String(params.crf),
       "-pix_fmt",
@@ -146,6 +203,10 @@ export function buildFfmpegArgs(
       String(params.crf),
       "-b:v",
       "0",
+      "-deadline",
+      "good",
+      "-cpu-used",
+      "3",
       "-row-mt",
       "1"
     );
@@ -156,10 +217,10 @@ export function buildFfmpegArgs(
     args.push("-an");
   } else if (params.format === "webm" || params.audioMode === "opus") {
     args.push("-c:a", "libopus", "-b:a", "128k");
-  } else if (params.audioMode === "keep") {
+  } else if (params.audioMode === "keep" && !params.aiDeepClean) {
     args.push("-c:a", "copy");
   } else {
-    args.push("-c:a", "aac", "-b:a", "160k");
+    args.push("-c:a", "aac", "-b:a", "160k", "-ar", "48000");
   }
 
   if (params.format === "mp4" || params.format === "mov") {
@@ -170,34 +231,14 @@ export function buildFfmpegArgs(
   return args;
 }
 
-export async function processVideoFile(options: {
+async function runFfmpegOnce(options: {
   jobId: string;
-  inputPath: string;
-  outputPath: string;
-  sourceFormat: string;
+  args: string[];
   durationSeconds: number | null;
-  hasAudio: boolean;
-  rawParams: VideoProcessParams;
   onProgress?: (progress: number, detail: string) => void;
-}): Promise<{
-  format: "mp4" | "mov" | "webm";
-  mimeType: string;
-  width: number | null;
-  height: number | null;
-  durationSeconds: number | null;
-  codec: string | null;
-  sizeBytes: number;
-}> {
-  const params = VideoProcessParamsSchema.parse(options.rawParams);
-  const args = buildFfmpegArgs(
-    options.inputPath,
-    options.outputPath,
-    params,
-    options.hasAudio
-  );
-
+}) {
   await new Promise<void>((resolve, reject) => {
-    const proc = spawn(env.ffmpegPath, args, { shell: false });
+    const proc = spawn(env.ffmpegPath, options.args, { shell: false });
     activeVideoProcesses.set(options.jobId, proc);
 
     const errChunks: Buffer[] = [];
@@ -227,7 +268,7 @@ export async function processVideoFile(options: {
             const now = Date.now();
             if (now - lastReport >= 350) {
               lastReport = now;
-              options.onProgress?.(pct, `Transcoding video (${pct}%)`);
+              options.onProgress?.(pct, `Processing video (${pct}%)`);
             }
           }
         } else if (line === "progress=end") {
@@ -262,6 +303,71 @@ export async function processVideoFile(options: {
       resolve();
     });
   });
+}
+
+export async function processVideoFile(options: {
+  jobId: string;
+  inputPath: string;
+  outputPath: string;
+  sourceFormat: string;
+  sourceCodec?: string | null;
+  sourceWidth?: number | null;
+  sourceHeight?: number | null;
+  durationSeconds: number | null;
+  hasAudio: boolean;
+  rawParams: VideoProcessParams;
+  onProgress?: (progress: number, detail: string) => void;
+}): Promise<{
+  format: "mp4" | "mov" | "webm";
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+  durationSeconds: number | null;
+  codec: string | null;
+  sizeBytes: number;
+}> {
+  const params = VideoProcessParamsSchema.parse(options.rawParams);
+  const sourceInfo = {
+    codec: options.sourceCodec,
+    width: options.sourceWidth,
+    height: options.sourceHeight,
+  };
+  const args = buildFfmpegArgs(
+    options.inputPath,
+    options.outputPath,
+    params,
+    options.hasAudio,
+    sourceInfo
+  );
+
+  try {
+    await runFfmpegOnce({
+      jobId: options.jobId,
+      args,
+      durationSeconds: options.durationSeconds,
+      onProgress: options.onProgress,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg === "JOB_CANCELLED" || !params.losslessRemux) {
+      throw err;
+    }
+    // If copy-remux fails due to container/SEI/audio incompatibility, fall back to clean re-encode
+    options.onProgress?.(10, "Retrying with clean stream re-encode");
+    const fallbackArgs = buildFfmpegArgs(
+      options.inputPath,
+      options.outputPath,
+      { ...params, losslessRemux: false },
+      options.hasAudio,
+      sourceInfo
+    );
+    await runFfmpegOnce({
+      jobId: options.jobId,
+      args: fallbackArgs,
+      durationSeconds: options.durationSeconds,
+      onProgress: options.onProgress,
+    });
+  }
 
   const stat = await fsp.stat(options.outputPath);
   if (!stat.isFile() || stat.size === 0) {
@@ -311,8 +417,10 @@ export async function generateVideoThumbnail(
         "1",
         "-vf",
         "scale=480:-2",
-        "-map_metadata",
-        "-1",
+        "-f",
+        "webp",
+        "-quality",
+        "82",
         outputPath,
       ],
       { shell: false }
@@ -322,14 +430,14 @@ export async function generateVideoThumbnail(
     proc.stderr.on("data", (d: Buffer) => errChunks.push(d));
     proc.on("error", reject);
     proc.on("close", (code) => {
-      if (code !== 0) {
-        return reject(
+      if (code === 0) resolve();
+      else
+        reject(
           new Error(
-            `Thumbnail extraction failed (${code}): ${Buffer.concat(errChunks).toString("utf8")}`
+            Buffer.concat(errChunks).toString("utf8").trim() ||
+              `Thumbnail ffmpeg failed (${code})`
           )
         );
-      }
-      resolve();
     });
   });
 }

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import { env } from "@/lib/env";
-import { ALLOWED_UPLOAD_MIMES, sanitizeFilename } from "@/lib/media/validation";
+import { ALLOWED_UPLOAD_MIMES, DOCX_MIME, PPTX_MIME, sanitizeFilename } from "@/lib/media/validation";
 import { buildStorageKey, getStorageProvider, sanitizeExtension } from "@/lib/storage";
 import { getWorkspaceStorageUsedBytes } from "@/lib/workspace-usage";
 
@@ -28,17 +28,25 @@ export async function POST(req: NextRequest) {
     return apiError(
       415,
       "UNSUPPORTED_MEDIA_TYPE",
-      `Unsupported MIME type: ${normalizedMime}. Supported: JPEG, PNG, WebP, MP4, MOV, WebM.`
+      `Unsupported MIME type: ${normalizedMime}. Supported: JPEG, PNG, WebP, MP4, MOV, WebM, PDF, DOCX, PPTX.`
     );
   }
 
   const isVideo = normalizedMime.startsWith("video/");
-  const maxAllowed = isVideo ? env.maxVideoUploadBytes : env.maxImageUploadBytes;
+  const isDoc =
+    normalizedMime === "application/pdf" ||
+    normalizedMime === DOCX_MIME ||
+    normalizedMime === PPTX_MIME;
+  const maxAllowed = isVideo
+    ? env.maxVideoUploadBytes
+    : isDoc
+      ? env.maxDocumentUploadBytes
+      : env.maxImageUploadBytes;
   if (parsed.data.sizeBytes > maxAllowed) {
     return apiError(
       413,
       "FILE_TOO_LARGE",
-      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${isVideo ? "videos" : "images"}.`
+      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${isVideo ? "videos" : isDoc ? "documents" : "images"}.`
     );
   }
 
@@ -61,9 +69,15 @@ export async function POST(req: NextRequest) {
         ? ".mov"
         : normalizedMime.includes("webm")
           ? ".webm"
-          : isVideo
-            ? ".mp4"
-            : ".jpg";
+          : normalizedMime === "application/pdf"
+            ? ".pdf"
+            : normalizedMime === DOCX_MIME
+              ? ".docx"
+              : normalizedMime === PPTX_MIME
+                ? ".pptx"
+                : isVideo
+                  ? ".mp4"
+                  : ".jpg";
   const ext = sanitizeExtension(safeName, fallbackExt);
   const storageKey = buildStorageKey(
     auth.ctx.workspace.id,

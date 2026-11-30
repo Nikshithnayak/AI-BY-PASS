@@ -13,6 +13,13 @@ import {
 } from "@/lib/billing/quota";
 import { buildStorageKey, getStorageProvider } from "@/lib/storage";
 import {
+  generateDocumentThumbnail,
+  inspectDocumentBuffer,
+  processDocumentBuffer,
+  DocumentProcessParamsSchema,
+  type DocumentFormat,
+} from "@/lib/media/document-engine";
+import {
   generateImageThumbnail,
   ImageProcessParamsSchema,
   processImageBuffer,
@@ -70,7 +77,9 @@ function extractQuotaMeta(paramsJson: string): JobQuotaMeta | null {
     const parsed = JSON.parse(paramsJson || "{}") as { _quota?: JobQuotaMeta };
     if (
       parsed?._quota &&
-      (parsed._quota.kind === "IMAGE" || parsed._quota.kind === "VIDEO") &&
+      (parsed._quota.kind === "IMAGE" ||
+        parsed._quota.kind === "VIDEO" ||
+        parsed._quota.kind === "DOCUMENT") &&
       typeof parsed._quota.dateKey === "string"
     ) {
       return parsed._quota;
@@ -85,7 +94,7 @@ export async function enqueueProcessingJob(input: {
   workspaceId: string;
   assetId: string;
   createdById: string;
-  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "METADATA_SCRUB";
+  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "DOCUMENT_PROCESS" | "METADATA_SCRUB";
   params: Record<string, unknown>;
   batchId?: string | null;
   quotaReservation?: JobQuotaMeta;
@@ -117,7 +126,7 @@ export async function enqueueQuotaCheckedJob(input: {
   workspaceId: string;
   assetId: string;
   createdById: string;
-  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "METADATA_SCRUB";
+  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "DOCUMENT_PROCESS" | "METADATA_SCRUB";
   mediaKind: QuotaMediaKind;
   params: Record<string, unknown>;
   batchId?: string | null;
@@ -384,6 +393,133 @@ async function executeJob(jobId: string) {
       return;
     }
 
+    if (job.asset.mediaType === "DOCUMENT") {
+      const format = (
+        job.asset.format === "docx" || job.asset.format === "pptx"
+          ? job.asset.format
+          : "pdf"
+      ) as DocumentFormat;
+      const srcBuf = await storage.getObjectBuffer(job.asset.storageKey);
+      if (cancelledJobIds.has(jobId)) return;
+
+      const beforeInspection = await inspectDocumentBuffer(srcBuf, format);
+
+      await prisma.processingJob.update({
+        where: { id: jobId },
+        data: { progress: 40, statusDetail: "Scrubbing metadata, watermarks & text" },
+      });
+
+      const docParams = DocumentProcessParamsSchema.parse(parsedParams);
+      const processed = await processDocumentBuffer(srcBuf, format, docParams);
+      if (cancelledJobIds.has(jobId)) return;
+
+      await prisma.processingJob.update({
+        where: { id: jobId },
+        data: { progress: 75, statusDetail: "Auditing cleaned document" },
+      });
+
+      const afterInspection = await inspectDocumentBuffer(processed.buffer, format);
+      const diff = diffMetadataInspections(beforeInspection, afterInspection);
+
+      const versionKey = buildStorageKey(
+        job.workspaceId,
+        job.assetId,
+        "versions",
+        `.${format}`
+      );
+      await storage.putObject(versionKey, processed.buffer, processed.mimeType);
+
+      const thumbBuf = await generateDocumentThumbnail(
+        format,
+        afterInspection.documentAudit.pageOrSlideCount,
+        afterInspection.documentAudit.aiAudit.wordCount
+      );
+      const thumbKey = buildStorageKey(
+        job.workspaceId,
+        job.assetId,
+        "thumbnails",
+        ".webp"
+      );
+      await storage.putObject(thumbKey, thumbBuf, "image/webp");
+
+      const version = await prisma.$transaction(async (tx) => {
+        const created = await tx.mediaVersion.create({
+          data: {
+            assetId: job.assetId,
+            jobId: job.id,
+            versionNumber,
+            label:
+              docParams.label ||
+              (docParams.humanizeText
+                ? `Clean + Humanized (${format.toUpperCase()})`
+                : `Clean Metadata & Watermarks (${format.toUpperCase()})`),
+            mimeType: processed.mimeType,
+            format,
+            sizeBytes: processed.sizeBytes,
+            width: afterInspection.documentAudit.pageOrSlideCount,
+            height: afterInspection.documentAudit.aiAudit.wordCount,
+            codec: format,
+            storageKey: versionKey,
+            thumbnailKey: thumbKey,
+            metadataStripped: docParams.stripMetadata || docParams.stripWatermarks,
+            provenanceStatus: afterInspection.provenance.status,
+            settingsJson: JSON.stringify(docParams),
+          },
+        });
+
+        await tx.metadataReport.create({
+          data: {
+            assetId: job.assetId,
+            versionId: created.id,
+            phase: "AFTER",
+            summaryJson: JSON.stringify({
+              ...afterInspection.summary,
+              fields: afterInspection.fields,
+              diff,
+            }),
+            rawMetadataJson: JSON.stringify(afterInspection.rawMetadata),
+            sensitiveFieldsJson: JSON.stringify(afterInspection.sensitiveFields),
+            aiTagsJson: JSON.stringify(afterInspection.aiTags),
+            riskLevel: afterInspection.riskLevel,
+            removedFieldsCount: diff.removedCount,
+            byteDelta: diff.byteDelta,
+          },
+        });
+
+        await tx.provenanceRecord.create({
+          data: {
+            assetId: job.assetId,
+            versionId: created.id,
+            status: afterInspection.provenance.status,
+            manifestPresent: afterInspection.provenance.manifestPresent,
+            generatorDetected: afterInspection.provenance.generatorDetected,
+            assertionsJson: JSON.stringify(afterInspection.provenance.assertions),
+            disclosuresJson: JSON.stringify(afterInspection.provenance.disclosures),
+          },
+        });
+
+        await tx.processingJob.update({
+          where: { id: job.id },
+          data: {
+            status: "COMPLETED",
+            progress: 100,
+            statusDetail: `Completed (${diff.removedCount} document signals removed)`,
+            resultVersionId: created.id,
+            completedAt: new Date(),
+          },
+        });
+
+        return created;
+      });
+
+      logger.info("job.document_completed", {
+        jobId: job.id,
+        versionId: version.id,
+        removedFields: diff.removedCount,
+      });
+      return;
+    }
+
     // VIDEO processing branch
     const inputExt = job.asset.format === "mov" ? ".mov" : job.asset.format === "webm" ? ".webm" : ".mp4";
     const inputPath = path.join(tempDir, `input${inputExt}`);
@@ -414,6 +550,9 @@ async function executeJob(jobId: string) {
       inputPath,
       outputPath,
       sourceFormat: job.asset.format,
+      sourceCodec: job.asset.codec,
+      sourceWidth: job.asset.width,
+      sourceHeight: job.asset.height,
       durationSeconds: job.asset.durationSeconds,
       hasAudio: Boolean(job.asset.hasAudio),
       rawParams: vidParams,
@@ -424,7 +563,7 @@ async function executeJob(jobId: string) {
               where: { id: jobId },
               data: { progress: pct, statusDetail: detail },
             })
-            .catch(() => {});
+            .catch(() => { });
         }
       },
     });
@@ -549,7 +688,7 @@ async function executeJob(jobId: string) {
             completedAt: new Date(),
           },
         })
-        .catch(() => {});
+        .catch(() => { });
     } else {
       logger.error("job.failed", { jobId, error: msg });
       const failedJob = await prisma.processingJob
@@ -565,7 +704,7 @@ async function executeJob(jobId: string) {
             completedAt: new Date(),
           },
         })
-        .catch(() => {});
+        .catch(() => { });
       if (failedJob && (failedJob.status === "QUEUED" || failedJob.status === "RUNNING")) {
         const quota = extractQuotaMeta(failedJob.paramsJson);
         if (quota) {
@@ -575,6 +714,6 @@ async function executeJob(jobId: string) {
     }
   } finally {
     cancelledJobIds.delete(jobId);
-    await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => { });
   }
 }

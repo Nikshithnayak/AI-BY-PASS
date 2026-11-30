@@ -19,6 +19,7 @@ export interface StorageProvider {
   uploadFromFilePath(key: string, filePath: string, contentType: string): Promise<void>;
   getObjectBuffer(key: string): Promise<Buffer>;
   getObjectStream(key: string): Promise<Readable>;
+  getObjectRangeStream(key: string, start: number, end: number): Promise<Readable>;
   materializeToFile(key: string, destFilePath: string): Promise<void>;
   deleteObject(key: string): Promise<void>;
   headObject(key: string): Promise<StoredObjectHead>;

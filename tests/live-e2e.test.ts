@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
@@ -382,6 +383,58 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
     });
     expect(vidBlockedRes.status).toBe(402);
 
+    // 5b. Upload PDF resume as Account A -> inspect + scrub via /api/v1/document/process -> verify clean output
+    const pdfDoc = await PDFDocument.create();
+    pdfDoc.addPage([600, 800]).drawText("Resume jane@example.com Experience Education Skills 45%");
+    pdfDoc.setCreator("Canva");
+    pdfDoc.setProducer("Canva Exporter");
+    const pdfBuf = Buffer.from(await pdfDoc.save());
+
+    const docPresignRes = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        filename: "ai-resume.pdf",
+        contentType: "application/pdf",
+        sizeBytes: pdfBuf.length,
+      }),
+    });
+    expect(docPresignRes.status).toBe(200);
+    const docPresign = await docPresignRes.json();
+    await fetch(`${baseUrl}${docPresign.upload.url}`, {
+      method: "PUT",
+      headers: docPresign.upload.headers,
+      body: new Uint8Array(pdfBuf),
+    });
+    const docCompRes = await fetch(`${baseUrl}/api/v1/uploads/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        storageKey: docPresign.storageKey,
+        originalName: "ai-resume.pdf",
+      }),
+    });
+    expect(docCompRes.status).toBe(201);
+    const docAssetId = (await docCompRes.json()).asset.id as string;
+
+    const docProcRes = await fetch(`${baseUrl}/api/v1/document/process`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        assetId: docAssetId,
+        params: {
+          stripMetadata: true,
+          stripWatermarks: true,
+          stripCommentsAndRevisions: true,
+          humanizeText: false,
+          customSoftware: "Microsoft Word",
+        },
+      }),
+    });
+    expect(docProcRes.status).toBe(202);
+    const docJob = await pollJob(baseUrl, cookieA, (await docProcRes.json()).job.id);
+    expect(docJob.status).toBe("COMPLETED");
+
     // 6. Account B (created from same IP/device) still has its own fresh quota!
     const imgPresignB = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
       method: "POST",
@@ -423,7 +476,7 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
-        assetIds: [imageAssetId, videoAssetId],
+        assetIds: [imageAssetId, videoAssetId, docAssetId],
         preferProcessed: true,
       }),
     });
@@ -434,7 +487,7 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
 
     // Clean up stored media files on disk for both accounts
     for (const [cookie, ids] of [
-      [cookieA, [imageAssetId, videoAssetId]],
+      [cookieA, [imageAssetId, videoAssetId, docAssetId]],
       [cookieB, [compB.asset.id]],
     ] as const) {
       for (const id of ids) {

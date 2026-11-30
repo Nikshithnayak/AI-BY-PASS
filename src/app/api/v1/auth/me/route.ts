@@ -15,6 +15,7 @@ export async function GET() {
       freeLimits: {
         images: env.freeDailyImageLimit,
         videos: env.freeDailyVideoLimit,
+        documents: env.freeDailyDocumentLimit,
       },
     });
   }
@@ -29,6 +30,7 @@ export async function GET() {
     freeLimits: {
       images: env.freeDailyImageLimit,
       videos: env.freeDailyVideoLimit,
+      documents: env.freeDailyDocumentLimit,
     },
   });
 }

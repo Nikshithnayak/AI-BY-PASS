@@ -30,7 +30,7 @@ export interface ProvenanceInspection {
 }
 
 export interface MediaMetadataInspection {
-  mediaType: "IMAGE" | "VIDEO";
+  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT";
   format: string;
   sizeBytes: number;
   width: number | null;
@@ -100,6 +100,13 @@ const AI_MARKER_KEYS = [
   "veo",
   "imagen",
   "flux",
+  "kling",
+  "luma",
+  "pika",
+  "minimax",
+  "hailuo",
+  "seedance",
+  "meta ai",
   "c2pa",
   "digitalcapture",
   "trainedalgorithmicmedia",
@@ -112,7 +119,13 @@ const KNOWN_AI_GENERATORS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /comfyui/i, label: "ComfyUI" },
   { pattern: /automatic1111|stable\s*diffusion|sdxl|flux/i, label: "Stable Diffusion / Flux" },
   { pattern: /google|imagen|veo|gemini/i, label: "Google AI" },
-  { pattern: /runway/i, label: "Runway" },
+  { pattern: /runway|gen-2|gen-3/i, label: "Runway" },
+  { pattern: /kling/i, label: "Kling AI" },
+  { pattern: /luma|dream\s*machine/i, label: "Luma Dream Machine" },
+  { pattern: /pika/i, label: "Pika" },
+  { pattern: /minimax|hailuo/i, label: "Hailuo / MiniMax" },
+  { pattern: /seedance|bytedance/i, label: "Seedance" },
+  { pattern: /meta\s*ai/i, label: "Meta AI" },
   { pattern: /novelai/i, label: "NovelAI" },
   { pattern: /black\s*forest\s*labs/i, label: "Black Forest Labs" },
 ];
@@ -821,11 +834,38 @@ export async function inspectVideoFile(
     const fsp = await import("node:fs/promises");
     const fh = await fsp.open(filePath, "r");
     try {
-      const readLen = Math.min(sizeBytes, 8 * 1024 * 1024);
-      const headBuf = Buffer.alloc(readLen);
-      await fh.read(headBuf, 0, readLen, 0);
-      const bmff = scanIsoBmffBoxes(headBuf);
-      c2paPayloads.push(...bmff.c2paPayloads);
+      let fileOffset = 0;
+      const headerBuf = Buffer.alloc(16);
+      let boxSteps = 0;
+      while (fileOffset + 8 <= sizeBytes && boxSteps < 512) {
+        boxSteps++;
+        const { bytesRead } = await fh.read(headerBuf, 0, 16, fileOffset);
+        if (bytesRead < 8) break;
+        let boxSize = headerBuf.readUInt32BE(0);
+        const boxType = headerBuf.toString("ascii", 4, 8);
+        let hdrLen = 8;
+        if (boxSize === 1 && bytesRead === 16) {
+          const hi = headerBuf.readUInt32BE(8);
+          const lo = headerBuf.readUInt32BE(12);
+          boxSize = hi * 2 ** 32 + lo;
+          hdrLen = 16;
+        } else if (boxSize === 0) {
+          boxSize = sizeBytes - fileOffset;
+        }
+        if (boxSize < hdrLen || fileOffset + boxSize > sizeBytes) break;
+
+        if (
+          ["moov", "udta", "meta", "uuid", "jumb", "c2pa"].includes(boxType) &&
+          boxSize <= 16 * 1024 * 1024
+        ) {
+          const boxBuf = Buffer.alloc(boxSize);
+          await fh.read(boxBuf, 0, boxSize, fileOffset);
+          const bmff = scanIsoBmffBoxes(boxBuf);
+          c2paPayloads.push(...bmff.c2paPayloads);
+        }
+
+        fileOffset += boxSize;
+      }
     } finally {
       await fh.close();
     }

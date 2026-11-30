@@ -8,13 +8,22 @@ import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
+import {
+  generateDocumentThumbnail,
+  inspectDocumentBuffer,
+  type DocumentFormat,
+} from "@/lib/media/document-engine";
 import { generateImageThumbnail } from "@/lib/media/image-processor";
 import {
   inspectImageBuffer,
   inspectVideoFile,
   type MediaMetadataInspection,
 } from "@/lib/media/metadata";
-import { detectMediaSignature, sanitizeFilename } from "@/lib/media/validation";
+import {
+  detectMediaSignature,
+  detectOoxmlArchiveSignature,
+  sanitizeFilename,
+} from "@/lib/media/validation";
 import { generateVideoThumbnail } from "@/lib/media/video-processor";
 import { buildStorageKey, getStorageProvider } from "@/lib/storage";
 
@@ -61,24 +70,42 @@ export async function POST(req: NextRequest) {
       await fh.close();
     }
 
-    const sig = detectMediaSignature(headerBuf);
+    let sig = detectMediaSignature(headerBuf, parsed.data.originalName);
     if (!sig) {
       await storage.deleteObject(parsed.data.storageKey);
       return apiError(
         400,
         "INVALID_MEDIA_SIGNATURE",
-        "File signature does not match a valid JPEG, PNG, WebP, MP4, MOV, or WebM file."
+        "File signature does not match a valid JPEG, PNG, WebP, MP4, MOV, WebM, PDF, DOCX, or PPTX file."
       );
     }
 
+    const fileBufForHash = await fsp.readFile(tempInput);
+
+    if (sig.format === "docx" || sig.format === "pptx") {
+      const verifiedOoxml = await detectOoxmlArchiveSignature(fileBufForHash);
+      if (!verifiedOoxml) {
+        await storage.deleteObject(parsed.data.storageKey);
+        return apiError(
+          400,
+          "INVALID_MEDIA_SIGNATURE",
+          "Archive does not contain valid Word (DOCX) or PowerPoint (PPTX) XML structure."
+        );
+      }
+      sig = verifiedOoxml;
+    }
+
     const maxAllowed =
-      sig.mediaType === "VIDEO" ? env.maxVideoUploadBytes : env.maxImageUploadBytes;
+      sig.mediaType === "VIDEO"
+        ? env.maxVideoUploadBytes
+        : sig.mediaType === "DOCUMENT"
+          ? env.maxDocumentUploadBytes
+          : env.maxImageUploadBytes;
     if (head.sizeBytes > maxAllowed) {
       await storage.deleteObject(parsed.data.storageKey);
       return apiError(413, "FILE_TOO_LARGE", "Uploaded media exceeds size limit");
     }
 
-    const fileBufForHash = await fsp.readFile(tempInput);
     const sha256 = crypto.createHash("sha256").update(fileBufForHash).digest("hex");
 
     const existingDup = await prisma.mediaAsset.findFirst({
@@ -102,6 +129,27 @@ export async function POST(req: NextRequest) {
       inspection.height = height;
 
       const thumbBuf = await generateImageThumbnail(fileBufForHash);
+      thumbnailKey = buildStorageKey(
+        auth.ctx.workspace.id,
+        draftAssetId,
+        "thumbnails",
+        ".webp"
+      );
+      await storage.putObject(thumbnailKey, thumbBuf, "image/webp");
+    } else if (sig.mediaType === "DOCUMENT") {
+      const docInspection = await inspectDocumentBuffer(
+        fileBufForHash,
+        sig.format as DocumentFormat
+      );
+      inspection = docInspection;
+      width = docInspection.documentAudit.pageOrSlideCount;
+      height = docInspection.documentAudit.aiAudit.wordCount;
+
+      const thumbBuf = await generateDocumentThumbnail(
+        sig.format as DocumentFormat,
+        docInspection.documentAudit.pageOrSlideCount,
+        docInspection.documentAudit.aiAudit.wordCount
+      );
       thumbnailKey = buildStorageKey(
         auth.ctx.workspace.id,
         draftAssetId,

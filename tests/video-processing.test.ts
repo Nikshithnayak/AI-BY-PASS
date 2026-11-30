@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { env } from "@/lib/env";
 import { diffMetadataInspections, inspectVideoFile } from "@/lib/media/metadata";
 import { detectMediaSignature } from "@/lib/media/validation";
-import { generateVideoThumbnail, processVideoFile } from "@/lib/media/video-processor";
+import { buildFfmpegArgs, generateVideoThumbnail, processVideoFile } from "@/lib/media/video-processor";
 
 async function runFfmpegRaw(args: string[]): Promise<void> {
   await new Promise<void>((resolve, reject) => {
@@ -71,29 +71,92 @@ describe("Real FFmpeg video inspection & transcoding", () => {
     expect(before.summary.hasGps).toBe(true);
     expect(before.riskLevel).toBe("HIGH");
 
+    const remuxArgs = buildFfmpegArgs(
+      inputPath,
+      outputPath,
+      {
+        format: "mp4",
+        codec: "h264",
+        crf: 22,
+        aspectMode: "pad",
+        audioMode: "keep",
+        stripMetadata: true,
+        losslessRemux: true,
+        aiDeepClean: false,
+        consentToDropProvenance: true,
+      },
+      true,
+      { codec: "h264", width: 320, height: 240 }
+    );
+    expect(remuxArgs).toContain("filter_units=remove_types=6");
+    expect(remuxArgs).toContain("-dn");
+    expect(remuxArgs).toContain("-sn");
+
+    const deepCleanCropArgs = buildFfmpegArgs(
+      inputPath,
+      outputPath,
+      {
+        format: "mp4",
+        codec: "h264",
+        crf: 22,
+        aspectMode: "pad",
+        audioMode: "aac",
+        stripMetadata: true,
+        losslessRemux: false,
+        aiDeepClean: true,
+        consentToDropProvenance: true,
+      },
+      true,
+      { codec: "h264", width: 1280, height: 720 }
+    );
+    expect(deepCleanCropArgs.join(" ")).toContain("crop=iw-4:ih-4:2:2");
+
+    const singleAxisArgs = buildFfmpegArgs(
+      inputPath,
+      outputPath,
+      {
+        format: "mp4",
+        codec: "h264",
+        crf: 22,
+        width: 256,
+        aspectMode: "pad",
+        audioMode: "aac",
+        stripMetadata: true,
+        losslessRemux: false,
+        aiDeepClean: true,
+        consentToDropProvenance: true,
+      },
+      true,
+      { codec: "h264", width: 320, height: 240 }
+    );
+    expect(singleAxisArgs.join(" ")).toContain("scale=256:-2");
+    expect(singleAxisArgs.join(" ")).toContain("hqdn3d=1.2:1.0:2:2");
+
     const res = await processVideoFile({
       jobId: "test-video-job",
       inputPath,
       outputPath,
       sourceFormat: "mp4",
+      sourceCodec: before.codec,
+      sourceWidth: before.width,
+      sourceHeight: before.height,
       durationSeconds: before.durationSeconds,
       hasAudio: true,
       rawParams: {
         format: "mp4",
         codec: "h264",
         crf: 24,
-        width: 320,
-        height: 320,
         aspectMode: "pad",
         audioMode: "strip",
         stripMetadata: true,
         losslessRemux: false,
+        aiDeepClean: true,
         consentToDropProvenance: true,
       },
     });
 
     expect(res.width).toBe(320);
-    expect(res.height).toBe(320);
+    expect(res.height).toBe(240);
 
     const after = await inspectVideoFile(outputPath, "mp4", res.sizeBytes);
     expect(after.hasAudio).toBe(false);

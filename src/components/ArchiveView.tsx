@@ -13,13 +13,17 @@ import {
   Upload,
 } from "lucide-react";
 import { formatBytes, formatDuration, formatRelativeDate } from "@/lib/format";
-import { SYSTEM_IMAGE_PRESETS, SYSTEM_VIDEO_PRESETS } from "@/lib/presets";
+import {
+  SYSTEM_DOCUMENT_PRESETS,
+  SYSTEM_IMAGE_PRESETS,
+  SYSTEM_VIDEO_PRESETS,
+} from "@/lib/presets";
 import { StudioBar } from "@/components/StudioBar";
 
 interface ArchiveItem {
   id: string;
   originalName: string;
-  mediaType: "IMAGE" | "VIDEO";
+  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT";
   format: string;
   sizeBytes: number;
   width: number | null;
@@ -47,7 +51,7 @@ export function ArchiveView() {
   const [sort, setSort] = useState("newest");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const [batchType, setBatchType] = useState<"IMAGE" | "VIDEO">("IMAGE");
+  const [batchType, setBatchType] = useState<"IMAGE" | "VIDEO" | "DOCUMENT">("IMAGE");
   const [batchPresetKey, setBatchPresetKey] = useState(SYSTEM_IMAGE_PRESETS[0].key);
   const [batchBusy, setBatchBusy] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
@@ -97,7 +101,9 @@ export function ArchiveView() {
       const preset =
         batchType === "IMAGE"
           ? SYSTEM_IMAGE_PRESETS.find((p) => p.key === batchPresetKey)
-          : SYSTEM_VIDEO_PRESETS.find((p) => p.key === batchPresetKey);
+          : batchType === "DOCUMENT"
+            ? SYSTEM_DOCUMENT_PRESETS.find((p) => p.key === batchPresetKey)
+            : SYSTEM_VIDEO_PRESETS.find((p) => p.key === batchPresetKey);
       if (!preset) return;
       const res = await fetch("/api/v1/batch/process", {
         method: "POST",
@@ -185,6 +191,7 @@ export function ArchiveView() {
               <option value="ALL">All types</option>
               <option value="IMAGE">Images</option>
               <option value="VIDEO">Videos</option>
+              <option value="DOCUMENT">Documents (PDF/DOCX/PPTX)</option>
             </select>
             <select
               aria-label="Sort order"
@@ -237,18 +244,21 @@ export function ArchiveView() {
               <select
                 value={batchType}
                 onChange={(e) => {
-                  const t = e.target.value as "IMAGE" | "VIDEO";
+                  const t = e.target.value as "IMAGE" | "VIDEO" | "DOCUMENT";
                   setBatchType(t);
                   setBatchPresetKey(
                     t === "IMAGE"
                       ? SYSTEM_IMAGE_PRESETS[0].key
-                      : SYSTEM_VIDEO_PRESETS[0].key
+                      : t === "DOCUMENT"
+                        ? SYSTEM_DOCUMENT_PRESETS[0].key
+                        : SYSTEM_VIDEO_PRESETS[0].key
                   );
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
               >
                 <option value="IMAGE">Image preset</option>
                 <option value="VIDEO">Video preset</option>
+                <option value="DOCUMENT">Document preset</option>
               </select>
               <select
                 value={batchPresetKey}
@@ -257,7 +267,9 @@ export function ArchiveView() {
               >
                 {(batchType === "IMAGE"
                   ? SYSTEM_IMAGE_PRESETS
-                  : SYSTEM_VIDEO_PRESETS
+                  : batchType === "DOCUMENT"
+                    ? SYSTEM_DOCUMENT_PRESETS
+                    : SYSTEM_VIDEO_PRESETS
                 ).map((p) => (
                   <option key={p.key} value={p.key}>
                     {p.name}
@@ -374,11 +386,21 @@ export function ArchiveView() {
                         </Link>
                       </td>
                       <td className="px-4 py-3 font-mono-tabular text-slate-600">
-                        {item.width ?? "?"}×{item.height ?? "?"} ·{" "}
-                        {item.format.toUpperCase()}
-                        {item.durationSeconds
-                          ? ` · ${formatDuration(item.durationSeconds)}`
-                          : ""}
+                        {item.mediaType === "DOCUMENT" ? (
+                          <>
+                            {item.width ?? 1}{" "}
+                            {item.format === "pptx" ? "slides" : "pages"} ·{" "}
+                            {item.height ?? 0} words · {item.format.toUpperCase()}
+                          </>
+                        ) : (
+                          <>
+                            {item.width ?? "?"}×{item.height ?? "?"} ·{" "}
+                            {item.format.toUpperCase()}
+                            {item.durationSeconds
+                              ? ` · ${formatDuration(item.durationSeconds)}`
+                              : ""}
+                          </>
+                        )}
                       </td>
                       <td className="px-4 py-3 font-mono-tabular text-slate-800">
                         {formatBytes(item.sizeBytes)}

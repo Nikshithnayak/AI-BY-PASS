@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
-export type QuotaMediaKind = "IMAGE" | "VIDEO";
+export type QuotaMediaKind = "IMAGE" | "VIDEO" | "DOCUMENT";
 
 export interface BillingQuotaSummary {
   plan: "FREE" | "PRO";
@@ -19,8 +19,11 @@ export interface BillingQuotaSummary {
     imageLimit: number;
     videoUsed: number;
     videoLimit: number;
+    documentUsed: number;
+    documentLimit: number;
     imageRemaining: number | null;
     videoRemaining: number | null;
+    documentRemaining: number | null;
   };
   gateways: {
     youpiEnabled: boolean;
@@ -70,8 +73,10 @@ export async function getBillingAndQuotaSummary(
   const isPro = isSubscriptionActive(sub, now);
   const imageUsed = usage?.imageCount ?? 0;
   const videoUsed = usage?.videoCount ?? 0;
+  const documentUsed = usage?.documentCount ?? 0;
   const imageLimit = env.freeDailyImageLimit;
   const videoLimit = env.freeDailyVideoLimit;
+  const documentLimit = env.freeDailyDocumentLimit;
 
   return {
     plan: isPro ? "PRO" : "FREE",
@@ -88,8 +93,11 @@ export async function getBillingAndQuotaSummary(
       imageLimit,
       videoUsed,
       videoLimit,
+      documentUsed,
+      documentLimit,
       imageRemaining: isPro ? null : Math.max(0, imageLimit - imageUsed),
       videoRemaining: isPro ? null : Math.max(0, videoLimit - videoUsed),
+      documentRemaining: isPro ? null : Math.max(0, documentLimit - documentUsed),
     },
     gateways: {
       youpiEnabled: env.youpiEnabled,
@@ -124,7 +132,11 @@ export async function reserveDailyQuota(
   const now = new Date();
   const dateKey = getUtcDateKey(now);
   const limit =
-    kind === "IMAGE" ? env.freeDailyImageLimit : env.freeDailyVideoLimit;
+    kind === "IMAGE"
+      ? env.freeDailyImageLimit
+      : kind === "VIDEO"
+        ? env.freeDailyVideoLimit
+        : env.freeDailyDocumentLimit;
 
   const reserved = await prisma.$transaction(async (tx) => {
     const sub = await tx.subscription.findUnique({ where: { userId } });
@@ -139,7 +151,13 @@ export async function reserveDailyQuota(
     await tx.dailyQuotaUsage.upsert({
       where: { userId_dateKey: { userId, dateKey } },
       update: {},
-      create: { userId, dateKey, imageCount: 0, videoCount: 0 },
+      create: {
+        userId,
+        dateKey,
+        imageCount: 0,
+        videoCount: 0,
+        documentCount: 0,
+      },
     });
 
     const maxAllowedBefore = limit - count;
@@ -153,14 +171,23 @@ export async function reserveDailyQuota(
             },
             data: { imageCount: { increment: count } },
           })
-        : await tx.dailyQuotaUsage.updateMany({
-            where: {
-              userId,
-              dateKey,
-              videoCount: { lte: maxAllowedBefore },
-            },
-            data: { videoCount: { increment: count } },
-          });
+        : kind === "VIDEO"
+          ? await tx.dailyQuotaUsage.updateMany({
+              where: {
+                userId,
+                dateKey,
+                videoCount: { lte: maxAllowedBefore },
+              },
+              data: { videoCount: { increment: count } },
+            })
+          : await tx.dailyQuotaUsage.updateMany({
+              where: {
+                userId,
+                dateKey,
+                documentCount: { lte: maxAllowedBefore },
+              },
+              data: { documentCount: { increment: count } },
+            });
 
     if (updated.count === 0) {
       return { allowed: false as const };
@@ -190,10 +217,15 @@ export async function refundDailyQuota(
         where: { userId, dateKey, imageCount: { gte: count } },
         data: { imageCount: { decrement: count } },
       });
-    } else {
+    } else if (kind === "VIDEO") {
       await prisma.dailyQuotaUsage.updateMany({
         where: { userId, dateKey, videoCount: { gte: count } },
         data: { videoCount: { decrement: count } },
+      });
+    } else {
+      await prisma.dailyQuotaUsage.updateMany({
+        where: { userId, dateKey, documentCount: { gte: count } },
+        data: { documentCount: { decrement: count } },
       });
     }
   } catch {
@@ -206,10 +238,19 @@ export function quotaExceededResponse(
   summary: BillingQuotaSummary
 ): NextResponse {
   const limit =
-    kind === "IMAGE" ? summary.quota.imageLimit : summary.quota.videoLimit;
+    kind === "IMAGE"
+      ? summary.quota.imageLimit
+      : kind === "VIDEO"
+        ? summary.quota.videoLimit
+        : summary.quota.documentLimit;
   const used =
-    kind === "IMAGE" ? summary.quota.imageUsed : summary.quota.videoUsed;
-  const noun = kind === "IMAGE" ? "images" : "video";
+    kind === "IMAGE"
+      ? summary.quota.imageUsed
+      : kind === "VIDEO"
+        ? summary.quota.videoUsed
+        : summary.quota.documentUsed;
+  const noun =
+    kind === "IMAGE" ? "images" : kind === "VIDEO" ? "video" : "documents";
   return NextResponse.json(
     {
       error: {

@@ -6,11 +6,12 @@ import { quotaExceededResponse, refundDailyQuota, reserveDailyQuota } from "@/li
 import { prisma } from "@/lib/db";
 import { enqueueProcessingJob } from "@/lib/jobs/runner";
 import { ImageProcessParamsSchema } from "@/lib/media/image-processor";
+import { DocumentProcessParamsSchema } from "@/lib/media/document-engine";
 import { VideoProcessParamsSchema } from "@/lib/media/video-processor";
 
 const BatchSchema = z.object({
   assetIds: z.array(z.string().min(1)).min(1).max(50),
-  mediaType: z.enum(["IMAGE", "VIDEO"]),
+  mediaType: z.enum(["IMAGE", "VIDEO", "DOCUMENT"]),
   params: z.record(z.unknown()),
 });
 
@@ -27,7 +28,9 @@ export async function POST(req: NextRequest) {
   const validatedParams =
     parsed.data.mediaType === "IMAGE"
       ? ImageProcessParamsSchema.safeParse(parsed.data.params)
-      : VideoProcessParamsSchema.safeParse(parsed.data.params);
+      : parsed.data.mediaType === "DOCUMENT"
+        ? DocumentProcessParamsSchema.safeParse(parsed.data.params)
+        : VideoProcessParamsSchema.safeParse(parsed.data.params);
 
   if (!validatedParams.success) {
     return apiError(
@@ -64,7 +67,11 @@ export async function POST(req: NextRequest) {
 
   const batchId = `batch_${crypto.randomBytes(6).toString("hex")}`;
   const jobType =
-    parsed.data.mediaType === "IMAGE" ? "IMAGE_PROCESS" : "VIDEO_PROCESS";
+    parsed.data.mediaType === "IMAGE"
+      ? "IMAGE_PROCESS"
+      : parsed.data.mediaType === "DOCUMENT"
+        ? "DOCUMENT_PROCESS"
+        : "VIDEO_PROCESS";
 
   const jobs = [];
   try {

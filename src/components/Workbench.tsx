@@ -17,6 +17,7 @@ import {
   Clock,
   Download,
   FileJson,
+  FileText,
   Film,
   Image as ImageIcon,
   Layers,
@@ -33,7 +34,11 @@ import {
   UserPlus,
 } from "lucide-react";
 import { formatBytes, formatDuration } from "@/lib/format";
-import { SYSTEM_IMAGE_PRESETS, SYSTEM_VIDEO_PRESETS } from "@/lib/presets";
+import {
+  SYSTEM_DOCUMENT_PRESETS,
+  SYSTEM_IMAGE_PRESETS,
+  SYSTEM_VIDEO_PRESETS,
+} from "@/lib/presets";
 import { CanvasCompare, sizeDeltaLabel } from "@/components/CanvasCompare";
 import { StudioBar } from "@/components/StudioBar";
 
@@ -56,7 +61,7 @@ interface MediaVersionItem {
 interface MediaAssetItem {
   id: string;
   originalName: string;
-  mediaType: "IMAGE" | "VIDEO";
+  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT";
   format: string;
   sizeBytes: number;
   width: number | null;
@@ -79,6 +84,35 @@ interface FieldEntry {
   reason?: string;
 }
 
+interface DocumentAuditView {
+  pageOrSlideCount: number;
+  aiAudit: {
+    wordCount: number;
+    sentenceCount: number;
+    avgSentenceLength: number;
+    burstiness: number;
+    hiddenCharCount: number;
+    tagBlockCount: number;
+    homoglyphCount: number;
+    emDashCount: number;
+    aiClicheMatches: string[];
+    aiRiskScore: number;
+    aiRiskLevel: string;
+  };
+  atsAudit: {
+    isResumeLikely: boolean;
+    textExtractable: boolean;
+    atsScore: number;
+    hasContactEmail: boolean;
+    hasPhone: boolean;
+    hasActionVerbs: boolean;
+    hasQuantifiedMetrics: boolean;
+    detectedSections: string[];
+    warnings: string[];
+  };
+  textPreview: string;
+}
+
 interface MetadataPayload {
   before: {
     riskLevel: string;
@@ -88,6 +122,9 @@ interface MetadataPayload {
       aiTagCount?: number;
       hasGps?: boolean;
       fields?: FieldEntry[];
+    };
+    rawMetadata?: {
+      documentAudit?: DocumentAuditView;
     };
   } | null;
   after: {
@@ -102,6 +139,9 @@ interface MetadataPayload {
         byteDelta: number;
         removedFields?: FieldEntry[];
       };
+    };
+    rawMetadata?: {
+      documentAudit?: DocumentAuditView;
     };
   } | null;
   provenance: {
@@ -126,6 +166,11 @@ interface UploadTask {
   error?: string;
 }
 
+const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PPTX_MIME =
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
 const ACCEPTED_MIME = new Set([
   "image/jpeg",
   "image/jpg",
@@ -134,6 +179,9 @@ const ACCEPTED_MIME = new Set([
   "video/mp4",
   "video/quicktime",
   "video/webm",
+  "application/pdf",
+  DOCX_MIME,
+  PPTX_MIME,
 ]);
 
 function resolveMime(file: File): string {
@@ -145,6 +193,9 @@ function resolveMime(file: File): string {
   if (ext === "mov") return "video/quicktime";
   if (ext === "webm") return "video/webm";
   if (ext === "mp4") return "video/mp4";
+  if (ext === "pdf") return "application/pdf";
+  if (ext === "docx") return DOCX_MIME;
+  if (ext === "pptx") return PPTX_MIME;
   return "image/jpeg";
 }
 
@@ -209,6 +260,16 @@ export function Workbench() {
   const [vidAudio, setVidAudio] = useState<"aac" | "keep" | "opus" | "strip">("aac");
   const [vidStripMeta, setVidStripMeta] = useState(true);
   const [vidLosslessRemux, setVidLosslessRemux] = useState(false);
+  const [vidAiDeepClean, setVidAiDeepClean] = useState(true);
+  const [vidCustomSoftware, setVidCustomSoftware] = useState("");
+
+  // Document / Resume / PDF / PPTX cleaner controls
+  const [docStripMeta, setDocStripMeta] = useState(true);
+  const [docStripWatermarks, setDocStripWatermarks] = useState(true);
+  const [docStripRevisions, setDocStripRevisions] = useState(true);
+  const [docHumanizeText, setDocHumanizeText] = useState(false);
+  const [docCustomAuthor, setDocCustomAuthor] = useState("");
+  const [docCustomSoftware, setDocCustomSoftware] = useState("");
 
   const [activeJob, setActiveJob] = useState<{
     id: string;
@@ -520,6 +581,8 @@ export function Workbench() {
           audioMode: vidFormat === "webm" && vidAudio === "aac" ? "opus" : vidAudio,
           stripMetadata: vidStripMeta,
           losslessRemux: vidLosslessRemux,
+          aiDeepClean: vidAiDeepClean && !vidLosslessRemux,
+          customSoftware: vidCustomSoftware.trim() || undefined,
           consentToDropProvenance: consentDropC2pa,
         },
       }),
@@ -527,6 +590,33 @@ export function Workbench() {
     const json = await res.json();
     if (!res.ok) {
       handleProcessFailure(res.status, json, "Video encoding failed");
+      return;
+    }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    setActiveJob(json.job);
+  }
+
+  async function runDocumentExport() {
+    if (!currentAsset) return;
+    setError(null);
+    const res = await fetch("/api/v1/document/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        assetId: currentAsset.id,
+        params: {
+          stripMetadata: docStripMeta,
+          stripWatermarks: docStripWatermarks,
+          stripCommentsAndRevisions: docStripRevisions,
+          humanizeText: docHumanizeText,
+          customAuthor: docCustomAuthor.trim() || undefined,
+          customSoftware: docCustomSoftware.trim() || undefined,
+        },
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      handleProcessFailure(res.status, json, "Document cleaning failed");
       return;
     }
     window.dispatchEvent(new Event("amb:refresh-bar"));
@@ -640,7 +730,7 @@ export function Workbench() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
         className="hidden"
         onChange={(e) => {
           handleFileList(e.target.files);
@@ -678,7 +768,7 @@ export function Workbench() {
               Drop files to inspect and clean
             </p>
             <p className="mt-1 font-mono-tabular text-xs text-slate-500">
-              JPEG · PNG · WebP · MP4 · MOV · WebM
+              JPEG · PNG · WebP · MP4 · MOV · WebM · PDF · DOCX · PPTX
             </p>
           </div>
         </div>
@@ -738,12 +828,11 @@ export function Workbench() {
               </div>
 
               <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
-                Drop a file to audit metadata and export clean media
+                Drop media, resumes, PDFs, or slides to clean AI signals
               </h1>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-500">
-                Parses EXIF, GPS, IPTC, XMP, PNG workflow chunks, MP4 atoms, and C2PA
-                Content Credentials. Scrubs personal and generator metadata losslessly or via
-                Sharp & FFmpeg.
+                Audits &amp; strips EXIF, GPS, PNG/MP4 AI chunks, C2PA, H.264 SEI, PDF/DOCX/PPTX
+                metadata, invisible Unicode watermarks, and AI phrasing tells.
               </p>
 
               {authenticated === false ? (
@@ -770,16 +859,16 @@ export function Workbench() {
                   className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
                 >
                   <Plus className="h-4 w-4" />
-                  Select Images or Videos
+                  Select Media or Documents
                 </button>
               )}
 
               <p className="mt-4 text-[11px] font-medium text-slate-500">
-                Free tier: 2 images &amp; 1 video/day · Pro unlimited $1/mo · Multiple accounts allowed per IP/device
+                Free tier: 2 images, 1 video &amp; 2 docs/day · Pro unlimited $1/mo (YouPI-PG UPI)
               </p>
 
               <p className="mt-2 font-mono-tabular text-[11px] text-slate-400">
-                JPEG · PNG · WebP (50 MB max) · MP4 · MOV · WebM (500 MB max)
+                Images (50 MB) · Videos MP4/MOV/WebM (500 MB) · Resumes &amp; Docs PDF/DOCX/PPTX (50 MB)
               </p>
             </div>
           </div>
@@ -794,6 +883,8 @@ export function Workbench() {
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-[#2563EB]">
                   {currentAsset.mediaType === "VIDEO" ? (
                     <Film className="h-4 w-4" />
+                  ) : currentAsset.mediaType === "DOCUMENT" ? (
+                    <FileText className="h-4 w-4" />
                   ) : (
                     <ImageIcon className="h-4 w-4" />
                   )}
@@ -802,8 +893,10 @@ export function Workbench() {
                   {currentAsset.originalName}
                 </span>
                 <span className="hidden rounded bg-slate-100 px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium text-slate-600 sm:inline">
-                  {currentAsset.width ?? "?"} × {currentAsset.height ?? "?"} ·{" "}
-                  {currentAsset.format.toUpperCase()} ·{" "}
+                  {currentAsset.mediaType === "DOCUMENT"
+                    ? `${currentAsset.width ?? 1} ${currentAsset.format === "pptx" ? "slides" : "pages"} · ${currentAsset.height ?? 0} words`
+                    : `${currentAsset.width ?? "?"} × ${currentAsset.height ?? "?"}`}{" "}
+                  · {currentAsset.format.toUpperCase()} ·{" "}
                   {formatBytes(currentAsset.sizeBytes)}
                   {currentAsset.durationSeconds
                     ? ` · ${formatDuration(currentAsset.durationSeconds)}`
@@ -883,6 +976,167 @@ export function Workbench() {
                   }
                   mode={viewMode}
                 />
+              ) : currentAsset.mediaType === "DOCUMENT" ? (
+                (() => {
+                  const docBefore = meta?.before?.rawMetadata?.documentAudit;
+                  const docAfter = meta?.after?.rawMetadata?.documentAudit;
+                  const activeDoc =
+                    viewMode !== "original" && docAfter ? docAfter : docBefore;
+                  return (
+                    <div className="studio-dot-backdrop h-full w-full overflow-y-auto p-4 sm:p-6">
+                      <div className="mx-auto max-w-3xl space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                          <div>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                              {currentAsset.format.toUpperCase()} Document Audit{" "}
+                              {viewMode !== "original" && docAfter ? "(Cleaned)" : "(Source)"}
+                            </p>
+                            <h2 className="font-display mt-0.5 text-base font-bold text-slate-900">
+                              {currentAsset.originalName}
+                            </h2>
+                            <p className="mt-1 font-mono-tabular text-[11px] text-slate-500">
+                              {activeDoc?.pageOrSlideCount ?? currentAsset.width ?? 1}{" "}
+                              {currentAsset.format === "pptx" ? "slides" : "pages"} ·{" "}
+                              {activeDoc?.aiAudit.wordCount ?? currentAsset.height ?? 0} words ·{" "}
+                              {activeVersion && viewMode !== "original"
+                                ? formatBytes(activeVersion.sizeBytes)
+                                : formatBytes(currentAsset.sizeBytes)}
+                            </p>
+                          </div>
+                          <a
+                            href={
+                              activeVersion && viewMode !== "original"
+                                ? `/api/v1/media/${currentAsset.id}/download?versionId=${activeVersion.id}`
+                                : `/api/v1/media/${currentAsset.id}/download`
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#1D4ED8]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Download{" "}
+                            {activeVersion && viewMode !== "original"
+                              ? `Clean v${activeVersion.versionNumber}`
+                              : "Original"}
+                          </a>
+                        </div>
+
+                        {activeDoc ? (
+                          <div className="grid gap-4 md:grid-cols-2">
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                              <div className="flex items-center justify-between">
+                                <h3 className="font-display text-sm font-bold text-slate-900">
+                                  AI &amp; Watermark Signals
+                                </h3>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${
+                                    activeDoc.aiAudit.aiRiskScore >= 50
+                                      ? "bg-rose-50 text-rose-700"
+                                      : activeDoc.aiAudit.aiRiskScore >= 20
+                                        ? "bg-amber-50 text-amber-800"
+                                        : "bg-emerald-50 text-emerald-700"
+                                  }`}
+                                >
+                                  Risk {activeDoc.aiAudit.aiRiskScore}/100
+                                </span>
+                              </div>
+                              <dl className="mt-3 space-y-2 text-xs text-slate-600">
+                                <div className="flex justify-between">
+                                  <dt>Hidden Unicode watermarks</dt>
+                                  <dd className="font-mono-tabular font-semibold text-slate-900">
+                                    {activeDoc.aiAudit.hiddenCharCount +
+                                      activeDoc.aiAudit.tagBlockCount}
+                                  </dd>
+                                </div>
+                                <div className="flex justify-between">
+                                  <dt>Mixed-script homoglyphs</dt>
+                                  <dd className="font-mono-tabular font-semibold text-slate-900">
+                                    {activeDoc.aiAudit.homoglyphCount}
+                                  </dd>
+                                </div>
+                                <div className="flex justify-between">
+                                  <dt>Em-dashes / Sentence burstiness</dt>
+                                  <dd className="font-mono-tabular font-semibold text-slate-900">
+                                    {activeDoc.aiAudit.emDashCount} · σ={activeDoc.aiAudit.burstiness}
+                                  </dd>
+                                </div>
+                              </dl>
+                              {activeDoc.aiAudit.aiClicheMatches.length > 0 ? (
+                                <div className="mt-3 rounded-lg bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                                  <span className="font-semibold">Flagged AI clichés:</span>{" "}
+                                  {activeDoc.aiAudit.aiClicheMatches.join(", ")}
+                                </div>
+                              ) : (
+                                <div className="mt-3 rounded-lg bg-emerald-50 p-2.5 text-[11px] text-emerald-800">
+                                  No flagged AI phrasing clichés detected.
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                              <div className="flex items-center justify-between">
+                                <h3 className="font-display text-sm font-bold text-slate-900">
+                                  Resume ATS Readiness
+                                </h3>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${
+                                    activeDoc.atsAudit.atsScore >= 75
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : activeDoc.atsAudit.atsScore >= 45
+                                        ? "bg-amber-50 text-amber-800"
+                                        : "bg-slate-100 text-slate-700"
+                                  }`}
+                                >
+                                  ATS {activeDoc.atsAudit.atsScore}/100
+                                </span>
+                              </div>
+                              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-slate-700">
+                                <span>
+                                  Selectable Text:{" "}
+                                  <strong>{activeDoc.atsAudit.textExtractable ? "Yes" : "Low/Scan"}</strong>
+                                </span>
+                                <span>
+                                  Email:{" "}
+                                  <strong>{activeDoc.atsAudit.hasContactEmail ? "Found" : "Missing"}</strong>
+                                </span>
+                                <span>
+                                  Action Verbs:{" "}
+                                  <strong>{activeDoc.atsAudit.hasActionVerbs ? "Yes" : "None"}</strong>
+                                </span>
+                                <span>
+                                  Metrics:{" "}
+                                  <strong>{activeDoc.atsAudit.hasQuantifiedMetrics ? "Yes" : "None"}</strong>
+                                </span>
+                              </div>
+                              {activeDoc.atsAudit.detectedSections.length > 0 ? (
+                                <p className="mt-2.5 text-[11px] text-slate-600">
+                                  <span className="font-semibold text-slate-800">Sections:</span>{" "}
+                                  {activeDoc.atsAudit.detectedSections.join(", ")}
+                                </p>
+                              ) : null}
+                              {activeDoc.atsAudit.warnings.length > 0 ? (
+                                <ul className="mt-2.5 list-disc space-y-1 pl-4 text-[11px] text-amber-800">
+                                  {activeDoc.atsAudit.warnings.map((w, idx) => (
+                                    <li key={idx}>{w}</li>
+                                  ))}
+                                </ul>
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : null}
+
+                        {activeDoc?.textPreview ? (
+                          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              Extracted Selectable Text Preview
+                            </p>
+                            <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-mono-tabular text-[11px] leading-relaxed text-slate-700">
+                              {activeDoc.textPreview}
+                            </pre>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })()
               ) : (
                 <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
                   <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
@@ -1521,7 +1775,7 @@ export function Workbench() {
                       Export Clean Image
                     </button>
                   </div>
-                ) : (
+                ) : currentAsset.mediaType === "VIDEO" ? (
                   /* VIDEO STUDIO CONTROLS */
                   <div className="space-y-4 text-xs">
                     <div>
@@ -1542,6 +1796,7 @@ export function Workbench() {
                               setVidAspectMode(p.aspectMode === "crop" ? "crop" : "pad");
                               setVidAudio(p.audioMode);
                               setVidStripMeta(p.stripMetadata);
+                              setVidAiDeepClean(Boolean(p.aiDeepClean));
                               setVidLosslessRemux(false);
                             }}
                             className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#2563EB]"
@@ -1685,8 +1940,31 @@ export function Workbench() {
                           onChange={(e) => setVidLosslessRemux(e.target.checked)}
                           className="accent-[#2563EB]"
                         />
-                        Lossless container remux (no video re-encode)
+                        Lossless SEI + container scrub (no video re-encode)
                       </label>
+                      <label className="flex items-center gap-2 font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={vidAiDeepClean && !vidLosslessRemux}
+                          disabled={vidLosslessRemux}
+                          onChange={(e) => setVidAiDeepClean(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        AI Deep Clean (reset frame hashes, noise &amp; audio)
+                      </label>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                        Custom Encoder / Software Tag (optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Leave empty for clean blank tags"
+                        value={vidCustomSoftware}
+                        onChange={(e) => setVidCustomSoftware(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400"
+                      />
                     </div>
 
                     {hasC2pa && vidStripMeta ? (
@@ -1713,6 +1991,114 @@ export function Workbench() {
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : null}
                       Render Video
+                    </button>
+                  </div>
+                ) : (
+                  /* DOCUMENT / RESUME / PDF / PPTX STUDIO CONTROLS */
+                  <div className="space-y-4 text-xs">
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-semibold text-slate-600">
+                        Document &amp; Resume Presets
+                      </p>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {SYSTEM_DOCUMENT_PRESETS.map((p) => (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => {
+                              setDocStripMeta(p.stripMetadata);
+                              setDocStripWatermarks(p.stripWatermarks);
+                              setDocStripRevisions(p.stripCommentsAndRevisions);
+                              setDocHumanizeText(p.humanizeText);
+                              setDocCustomAuthor(p.customAuthor || "");
+                              setDocCustomSoftware(p.customSoftware || "");
+                            }}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-[#2563EB]"
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600">
+                      <label className="flex items-center gap-2 font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={docStripMeta}
+                          onChange={(e) => setDocStripMeta(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Strip PDF/Office metadata, XMP &amp; PieceInfo
+                      </label>
+                      <label className="flex items-center gap-2 font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={docStripWatermarks}
+                          onChange={(e) => setDocStripWatermarks(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Strip invisible Unicode watermarks &amp; homoglyphs
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={docStripRevisions}
+                          onChange={(e) => setDocStripRevisions(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Remove revision IDs (w:rsid) &amp; comments
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={docHumanizeText}
+                          onChange={(e) => setDocHumanizeText(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Humanize cliché AI phrasing (DOCX / PPTX text runs)
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-3">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Custom Author
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Blank"
+                          value={docCustomAuthor}
+                          onChange={(e) => setDocCustomAuthor(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Custom Software
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="ex: Microsoft Word"
+                          value={docCustomSoftware}
+                          onChange={(e) => setDocCustomSoftware(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={jobRunning}
+                      onClick={runDocumentExport}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-45"
+                    >
+                      {jobRunning ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                      )}
+                      Clean &amp; Export Document
                     </button>
                   </div>
                 )

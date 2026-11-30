@@ -24,6 +24,8 @@ interface AuthSnapshot {
       imageLimit: number;
       videoUsed: number;
       videoLimit: number;
+      documentUsed: number;
+      documentLimit: number;
     };
   } | null;
 }
@@ -221,7 +223,8 @@ export function StudioBar({
               ) : (
                 <span>
                   {authInfo.billing.quota.imageUsed}/{authInfo.billing.quota.imageLimit} IMG ·{" "}
-                  {authInfo.billing.quota.videoUsed}/{authInfo.billing.quota.videoLimit} VID
+                  {authInfo.billing.quota.videoUsed}/{authInfo.billing.quota.videoLimit} VID ·{" "}
+                  {authInfo.billing.quota.documentUsed ?? 0}/{authInfo.billing.quota.documentLimit ?? 2} DOC
                 </span>
               )}
             </Link>

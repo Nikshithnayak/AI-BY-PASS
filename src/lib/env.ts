@@ -112,6 +112,10 @@ export const env = {
     const mb = Number(process.env.MAX_VIDEO_UPLOAD_MB || "500");
     return (Number.isFinite(mb) && mb > 0 ? mb : 500) * 1024 * 1024;
   },
+  get maxDocumentUploadBytes(): number {
+    const mb = Number(process.env.MAX_DOCUMENT_UPLOAD_MB || "50");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
+  },
   get workerConcurrency(): number {
     const c = Number(process.env.WORKER_CONCURRENCY || "2");
     return Number.isFinite(c) && c >= 1 && c <= 8 ? Math.floor(c) : 2;
@@ -138,6 +142,10 @@ export const env = {
   get freeDailyVideoLimit(): number {
     const n = Number(process.env.FREE_DAILY_VIDEO_LIMIT || "1");
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
+  },
+  get freeDailyDocumentLimit(): number {
+    const n = Number(process.env.FREE_DAILY_DOCUMENT_LIMIT || "2");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
   },
   get youpiApiUrl(): string {
     const raw =

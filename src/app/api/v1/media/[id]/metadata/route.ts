@@ -83,6 +83,7 @@ export async function GET(
           summary: safeParse<Record<string, unknown>>(afterReport.summaryJson, {}),
           sensitiveFields: safeParse<unknown[]>(afterReport.sensitiveFieldsJson, []),
           aiTags: safeParse<unknown[]>(afterReport.aiTagsJson, []),
+          rawMetadata: safeParse<Record<string, unknown>>(afterReport.rawMetadataJson, {}),
           createdAt: afterReport.createdAt,
         }
       : null,

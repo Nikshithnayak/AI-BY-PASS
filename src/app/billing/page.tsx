@@ -29,8 +29,11 @@ interface BillingSummary {
     imageLimit: number;
     videoUsed: number;
     videoLimit: number;
+    documentUsed: number;
+    documentLimit: number;
     imageRemaining: number | null;
     videoRemaining: number | null;
+    documentRemaining: number | null;
   };
   gateways: {
     youpiEnabled: boolean;
@@ -44,7 +47,7 @@ interface AuthMeResponse {
   authenticated: boolean;
   user: { id: string; email: string; name: string } | null;
   billing: BillingSummary | null;
-  freeLimits: { images: number; videos: number };
+  freeLimits: { images: number; videos: number; documents?: number };
 }
 
 interface PendingCheckout {
@@ -164,7 +167,7 @@ function BillingContent() {
           Plans &amp; Billing (YouPI-PG UPI)
         </h1>
         <p className="mt-0.5 text-xs text-slate-500">
-          Free tier covers 2 image exports/scrubs and 1 video render per UTC day.
+          Free tier covers 2 images, 1 video, and 2 documents (PDF/DOCX/PPTX) per UTC day.
           Upgrade for $1/month via self-hosted YouPI-PG UPI for unlimited daily exports.
         </p>
       </div>
@@ -212,7 +215,7 @@ function BillingContent() {
       ) : (
         <>
           {/* Current Quota & Status */}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 Current Plan
@@ -252,7 +255,21 @@ function BillingContent() {
                   : `${billing.quota.videoUsed} / ${billing.quota.videoLimit}`}
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
-                FFmpeg renders &amp; container scrubs
+                FFmpeg renders &amp; SEI scrubs
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Today&apos;s Docs ({billing.quota.dateKey} UTC)
+              </p>
+              <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
+                {billing.isPro
+                  ? `${billing.quota.documentUsed ?? 0} / Unlimited`
+                  : `${billing.quota.documentUsed ?? 0} / ${billing.quota.documentLimit ?? 2}`}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                PDF, DOCX resumes &amp; PPTX decks
               </p>
             </div>
           </div>
@@ -279,6 +296,10 @@ function BillingContent() {
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     Up to 1 video render/remux per UTC day
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    Up to 2 document/resume/PPTX scrubs per UTC day
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />

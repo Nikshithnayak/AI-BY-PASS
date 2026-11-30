@@ -98,6 +98,15 @@ export class LocalStorageProvider implements StorageProvider {
     return fs.createReadStream(filePath);
   }
 
+  async getObjectRangeStream(
+    key: string,
+    start: number,
+    end: number
+  ): Promise<Readable> {
+    const filePath = this.resolveSafePath(key);
+    return fs.createReadStream(filePath, { start, end });
+  }
+
   async materializeToFile(key: string, destFilePath: string): Promise<void> {
     const srcPath = this.resolveSafePath(key);
     await fsp.mkdir(path.dirname(destFilePath), { recursive: true });

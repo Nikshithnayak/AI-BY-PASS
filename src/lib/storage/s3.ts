@@ -94,6 +94,25 @@ export class S3StorageProvider implements StorageProvider {
     return res.Body as Readable;
   }
 
+  async getObjectRangeStream(
+    key: string,
+    start: number,
+    end: number
+  ): Promise<Readable> {
+    const safeKey = assertSafeStorageKey(key);
+    const res = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: safeKey,
+        Range: `bytes=${start}-${end}`,
+      })
+    );
+    if (!res.Body) {
+      throw new Error(`Object not found: ${safeKey}`);
+    }
+    return res.Body as Readable;
+  }
+
   async materializeToFile(key: string, destFilePath: string): Promise<void> {
     await fsp.mkdir(path.dirname(destFilePath), { recursive: true });
     const stream = await this.getObjectStream(key);
