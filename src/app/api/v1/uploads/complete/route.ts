@@ -15,6 +15,7 @@ import {
 } from "@/lib/media/document-engine";
 import { generateImageThumbnail } from "@/lib/media/image-processor";
 import {
+  inspectAudioFile,
   inspectImageBuffer,
   inspectVideoFile,
   type MediaMetadataInspection,
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
       return apiError(
         400,
         "INVALID_MEDIA_SIGNATURE",
-        "File signature does not match a valid JPEG, PNG, WebP, MP4, MOV, WebM, PDF, DOCX, or PPTX file."
+        "File signature does not match a valid JPEG, PNG, WebP, MP4, MOV, WebM, MP3, WAV, M4A, OGG, FLAC, PDF, DOCX, or PPTX file."
       );
     }
 
@@ -95,12 +96,11 @@ export async function POST(req: NextRequest) {
       sig = verifiedOoxml;
     }
 
-    const maxAllowed =
-      sig.mediaType === "VIDEO"
+    const maxAllowed = auth.ctx.user.isPro
+      ? sig.mediaType === "VIDEO"
         ? env.maxVideoUploadBytes
-        : sig.mediaType === "DOCUMENT"
-          ? env.maxDocumentUploadBytes
-          : env.maxImageUploadBytes;
+        : env.proMaxFileUploadBytes
+      : env.freeMaxUploadBytes;
     if (head.sizeBytes > maxAllowed) {
       await storage.deleteObject(parsed.data.storageKey);
       return apiError(413, "FILE_TOO_LARGE", "Uploaded media exceeds size limit");
@@ -150,6 +150,22 @@ export async function POST(req: NextRequest) {
         docInspection.documentAudit.pageOrSlideCount,
         docInspection.documentAudit.aiAudit.wordCount
       );
+      thumbnailKey = buildStorageKey(
+        auth.ctx.workspace.id,
+        draftAssetId,
+        "thumbnails",
+        ".webp"
+      );
+      await storage.putObject(thumbnailKey, thumbBuf, "image/webp");
+    } else if (sig.mediaType === "AUDIO") {
+      inspection = await inspectAudioFile(tempInput, sig.format, head.sizeBytes);
+      const badgeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+        <rect width="480" height="320" fill="#0F172A"/>
+        <rect x="24" y="24" width="432" height="272" rx="16" fill="#1E293B"/>
+        <text x="240" y="138" text-anchor="middle" fill="#93C5FD" font-family="sans-serif" font-size="22" font-weight="bold">AUDIO · ${sig.format.toUpperCase()}</text>
+        <text x="240" y="176" text-anchor="middle" fill="#E2E8F0" font-family="sans-serif" font-size="16">${inspection.durationSeconds ? `${inspection.durationSeconds.toFixed(1)}s` : "Track Ready"}</text>
+      </svg>`;
+      const thumbBuf = await sharp(Buffer.from(badgeSvg)).webp({ quality: 82 }).toBuffer();
       thumbnailKey = buildStorageKey(
         auth.ctx.workspace.id,
         draftAssetId,

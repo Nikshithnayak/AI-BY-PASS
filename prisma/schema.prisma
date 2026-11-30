@@ -311,6 +311,7 @@ model DailyQuotaUsage {
   imageCount    Int      @default(0)
   videoCount    Int      @default(0)
   documentCount Int      @default(0)
+  audioCount    Int      @default(0)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

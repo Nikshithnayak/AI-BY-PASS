@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth/session";
 import { getBillingAndQuotaSummary, isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
+import { issueEmailVerification } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 
 const RegisterSchema = z.object({
@@ -121,6 +122,13 @@ export async function POST(req: NextRequest) {
 
   const session = await createSessionForUser(created.user.id, signals.meta);
   const billing = await getBillingAndQuotaSummary(created.user.id);
+
+  void issueEmailVerification({
+    userId: created.user.id,
+    email: created.user.email,
+    name: created.user.name,
+    baseUrl: req.nextUrl.origin,
+  }).catch(() => {});
 
   const res = NextResponse.json(
     {

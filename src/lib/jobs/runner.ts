@@ -17,17 +17,22 @@ import {
 } from "@/lib/billing/quota";
 import { buildStorageKey, getStorageProvider } from "@/lib/storage";
 import {
+  AUDIO_MIME_BY_FORMAT,
+  AudioProcessParamsSchema,
+  processAudioFile,
+} from "@/lib/media/audio-processor";
+import {
+  convertImageFileToMp4,
+  convertVideoFileToImageBuffer,
+  MediaConvertParamsSchema,
+} from "@/lib/media/converter";
+import {
   generateDocumentThumbnail,
   inspectDocumentBuffer,
   processDocumentBuffer,
   DocumentProcessParamsSchema,
   type DocumentFormat,
 } from "@/lib/media/document-engine";
-import {
-  convertImageFileToMp4,
-  convertVideoFileToImageBuffer,
-  MediaConvertParamsSchema,
-} from "@/lib/media/converter";
 import {
   enhanceImageBuffer,
   generateImageThumbnail,
@@ -37,6 +42,7 @@ import {
 } from "@/lib/media/image-processor";
 import {
   diffMetadataInspections,
+  inspectAudioFile,
   inspectImageBuffer,
   inspectVideoFile,
   type MediaMetadataInspection,
@@ -45,6 +51,7 @@ import {
   cancelActiveVideoProcess,
   generateVideoThumbnail,
   processVideoFile,
+  VideoEnhanceParamsSchema,
   VideoProcessParamsSchema,
 } from "@/lib/media/video-processor";
 
@@ -92,7 +99,8 @@ function extractQuotaMeta(paramsJson: string): JobQuotaMeta | null {
       parsed?._quota &&
       (parsed._quota.kind === "IMAGE" ||
         parsed._quota.kind === "VIDEO" ||
-        parsed._quota.kind === "DOCUMENT") &&
+        parsed._quota.kind === "DOCUMENT" ||
+        parsed._quota.kind === "AUDIO") &&
       typeof parsed._quota.dateKey === "string"
     ) {
       return parsed._quota;
@@ -113,7 +121,9 @@ export async function enqueueProcessingJob(input: {
     | "DOCUMENT_PROCESS"
     | "METADATA_SCRUB"
     | "MEDIA_CONVERT"
-    | "IMAGE_ENHANCE";
+    | "IMAGE_ENHANCE"
+    | "AUDIO_PROCESS"
+    | "VIDEO_ENHANCE";
   params: Record<string, unknown>;
   batchId?: string | null;
   priority?: boolean;
@@ -156,7 +166,9 @@ export async function enqueueQuotaCheckedJob(input: {
     | "DOCUMENT_PROCESS"
     | "METADATA_SCRUB"
     | "MEDIA_CONVERT"
-    | "IMAGE_ENHANCE";
+    | "IMAGE_ENHANCE"
+    | "AUDIO_PROCESS"
+    | "VIDEO_ENHANCE";
   mediaKind: QuotaMediaKind;
   params: Record<string, unknown>;
   batchId?: string | null;
@@ -737,18 +749,160 @@ async function executeJob(jobId: string) {
       return;
     }
 
+    if (job.asset.mediaType === "AUDIO") {
+      const audioExt = `.${job.asset.format || "mp3"}`;
+      const inputPath = path.join(tempDir, `audio-in${audioExt}`);
+      await storage.materializeToFile(job.asset.storageKey, inputPath);
+      if (cancelledJobIds.has(jobId)) return;
+
+      const beforeInspection = await inspectAudioFile(
+        inputPath,
+        job.asset.format,
+        job.asset.sizeBytes
+      );
+
+      await prisma.processingJob.update({
+        where: { id: jobId },
+        data: {
+          progress: 35,
+          statusDetail: "Removing audio AI watermarks & metadata tags",
+        },
+      });
+
+      const audioParams = AudioProcessParamsSchema.parse(parsedParams);
+      const outputPath = path.join(tempDir, `audio-out.${audioParams.format}`);
+      const processed = await processAudioFile({
+        inputPath,
+        outputPath,
+        rawParams: audioParams,
+      });
+      if (cancelledJobIds.has(jobId)) return;
+
+      const afterInspection = await inspectAudioFile(
+        outputPath,
+        processed.format,
+        processed.sizeBytes
+      );
+      const diff = diffMetadataInspections(beforeInspection, afterInspection);
+
+      const versionKey = buildStorageKey(
+        job.workspaceId,
+        job.assetId,
+        "versions",
+        `.${processed.format}`
+      );
+      await storage.uploadFromFilePath(
+        versionKey,
+        outputPath,
+        AUDIO_MIME_BY_FORMAT[processed.format]
+      );
+
+      const version = await prisma.$transaction(async (tx) => {
+        const created = await tx.mediaVersion.create({
+          data: {
+            assetId: job.assetId,
+            jobId: job.id,
+            versionNumber,
+            label:
+              audioParams.label ||
+              `Clean Audio (${processed.format.toUpperCase()} · ${audioParams.bitrateKbps}k)`,
+            mimeType: processed.mimeType,
+            format: processed.format,
+            sizeBytes: processed.sizeBytes,
+            durationSeconds: processed.durationSeconds,
+            codec: processed.codec,
+            storageKey: versionKey,
+            thumbnailKey: job.asset.thumbnailKey,
+            metadataStripped: audioParams.stripMetadata,
+            provenanceStatus: afterInspection.provenance.status,
+            settingsJson: JSON.stringify(audioParams),
+          },
+        });
+
+        await tx.metadataReport.create({
+          data: {
+            assetId: job.assetId,
+            versionId: created.id,
+            phase: "AFTER",
+            summaryJson: JSON.stringify({
+              ...afterInspection.summary,
+              fields: afterInspection.fields,
+              diff,
+            }),
+            rawMetadataJson: JSON.stringify(afterInspection.rawMetadata),
+            sensitiveFieldsJson: JSON.stringify(afterInspection.sensitiveFields),
+            aiTagsJson: JSON.stringify(afterInspection.aiTags),
+            riskLevel: afterInspection.riskLevel,
+            removedFieldsCount: diff.removedCount,
+            byteDelta: diff.byteDelta,
+          },
+        });
+
+        await tx.provenanceRecord.create({
+          data: {
+            assetId: job.assetId,
+            versionId: created.id,
+            status: afterInspection.provenance.status,
+            manifestPresent: afterInspection.provenance.manifestPresent,
+            generatorDetected: afterInspection.provenance.generatorDetected,
+            assertionsJson: JSON.stringify(afterInspection.provenance.assertions),
+            disclosuresJson: JSON.stringify(afterInspection.provenance.disclosures),
+          },
+        });
+
+        await tx.processingJob.update({
+          where: { id: job.id },
+          data: {
+            status: "COMPLETED",
+            progress: 100,
+            statusDetail: `Completed (${diff.removedCount} audio tags removed)`,
+            resultVersionId: created.id,
+            completedAt: new Date(),
+          },
+        });
+
+        return created;
+      });
+
+      logger.info("job.audio_completed", {
+        jobId: job.id,
+        versionId: version.id,
+        removedFields: diff.removedCount,
+      });
+      return;
+    }
+
     // VIDEO processing branch
-    const inputExt = job.asset.format === "mov" ? ".mov" : job.asset.format === "webm" ? ".webm" : ".mp4";
+    const isVideoEnhance = job.jobType === "VIDEO_ENHANCE";
+    const videoEnhanceParams = isVideoEnhance
+      ? VideoEnhanceParamsSchema.parse(parsedParams)
+      : null;
+
+    let videoSourceKey = job.asset.storageKey;
+    let videoSourceFormat = job.asset.format;
+    if (videoEnhanceParams?.versionId) {
+      const ver = await prisma.mediaVersion.findFirst({
+        where: { id: videoEnhanceParams.versionId, assetId: job.assetId },
+      });
+      if (ver && ver.mimeType.startsWith("video/")) {
+        videoSourceKey = ver.storageKey;
+        videoSourceFormat = ver.format;
+      }
+    }
+
+    const inputExt =
+      videoSourceFormat === "mov" ? ".mov" : videoSourceFormat === "webm" ? ".webm" : ".mp4";
     const inputPath = path.join(tempDir, `input${inputExt}`);
-    await storage.materializeToFile(job.asset.storageKey, inputPath);
+    await storage.materializeToFile(videoSourceKey, inputPath);
 
     if (cancelledJobIds.has(jobId)) return;
 
     const beforeInspection = await getBeforeInspection(job.assetId, () =>
-      inspectVideoFile(inputPath, job.asset.format, job.asset.sizeBytes)
+      inspectVideoFile(inputPath, videoSourceFormat, job.asset.sizeBytes)
     );
 
     if (
+      !isVideoEnhance &&
       beforeInspection.provenance.manifestPresent &&
       parsedParams.stripMetadata !== false &&
       !parsedParams.consentToDropProvenance
@@ -758,7 +912,20 @@ async function executeJob(jobId: string) {
       );
     }
 
-    const vidParams = VideoProcessParamsSchema.parse(parsedParams);
+    const vidParams = videoEnhanceParams
+      ? VideoProcessParamsSchema.parse({
+          format: "mp4",
+          codec: "h264",
+          crf: 18,
+          audioMode: "aac",
+          stripMetadata: true,
+          losslessRemux: false,
+          aiDeepClean: false,
+          enhanceMode: videoEnhanceParams.mode,
+          consentToDropProvenance: true,
+          label: videoEnhanceParams.label,
+        })
+      : VideoProcessParamsSchema.parse(parsedParams);
     const outputPath = path.join(tempDir, `output.${vidParams.format}`);
     const thumbPath = path.join(tempDir, `thumb.webp`);
 
@@ -766,12 +933,12 @@ async function executeJob(jobId: string) {
       jobId,
       inputPath,
       outputPath,
-      sourceFormat: job.asset.format,
-      sourceCodec: job.asset.codec,
-      sourceWidth: job.asset.width,
-      sourceHeight: job.asset.height,
-      durationSeconds: job.asset.durationSeconds,
-      hasAudio: Boolean(job.asset.hasAudio),
+      sourceFormat: videoSourceFormat,
+      sourceCodec: beforeInspection.codec ?? job.asset.codec,
+      sourceWidth: beforeInspection.width ?? job.asset.width,
+      sourceHeight: beforeInspection.height ?? job.asset.height,
+      durationSeconds: beforeInspection.durationSeconds ?? job.asset.durationSeconds,
+      hasAudio: Boolean(beforeInspection.hasAudio ?? job.asset.hasAudio),
       rawParams: vidParams,
       onProgress: (pct, detail) => {
         if (!cancelledJobIds.has(jobId)) {

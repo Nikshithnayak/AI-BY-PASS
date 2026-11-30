@@ -16,9 +16,10 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
   const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || "24") || 24));
 
+  const allowedTypes = new Set(["IMAGE", "VIDEO", "DOCUMENT", "AUDIO"]);
   const where = {
     workspaceId: auth.ctx.workspace.id,
-    ...(mediaType === "IMAGE" || mediaType === "VIDEO" ? { mediaType } : {}),
+    ...(mediaType && allowedTypes.has(mediaType) ? { mediaType } : {}),
     ...(q
       ? {
           originalName: {

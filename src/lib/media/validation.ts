@@ -1,8 +1,22 @@
 import JSZip from "jszip";
 
 export type DetectedMediaInfo = {
-  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT";
-  format: "jpeg" | "png" | "webp" | "mp4" | "mov" | "webm" | "pdf" | "docx" | "pptx";
+  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO";
+  format:
+    | "jpeg"
+    | "png"
+    | "webp"
+    | "mp4"
+    | "mov"
+    | "webm"
+    | "pdf"
+    | "docx"
+    | "pptx"
+    | "mp3"
+    | "wav"
+    | "m4a"
+    | "ogg"
+    | "flac";
   mimeType: string;
   extension: string;
 };
@@ -18,7 +32,6 @@ const MP4_BRANDS = new Set([
   "hvc1",
   "hev1",
   "M4V ",
-  "M4A ",
   "f4v ",
   "dash",
 ]);
@@ -106,7 +119,7 @@ export function detectMediaSignature(
     };
   }
 
-  // WebP: RIFF....WEBP
+  // WebP: RIFF....WEBP  |  WAV: RIFF....WAVE
   if (
     buf.toString("ascii", 0, 4) === "RIFF" &&
     buf.toString("ascii", 8, 12) === "WEBP"
@@ -118,10 +131,62 @@ export function detectMediaSignature(
       extension: ".webp",
     };
   }
+  if (
+    buf.toString("ascii", 0, 4) === "RIFF" &&
+    buf.toString("ascii", 8, 12) === "WAVE"
+  ) {
+    return {
+      mediaType: "AUDIO",
+      format: "wav",
+      mimeType: "audio/wav",
+      extension: ".wav",
+    };
+  }
 
-  // ISO BMFF (MP4 / MOV): ....ftyp<brand>
+  // OGG: OggS
+  if (buf.toString("ascii", 0, 4) === "OggS") {
+    return {
+      mediaType: "AUDIO",
+      format: "ogg",
+      mimeType: "audio/ogg",
+      extension: ".ogg",
+    };
+  }
+
+  // FLAC: fLaC
+  if (buf.toString("ascii", 0, 4) === "fLaC") {
+    return {
+      mediaType: "AUDIO",
+      format: "flac",
+      mimeType: "audio/flac",
+      extension: ".flac",
+    };
+  }
+
+  // MP3: ID3 tag or MPEG ADTS/frame sync (avoid matching 0xFF 0xF1 AAC unless mp3 hint)
+  if (
+    buf.toString("ascii", 0, 3) === "ID3" ||
+    (buf[0] === 0xff && (buf[1] === 0xfb || buf[1] === 0xf3 || buf[1] === 0xf2))
+  ) {
+    return {
+      mediaType: "AUDIO",
+      format: "mp3",
+      mimeType: "audio/mpeg",
+      extension: ".mp3",
+    };
+  }
+
+  // ISO BMFF (M4A / MP4 / MOV): ....ftyp<brand>
   if (buf.toString("ascii", 4, 8) === "ftyp") {
     const brand = buf.toString("ascii", 8, 12);
+    if (brand === "M4A ") {
+      return {
+        mediaType: "AUDIO",
+        format: "m4a",
+        mimeType: "audio/mp4",
+        extension: ".m4a",
+      };
+    }
     if (brand === "qt  ") {
       return {
         mediaType: "VIDEO",
@@ -205,6 +270,15 @@ export const ALLOWED_UPLOAD_MIMES = new Set([
   "application/pdf",
   DOCX_MIME,
   PPTX_MIME,
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/flac",
+  "audio/x-flac",
 ]);
 
 export function sanitizeFilename(name: string): string {

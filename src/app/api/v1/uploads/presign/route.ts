@@ -6,6 +6,7 @@ import { maybeRunArchiveCleanup } from "@/lib/archive-cleanup";
 import { env } from "@/lib/env";
 import { ALLOWED_UPLOAD_MIMES, DOCX_MIME, PPTX_MIME, sanitizeFilename } from "@/lib/media/validation";
 import { buildStorageKey, getStorageProvider, sanitizeExtension } from "@/lib/storage";
+import { LocalStorageProvider } from "@/lib/storage/local";
 import { getWorkspaceStorageUsedBytes } from "@/lib/workspace-usage";
 
 const PresignSchema = z.object({
@@ -29,12 +30,13 @@ export async function POST(req: NextRequest) {
     return apiError(
       415,
       "UNSUPPORTED_MEDIA_TYPE",
-      `Unsupported MIME type: ${normalizedMime}. Supported: JPEG, PNG, WebP, MP4, MOV, WebM, PDF, DOCX, PPTX.`
+      `Unsupported MIME type: ${normalizedMime}. Supported: JPEG, PNG, WebP, MP4, MOV, WebM, MP3, WAV, M4A, OGG, FLAC, PDF, DOCX, PPTX.`
     );
   }
 
   const isPro = auth.ctx.user.isPro;
   const isVideo = normalizedMime.startsWith("video/");
+  const isAudio = normalizedMime.startsWith("audio/");
   const isDoc =
     normalizedMime === "application/pdf" ||
     normalizedMime === DOCX_MIME ||
@@ -45,10 +47,17 @@ export async function POST(req: NextRequest) {
       : env.proMaxFileUploadBytes
     : env.freeMaxUploadBytes;
   if (parsed.data.sizeBytes > maxAllowed) {
+    const kindLabel = isVideo
+      ? "videos"
+      : isAudio
+        ? "audio files"
+        : isDoc
+          ? "documents"
+          : "images";
     return apiError(
       413,
       "FILE_TOO_LARGE",
-      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${isVideo ? "videos" : isDoc ? "documents" : "images"}${isPro ? "" : ". Upgrade to Pro ($1/mo) for up to 250 MB video & 100 MB file uploads."}`
+      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${kindLabel}${isPro ? "" : ". Upgrade to Pro ($1/mo) for up to 250 MB video & 100 MB file uploads."}`
     );
   }
 
@@ -82,9 +91,19 @@ export async function POST(req: NextRequest) {
               ? ".docx"
               : normalizedMime === PPTX_MIME
                 ? ".pptx"
-                : isVideo
-                  ? ".mp4"
-                  : ".jpg";
+                : normalizedMime.includes("wav")
+                  ? ".wav"
+                  : normalizedMime.includes("ogg")
+                    ? ".ogg"
+                    : normalizedMime.includes("flac")
+                      ? ".flac"
+                      : normalizedMime === "audio/mp4" || normalizedMime.includes("m4a")
+                        ? ".m4a"
+                        : isAudio
+                          ? ".mp3"
+                          : isVideo
+                            ? ".mp4"
+                            : ".jpg";
   const ext = sanitizeExtension(safeName, fallbackExt);
   const storageKey = buildStorageKey(
     auth.ctx.workspace.id,
@@ -94,12 +113,20 @@ export async function POST(req: NextRequest) {
   );
 
   const storage = getStorageProvider();
-  const uploadTarget = await storage.createSignedUploadUrl(
-    storageKey,
-    normalizedMime,
-    maxAllowed,
-    900
-  );
+  const uploadTarget =
+    storage.driver === "s3" && env.s3UseDirectProxy
+      ? await new LocalStorageProvider().createSignedUploadUrl(
+          storageKey,
+          normalizedMime,
+          maxAllowed,
+          900
+        )
+      : await storage.createSignedUploadUrl(
+          storageKey,
+          normalizedMime,
+          maxAllowed,
+          900
+        );
 
   return NextResponse.json({
     storageKey,

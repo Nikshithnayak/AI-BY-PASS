@@ -731,6 +731,7 @@ export async function inspectDocumentBuffer(
       totalFields: fields.length,
       sensitiveCount: sensitiveFields.length,
       aiTagCount: aiTags.length,
+      aiRiskScore: aiAudit.aiRiskScore,
       hasGps: false,
       hasExif: false,
       hasXmp: fields.some((f) => f.category === "XMP"),

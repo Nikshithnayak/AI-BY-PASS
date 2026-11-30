@@ -210,6 +210,7 @@ export function ArchiveView() {
               <option value="ALL">All types</option>
               <option value="IMAGE">Images</option>
               <option value="VIDEO">Videos</option>
+              <option value="AUDIO">Audio (MP3/WAV/M4A/FLAC)</option>
               <option value="DOCUMENT">Documents (PDF/DOCX/PPTX)</option>
             </select>
             <select

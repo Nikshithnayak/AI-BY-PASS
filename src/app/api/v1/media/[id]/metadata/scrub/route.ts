@@ -70,40 +70,61 @@ export async function POST(
           consentToDropProvenance: parsed.data.consentToDropProvenance,
           label: isLossless ? "Metadata Scrub (Lossless)" : "Clean AI Output (Full Quality)",
         }
-      : asset.mediaType === "DOCUMENT"
+      : asset.mediaType === "AUDIO"
         ? {
+            format:
+              asset.format === "wav" ||
+              asset.format === "m4a" ||
+              asset.format === "ogg" ||
+              asset.format === "flac"
+                ? asset.format
+                : "mp3",
+            bitrateKbps: "320",
             stripMetadata: true,
-            stripWatermarks: true,
-            stripCommentsAndRevisions: true,
-            humanizeText: !isLossless,
-            label: isLossless
-              ? "Document Clean (Metadata + Watermarks)"
-              : "Document Clean + Text Humanize",
+            cleanAiWatermark: true,
+            label: "Clean AI Audio (Tags + Watermark Removed)",
           }
-        : {
-            format: asset.format,
-            codec: asset.format === "webm" ? "vp9" : "h264",
-            crf: 22,
-            audioMode: isLossless ? "keep" : "aac",
-            stripMetadata: true,
-            losslessRemux: isLossless && asset.format !== "webm",
-            aiDeepClean: !isLossless,
-            consentToDropProvenance: parsed.data.consentToDropProvenance,
-            label: isLossless ? "Metadata Scrub (SEI + Container)" : "AI Deep Clean (Re-encode)",
-          };
+        : asset.mediaType === "DOCUMENT"
+          ? {
+              stripMetadata: true,
+              stripWatermarks: true,
+              stripCommentsAndRevisions: true,
+              humanizeText: !isLossless,
+              label: isLossless
+                ? "Document Clean (Metadata + Watermarks)"
+                : "Document Clean + Text Humanize",
+            }
+          : {
+              format: asset.format,
+              codec: asset.format === "webm" ? "vp9" : "h264",
+              crf: 22,
+              audioMode: isLossless ? "keep" : "aac",
+              stripMetadata: true,
+              losslessRemux: isLossless && asset.format !== "webm",
+              aiDeepClean: !isLossless,
+              consentToDropProvenance: parsed.data.consentToDropProvenance,
+              label: isLossless ? "Metadata Scrub (SEI + Container)" : "AI Deep Clean (Re-encode)",
+            };
 
   const mediaKind =
     asset.mediaType === "VIDEO"
       ? "VIDEO"
       : asset.mediaType === "DOCUMENT"
         ? "DOCUMENT"
-        : "IMAGE";
+        : asset.mediaType === "AUDIO"
+          ? "AUDIO"
+          : "IMAGE";
 
   const queued = await enqueueQuotaCheckedJob({
     workspaceId: auth.ctx.workspace.id,
     assetId: asset.id,
     createdById: auth.ctx.user.id,
-    jobType: asset.mediaType === "DOCUMENT" ? "DOCUMENT_PROCESS" : "METADATA_SCRUB",
+    jobType:
+      asset.mediaType === "DOCUMENT"
+        ? "DOCUMENT_PROCESS"
+        : asset.mediaType === "AUDIO"
+          ? "AUDIO_PROCESS"
+          : "METADATA_SCRUB",
     mediaKind,
     params: jobParams,
   });

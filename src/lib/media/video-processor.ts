@@ -15,12 +15,20 @@ export const VideoProcessParamsSchema = z.object({
   stripMetadata: z.boolean().default(true),
   losslessRemux: z.boolean().default(false),
   aiDeepClean: z.boolean().default(false),
+  enhanceMode: z.enum(["none", "hd", "4k60"]).default("none"),
   customSoftware: z.string().max(120).optional(),
   consentToDropProvenance: z.boolean().default(false),
   label: z.string().max(120).optional(),
 });
 
+export const VideoEnhanceParamsSchema = z.object({
+  mode: z.enum(["hd", "4k60"]).default("hd"),
+  versionId: z.string().optional(),
+  label: z.string().max(120).optional(),
+});
+
 export type VideoProcessParams = z.infer<typeof VideoProcessParamsSchema>;
+export type VideoProcessInput = z.input<typeof VideoProcessParamsSchema>;
 
 export const VIDEO_MIME_BY_FORMAT: Record<"mp4" | "mov" | "webm", string> = {
   mp4: "video/mp4",
@@ -49,7 +57,7 @@ export function cancelActiveVideoProcess(jobId: string): boolean {
 export function buildFfmpegArgs(
   inputPath: string,
   outputPath: string,
-  params: VideoProcessParams,
+  rawParams: VideoProcessInput,
   hasAudio: boolean,
   sourceInfo?: {
     codec?: string | null;
@@ -57,6 +65,7 @@ export function buildFfmpegArgs(
     height?: number | null;
   }
 ): string[] {
+  const params = VideoProcessParamsSchema.parse(rawParams);
   const args: string[] = [
     "-y",
     "-hide_banner",
@@ -157,7 +166,25 @@ export function buildFfmpegArgs(
     vfParts.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");
   }
 
-  if (params.aiDeepClean) {
+  if (params.enhanceMode === "4k60") {
+    const srcW = sourceInfo?.width ?? 1280;
+    const targetW = Math.min(3840, Math.max(1920, srcW * 2));
+    const evenW = targetW - (targetW % 2);
+    vfParts.length = 0;
+    vfParts.push(
+      `scale=${evenW}:-2:flags=lanczos`,
+      "fps=60",
+      "hqdn3d=1.5:1.2:3:3",
+      "unsharp=5:5:0.85:5:5:0.2",
+      "eq=contrast=1.04:saturation=1.06"
+    );
+  } else if (params.enhanceMode === "hd") {
+    vfParts.push(
+      "hqdn3d=1.5:1.3:3:3",
+      "unsharp=5:5:0.8:5:5:0.2",
+      "eq=contrast=1.04:saturation=1.06"
+    );
+  } else if (params.aiDeepClean) {
     vfParts.push("hqdn3d=1.2:1.0:2:2", "eq=contrast=1.01:saturation=1.01");
   }
 
@@ -315,7 +342,7 @@ export async function processVideoFile(options: {
   sourceHeight?: number | null;
   durationSeconds: number | null;
   hasAudio: boolean;
-  rawParams: VideoProcessParams;
+  rawParams: VideoProcessInput;
   onProgress?: (progress: number, detail: string) => void;
 }): Promise<{
   format: "mp4" | "mov" | "webm";

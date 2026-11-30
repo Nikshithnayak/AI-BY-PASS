@@ -11,6 +11,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/";
   const oauthError = searchParams.get("error");
+  const verifiedOk = searchParams.get("verified") === "1";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,9 +20,11 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(
     oauthError === "account_limit_reached"
       ? "Only one account per device or IP address is allowed. Please sign in to your existing account."
-      : oauthError
-        ? "Google sign-in could not be completed. Use email/password below."
-        : null
+      : oauthError === "invalid_verification_token" || oauthError === "expired_verification_token"
+        ? "Email verification link is invalid or expired. Sign in to resend a fresh link."
+        : oauthError
+          ? "Google sign-in could not be completed. Use email/password below."
+          : null
   );
 
   useEffect(() => {
@@ -77,6 +80,12 @@ function LoginForm() {
           </div>
         </div>
 
+        {verifiedOk ? (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+            Email verified successfully! You can sign in below.
+          </div>
+        ) : null}
+
         {error ? (
           <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
             {error}
@@ -122,12 +131,20 @@ function LoginForm() {
           </div>
 
           <div>
-            <label
-              htmlFor="login-password"
-              className="mb-1.5 block font-semibold text-slate-700"
-            >
-              Password
-            </label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="login-password"
+                className="block font-semibold text-slate-700"
+              >
+                Password
+              </label>
+              <Link
+                href="/forgot-password"
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <input
               id="login-password"
               type="password"

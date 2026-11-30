@@ -30,7 +30,7 @@ export interface ProvenanceInspection {
 }
 
 export interface MediaMetadataInspection {
-  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT";
+  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO";
   format: string;
   sizeBytes: number;
   width: number | null;
@@ -47,6 +47,7 @@ export interface MediaMetadataInspection {
     totalFields: number;
     sensitiveCount: number;
     aiTagCount: number;
+    aiRiskScore: number;
     hasGps: boolean;
     hasExif: boolean;
     hasXmp: boolean;
@@ -110,10 +111,21 @@ const AI_MARKER_KEYS = [
   "c2pa",
   "digitalcapture",
   "trainedalgorithmicmedia",
+  "elevenlabs",
+  "suno",
+  "udio",
+  "murf",
+  "playht",
+  "descript",
+  "lavf",
 ];
 
 const KNOWN_AI_GENERATORS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /openai|dall-e|chatgpt|gpt-image|sora/i, label: "OpenAI" },
+  { pattern: /elevenlabs/i, label: "ElevenLabs" },
+  { pattern: /suno/i, label: "Suno AI" },
+  { pattern: /udio/i, label: "Udio" },
+  { pattern: /murf|play\.?ht/i, label: "AI Voice Generator" },
   { pattern: /adobe\s*firefly|firefly/i, label: "Adobe Firefly" },
   { pattern: /midjourney/i, label: "Midjourney" },
   { pattern: /comfyui/i, label: "ComfyUI" },
@@ -609,6 +621,17 @@ function summarizeReport(
     categories[f.category] = (categories[f.category] || 0) + 1;
   }
 
+  let aiScore = 0;
+  if (provenance.manifestPresent || provenance.generatorDetected) {
+    aiScore += 45;
+  }
+  aiScore += Math.min(45, aiTags.length * 18);
+  const highCount = fields.filter((f) => f.sensitivity === "HIGH").length;
+  const medCount = fields.filter((f) => f.sensitivity === "MEDIUM").length;
+  aiScore += Math.min(25, highCount * 12);
+  aiScore += Math.min(15, medCount * 5);
+  const aiRiskScore = Math.min(100, aiScore);
+
   return {
     riskLevel,
     sensitiveFields,
@@ -617,6 +640,7 @@ function summarizeReport(
       totalFields: fields.length,
       sensitiveCount: sensitiveFields.length,
       aiTagCount: aiTags.length,
+      aiRiskScore,
       hasGps: fields.some((f) => f.category === "GPS" || f.key.toLowerCase().includes("gps") || f.key.toLowerCase().includes("location")),
       hasExif: fields.some((f) => f.category === "EXIF"),
       hasXmp: fields.some((f) => f.category === "XMP"),
@@ -923,5 +947,95 @@ export function diffMetadataInspections(
     byteDelta: after.sizeBytes - before.sizeBytes,
     riskBefore: before.riskLevel,
     riskAfter: after.riskLevel,
+    aiScoreBefore: before.summary.aiRiskScore,
+    aiScoreAfter: after.summary.aiRiskScore,
+  };
+}
+
+export async function inspectAudioFile(
+  filePath: string,
+  format: string,
+  sizeBytes: number
+): Promise<MediaMetadataInspection> {
+  const probe = await runFfprobe(filePath);
+  const fields: MetadataFieldItem[] = [];
+  const textHints: string[] = [];
+
+  const streams = Array.isArray(probe.streams)
+    ? (probe.streams as Array<Record<string, unknown>>)
+    : [];
+  const formatObj = (probe.format ?? {}) as Record<string, unknown>;
+  const audioStream = streams.find((s) => s.codec_type === "audio");
+
+  const durationSeconds = formatObj.duration
+    ? Number(Number(formatObj.duration).toFixed(3))
+    : null;
+  const codec = audioStream?.codec_name ? String(audioStream.codec_name) : format;
+
+  const formatTags =
+    formatObj.tags && typeof formatObj.tags === "object"
+      ? (formatObj.tags as Record<string, unknown>)
+      : {};
+
+  for (const [k, v] of Object.entries(formatTags)) {
+    const valStr = formatValue(v);
+    if (!valStr) continue;
+    const cls = classifyField(k, valStr, "CONTAINER");
+    fields.push({
+      category: "CONTAINER",
+      key: `AUDIO:${k}`,
+      value: valStr,
+      sensitivity: cls.sensitivity,
+      removable: true,
+      reason: cls.reason,
+    });
+    textHints.push(`${k}: ${valStr}`);
+  }
+
+  for (const stream of streams) {
+    const idx = stream.index ?? 0;
+    const tags =
+      stream.tags && typeof stream.tags === "object"
+        ? (stream.tags as Record<string, unknown>)
+        : {};
+    for (const [k, v] of Object.entries(tags)) {
+      const valStr = formatValue(v);
+      if (!valStr) continue;
+      const cls = classifyField(k, valStr, "CONTAINER");
+      fields.push({
+        category: "CONTAINER",
+        key: `STREAM[${idx}]:${k}`,
+        value: valStr,
+        sensitivity: cls.sensitivity,
+        removable: true,
+        reason: cls.reason,
+      });
+      textHints.push(`${k}: ${valStr}`);
+    }
+  }
+
+  const provenance = inspectC2paPayloads([], textHints);
+  const { riskLevel, sensitiveFields, aiTags, summary } = summarizeReport(
+    fields,
+    provenance
+  );
+
+  return {
+    mediaType: "AUDIO",
+    format,
+    sizeBytes,
+    width: null,
+    height: null,
+    durationSeconds,
+    fps: null,
+    codec,
+    hasAudio: true,
+    riskLevel,
+    fields,
+    sensitiveFields,
+    aiTags,
+    summary,
+    provenance,
+    rawMetadata: probe,
   };
 }

@@ -47,6 +47,22 @@ export async function GET(
     ? asset.provenanceRecords.find((p) => p.versionId === versionId) ?? null
     : asset.provenanceRecords.find((p) => Boolean(p.versionId)) ?? null;
 
+  const beforeSummary = beforeReport
+    ? safeParse<Record<string, unknown>>(beforeReport.summaryJson, {})
+    : {};
+  const afterSummary = afterReport
+    ? safeParse<Record<string, unknown>>(afterReport.summaryJson, {})
+    : {};
+
+  const resolveScore = (
+    report: { riskLevel: string } | null,
+    summary: Record<string, unknown>
+  ): number | null => {
+    if (!report) return null;
+    if (typeof summary.aiRiskScore === "number") return summary.aiRiskScore;
+    return report.riskLevel === "HIGH" ? 80 : report.riskLevel === "MEDIUM" ? 45 : 0;
+  };
+
   return NextResponse.json({
     asset: {
       id: asset.id,
@@ -66,7 +82,8 @@ export async function GET(
       ? {
           id: beforeReport.id,
           riskLevel: beforeReport.riskLevel,
-          summary: safeParse<Record<string, unknown>>(beforeReport.summaryJson, {}),
+          aiRiskScore: resolveScore(beforeReport, beforeSummary),
+          summary: beforeSummary,
           sensitiveFields: safeParse<unknown[]>(beforeReport.sensitiveFieldsJson, []),
           aiTags: safeParse<unknown[]>(beforeReport.aiTagsJson, []),
           rawMetadata: safeParse<Record<string, unknown>>(beforeReport.rawMetadataJson, {}),
@@ -78,9 +95,10 @@ export async function GET(
           id: afterReport.id,
           versionId: afterReport.versionId,
           riskLevel: afterReport.riskLevel,
+          aiRiskScore: resolveScore(afterReport, afterSummary),
           removedFieldsCount: afterReport.removedFieldsCount,
           byteDelta: afterReport.byteDelta,
-          summary: safeParse<Record<string, unknown>>(afterReport.summaryJson, {}),
+          summary: afterSummary,
           sensitiveFields: safeParse<unknown[]>(afterReport.sensitiveFieldsJson, []),
           aiTags: safeParse<unknown[]>(afterReport.aiTagsJson, []),
           rawMetadata: safeParse<Record<string, unknown>>(afterReport.rawMetadataJson, {}),

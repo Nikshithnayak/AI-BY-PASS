@@ -21,6 +21,7 @@ import {
   Layers,
   Loader2,
   LogIn,
+  Music,
   Plus,
   ShieldCheck,
   SlidersHorizontal,
@@ -58,7 +59,7 @@ interface MediaVersionItem {
 interface MediaAssetItem {
   id: string;
   originalName: string;
-  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT";
+  mediaType: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO";
   format: string;
   sizeBytes: number;
   width: number | null;
@@ -113,10 +114,12 @@ interface DocumentAuditView {
 interface MetadataPayload {
   before: {
     riskLevel: string;
+    aiRiskScore?: number;
     summary: {
       totalFields?: number;
       sensitiveCount?: number;
       aiTagCount?: number;
+      aiRiskScore?: number;
       hasGps?: boolean;
       fields?: FieldEntry[];
     };
@@ -126,10 +129,12 @@ interface MetadataPayload {
   } | null;
   after: {
     riskLevel: string;
+    aiRiskScore?: number;
     removedFieldsCount: number;
     byteDelta: number;
     summary: {
       totalFields?: number;
+      aiRiskScore?: number;
       fields?: FieldEntry[];
       diff?: {
         removedCount: number;
@@ -176,6 +181,15 @@ const ACCEPTED_MIME = new Set([
   "video/mp4",
   "video/quicktime",
   "video/webm",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/flac",
+  "audio/x-flac",
   "application/pdf",
   DOCX_MIME,
   PPTX_MIME,
@@ -190,6 +204,11 @@ function resolveMime(file: File): string {
   if (ext === "mov") return "video/quicktime";
   if (ext === "webm") return "video/webm";
   if (ext === "mp4") return "video/mp4";
+  if (ext === "mp3") return "audio/mpeg";
+  if (ext === "wav") return "audio/wav";
+  if (ext === "m4a") return "audio/mp4";
+  if (ext === "ogg") return "audio/ogg";
+  if (ext === "flac") return "audio/flac";
   if (ext === "pdf") return "application/pdf";
   if (ext === "docx") return DOCX_MIME;
   if (ext === "pptx") return PPTX_MIME;
@@ -249,6 +268,11 @@ export function Workbench() {
   const [docHumanizeText, setDocHumanizeText] = useState(false);
   const [docCustomAuthor, setDocCustomAuthor] = useState("");
   const [docCustomSoftware, setDocCustomSoftware] = useState("");
+
+  // Audio AI cleaner controls
+  const [audFormat, setAudFormat] = useState<"mp3" | "wav" | "m4a" | "ogg" | "flac">("mp3");
+  const [audBitrate, setAudBitrate] = useState<"192" | "256" | "320">("320");
+  const [audCleanWatermark, setAudCleanWatermark] = useState(true);
 
   const [activeJob, setActiveJob] = useState<{
     id: string;
@@ -510,6 +534,52 @@ export function Workbench() {
     setActiveJob(json.job);
   }
 
+  async function runVideoEnhance(mode: "hd" | "4k60") {
+    if (!currentAsset) return;
+    setError(null);
+    const sourceVersionId =
+      activeVersion && activeVersion.mimeType.startsWith("video/")
+        ? activeVersion.id
+        : undefined;
+    const res = await fetch(`/api/v1/media/${currentAsset.id}/video-enhance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, versionId: sourceVersionId }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      handleProcessFailure(res.status, json, "Video enhancement failed");
+      return;
+    }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    setActiveJob(json.job);
+  }
+
+  async function runAudioExport() {
+    if (!currentAsset) return;
+    setError(null);
+    const res = await fetch("/api/v1/audio/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        assetId: currentAsset.id,
+        params: {
+          format: audFormat,
+          bitrateKbps: audBitrate,
+          stripMetadata: true,
+          cleanAiWatermark: audCleanWatermark,
+        },
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      handleProcessFailure(res.status, json, "Audio cleaning failed");
+      return;
+    }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    setActiveJob(json.job);
+  }
+
   async function runMediaConvert(targetFormat: "png" | "jpeg" | "webp" | "mp4") {
     if (!currentAsset) return;
     setError(null);
@@ -719,7 +789,7 @@ export function Workbench() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/*,.mp3,.wav,.m4a,.ogg,.flac,application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
         className="hidden"
         onChange={(e) => {
           handleFileList(e.target.files);
@@ -857,7 +927,7 @@ export function Workbench() {
               </p>
 
               <p className="mt-2 font-mono-tabular text-[11px] text-slate-400">
-                Images, Resumes/PDF/DOCX/PPTX &amp; MP4/MOV/WebM Videos (50 MB Free · up to 250 MB Pro)
+                Images, MP4/MOV Videos, MP3/WAV/M4A Audio &amp; PDF/DOCX/PPTX Resumes (50 MB Free · up to 250 MB Pro)
               </p>
             </div>
           </div>
@@ -872,6 +942,8 @@ export function Workbench() {
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-[#2563EB]">
                   {currentAsset.mediaType === "VIDEO" ? (
                     <Film className="h-4 w-4" />
+                  ) : currentAsset.mediaType === "AUDIO" ? (
+                    <Music className="h-4 w-4" />
                   ) : currentAsset.mediaType === "DOCUMENT" ? (
                     <FileText className="h-4 w-4" />
                   ) : (
@@ -1142,6 +1214,36 @@ export function Workbench() {
                     </div>
                   );
                 })()
+              ) : currentAsset.mediaType === "AUDIO" ? (
+                <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-6">
+                  <div className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                        <Music className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-display truncate text-sm font-bold text-slate-900">
+                          {currentAsset.originalName}
+                        </p>
+                        <p className="font-mono-tabular text-[11px] text-slate-500">
+                          {viewMode !== "original" && activeVersion
+                            ? `Cleaned v${activeVersion.versionNumber} · ${activeVersion.format.toUpperCase()} · ${formatBytes(activeVersion.sizeBytes)}`
+                            : `Original · ${currentAsset.format.toUpperCase()} · ${formatBytes(currentAsset.sizeBytes)}`}
+                        </p>
+                      </div>
+                    </div>
+                    <audio
+                      key={`aud-${currentAsset.id}-${viewMode === "original" ? "orig" : activeVersion?.id || "orig"}`}
+                      src={
+                        viewMode !== "original" && activeVersion
+                          ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
+                          : `/api/v1/media/${currentAsset.id}/file`
+                      }
+                      controls
+                      className="w-full"
+                    />
+                  </div>
+                </div>
               ) : (
                 <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
                   <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
@@ -1349,6 +1451,72 @@ export function Workbench() {
                     </div>
                   </div>
 
+                  {/* Real-Time Before / After AI Score Meter */}
+                  {(() => {
+                    const docBeforeScore = meta?.before?.rawMetadata?.documentAudit?.aiAudit?.aiRiskScore;
+                    const docAfterScore = meta?.after?.rawMetadata?.documentAudit?.aiAudit?.aiRiskScore;
+                    const beforeScore =
+                      docBeforeScore ??
+                      meta?.before?.aiRiskScore ??
+                      meta?.before?.summary?.aiRiskScore ??
+                      (signalsDetected > 0 ? Math.min(95, 35 + signalsDetected * 12) : 0);
+                    const hasCleanOutput = Boolean(meta?.after || activeVersion);
+                    const afterScore = hasCleanOutput
+                      ? (docAfterScore ?? meta?.after?.aiRiskScore ?? meta?.after?.summary?.aiRiskScore ?? 0)
+                      : null;
+
+                    return (
+                      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-slate-800">AI Risk Meter</span>
+                          {afterScore !== null ? (
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-mono-tabular text-[10px] font-bold text-emerald-700">
+                              {beforeScore}% → {afterScore}%
+                            </span>
+                          ) : (
+                            <span className="font-mono-tabular text-[11px] font-semibold text-slate-500">
+                              {beforeScore}% detected
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          <div>
+                            <div className="mb-1 flex justify-between text-[10px] text-slate-500">
+                              <span>Original File</span>
+                              <span className="font-mono-tabular font-semibold">{beforeScore}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className={`h-full transition-all ${
+                                  beforeScore >= 50
+                                    ? "bg-rose-500"
+                                    : beforeScore >= 20
+                                      ? "bg-amber-500"
+                                      : "bg-slate-400"
+                                }`}
+                                style={{ width: `${Math.max(4, beforeScore)}%` }}
+                              />
+                            </div>
+                          </div>
+                          {afterScore !== null ? (
+                            <div>
+                              <div className="mb-1 flex justify-between text-[10px] text-emerald-700">
+                                <span>After Clean Export</span>
+                                <span className="font-mono-tabular font-bold">{afterScore}% Clean</span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
+                                <div
+                                  className="h-full bg-emerald-500 transition-all"
+                                  style={{ width: `${Math.max(3, afterScore)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* One-Click Remove AI Content Card */}
                   <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
@@ -1406,6 +1574,42 @@ export function Workbench() {
                           className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#2563EB] disabled:opacity-45"
                         >
                           2× Upscale HD
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Video Quality Enhancer (HD & 4K/60fps) */}
+                  {currentAsset.mediaType === "VIDEO" ? (
+                    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                          <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+                          Video Quality Enhancer
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-400">
+                          HD / 4K 60fps
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Sharpens edges, reduces grain, and boosts clarity or upscales up to 4K 60fps cleanly.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={jobRunning}
+                          onClick={() => void runVideoEnhance("hd")}
+                          className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:opacity-45"
+                        >
+                          HD Video Boost
+                        </button>
+                        <button
+                          type="button"
+                          disabled={jobRunning}
+                          onClick={() => void runVideoEnhance("4k60")}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#2563EB] disabled:opacity-45"
+                        >
+                          4K 60fps Boost
                         </button>
                       </div>
                     </div>
@@ -1903,6 +2107,66 @@ export function Workbench() {
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : null}
                       Render Video
+                    </button>
+                  </div>
+                ) : currentAsset.mediaType === "AUDIO" ? (
+                  /* AUDIO AI & VOICE CLONE CLEANER CONTROLS */
+                  <div className="space-y-4 text-xs">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Output Format
+                        </label>
+                        <select
+                          value={audFormat}
+                          onChange={(e) => setAudFormat(e.target.value as typeof audFormat)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900"
+                        >
+                          <option value="mp3">MP3</option>
+                          <option value="wav">WAV (Lossless PCM)</option>
+                          <option value="m4a">M4A (AAC)</option>
+                          <option value="ogg">OGG (Opus)</option>
+                          <option value="flac">FLAC (Lossless)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                          Bitrate
+                        </label>
+                        <select
+                          value={audBitrate}
+                          onChange={(e) => setAudBitrate(e.target.value as typeof audBitrate)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900"
+                        >
+                          <option value="320">320 kbps (Max)</option>
+                          <option value="256">256 kbps</option>
+                          <option value="192">192 kbps</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-[11px] font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={audCleanWatermark}
+                        onChange={(e) => setAudCleanWatermark(e.target.checked)}
+                        className="accent-[#2563EB]"
+                      />
+                      Scrub ElevenLabs / Suno ultrasonic watermarks &amp; reset sample framing
+                    </label>
+
+                    <button
+                      type="button"
+                      disabled={jobRunning}
+                      onClick={runAudioExport}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-45"
+                    >
+                      {jobRunning ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Music className="h-3.5 w-3.5" />
+                      )}
+                      Clean &amp; Export Audio
                     </button>
                   </div>
                 ) : (

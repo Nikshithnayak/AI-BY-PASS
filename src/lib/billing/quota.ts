@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
-export type QuotaMediaKind = "IMAGE" | "VIDEO" | "DOCUMENT";
+export type QuotaMediaKind = "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO";
 
 export interface BillingQuotaSummary {
   plan: "FREE" | "PRO";
@@ -21,9 +21,12 @@ export interface BillingQuotaSummary {
     videoLimit: number;
     documentUsed: number;
     documentLimit: number;
+    audioUsed: number;
+    audioLimit: number;
     imageRemaining: number | null;
     videoRemaining: number | null;
     documentRemaining: number | null;
+    audioRemaining: number | null;
   };
   gateways: {
     youpiEnabled: boolean;
@@ -81,9 +84,11 @@ export async function getBillingAndQuotaSummary(
   const imageUsed = usage?.imageCount ?? 0;
   const videoUsed = usage?.videoCount ?? 0;
   const documentUsed = usage?.documentCount ?? 0;
+  const audioUsed = usage?.audioCount ?? 0;
   const imageLimit = env.freeDailyImageLimit;
   const videoLimit = env.freeDailyVideoLimit;
   const documentLimit = env.freeDailyDocumentLimit;
+  const audioLimit = env.freeDailyAudioLimit;
 
   return {
     plan: isPro ? "PRO" : "FREE",
@@ -102,9 +107,12 @@ export async function getBillingAndQuotaSummary(
       videoLimit,
       documentUsed,
       documentLimit,
+      audioUsed,
+      audioLimit,
       imageRemaining: isPro ? null : Math.max(0, imageLimit - imageUsed),
       videoRemaining: isPro ? null : Math.max(0, videoLimit - videoUsed),
       documentRemaining: isPro ? null : Math.max(0, documentLimit - documentUsed),
+      audioRemaining: isPro ? null : Math.max(0, audioLimit - audioUsed),
     },
     gateways: {
       youpiEnabled: env.youpiEnabled,
@@ -143,7 +151,9 @@ export async function reserveDailyQuota(
       ? env.freeDailyImageLimit
       : kind === "VIDEO"
         ? env.freeDailyVideoLimit
-        : env.freeDailyDocumentLimit;
+        : kind === "AUDIO"
+          ? env.freeDailyAudioLimit
+          : env.freeDailyDocumentLimit;
 
   const reserved = await prisma.$transaction(async (tx) => {
     const [user, sub] = await Promise.all([
@@ -167,6 +177,7 @@ export async function reserveDailyQuota(
         imageCount: 0,
         videoCount: 0,
         documentCount: 0,
+        audioCount: 0,
       },
     });
 
@@ -190,14 +201,23 @@ export async function reserveDailyQuota(
               },
               data: { videoCount: { increment: count } },
             })
-          : await tx.dailyQuotaUsage.updateMany({
-              where: {
-                userId,
-                dateKey,
-                documentCount: { lte: maxAllowedBefore },
-              },
-              data: { documentCount: { increment: count } },
-            });
+          : kind === "AUDIO"
+            ? await tx.dailyQuotaUsage.updateMany({
+                where: {
+                  userId,
+                  dateKey,
+                  audioCount: { lte: maxAllowedBefore },
+                },
+                data: { audioCount: { increment: count } },
+              })
+            : await tx.dailyQuotaUsage.updateMany({
+                where: {
+                  userId,
+                  dateKey,
+                  documentCount: { lte: maxAllowedBefore },
+                },
+                data: { documentCount: { increment: count } },
+              });
 
     if (updated.count === 0) {
       return { allowed: false as const };
@@ -232,6 +252,11 @@ export async function refundDailyQuota(
         where: { userId, dateKey, videoCount: { gte: count } },
         data: { videoCount: { decrement: count } },
       });
+    } else if (kind === "AUDIO") {
+      await prisma.dailyQuotaUsage.updateMany({
+        where: { userId, dateKey, audioCount: { gte: count } },
+        data: { audioCount: { decrement: count } },
+      });
     } else {
       await prisma.dailyQuotaUsage.updateMany({
         where: { userId, dateKey, documentCount: { gte: count } },
@@ -252,15 +277,25 @@ export function quotaExceededResponse(
       ? summary.quota.imageLimit
       : kind === "VIDEO"
         ? summary.quota.videoLimit
-        : summary.quota.documentLimit;
+        : kind === "AUDIO"
+          ? summary.quota.audioLimit
+          : summary.quota.documentLimit;
   const used =
     kind === "IMAGE"
       ? summary.quota.imageUsed
       : kind === "VIDEO"
         ? summary.quota.videoUsed
-        : summary.quota.documentUsed;
+        : kind === "AUDIO"
+          ? summary.quota.audioUsed
+          : summary.quota.documentUsed;
   const noun =
-    kind === "IMAGE" ? "images" : kind === "VIDEO" ? "video" : "documents";
+    kind === "IMAGE"
+      ? "images"
+      : kind === "VIDEO"
+        ? "video"
+        : kind === "AUDIO"
+          ? "audio tracks"
+          : "documents";
   return NextResponse.json(
     {
       error: {

@@ -72,11 +72,9 @@ export const env = {
     return Boolean(this.googleClientId && this.googleClientSecret);
   },
   get storageDriver(): "local" | "s3" {
-    if (process.env.STORAGE_DRIVER === "s3") return "s3";
+    if (process.env.STORAGE_DRIVER === "s3" || process.env.STORAGE_DRIVER === "r2") return "s3";
     if (process.env.STORAGE_DRIVER === "local") return "local";
-    return process.env.S3_BUCKET?.trim() &&
-      process.env.S3_ACCESS_KEY_ID?.trim() &&
-      process.env.S3_SECRET_ACCESS_KEY?.trim()
+    return this.s3Bucket && this.s3AccessKeyId && this.s3SecretAccessKey
       ? "s3"
       : "local";
   },
@@ -87,22 +85,43 @@ export const env = {
       : path.resolve(/*turbopackIgnore: true*/ process.cwd(), raw);
   },
   get s3Bucket(): string {
-    return process.env.S3_BUCKET?.trim() || "";
+    return (
+      process.env.S3_BUCKET?.trim() ||
+      process.env.R2_BUCKET?.trim() ||
+      ""
+    );
   },
   get s3Region(): string {
     return process.env.S3_REGION?.trim() || "auto";
   },
   get s3Endpoint(): string {
-    return process.env.S3_ENDPOINT?.trim() || "";
+    const explicit =
+      process.env.S3_ENDPOINT?.trim() || process.env.R2_ENDPOINT?.trim() || "";
+    if (explicit) return explicit;
+    const accountId = process.env.R2_ACCOUNT_ID?.trim();
+    return accountId
+      ? `https://${accountId}.r2.cloudflarestorage.com`
+      : "";
   },
   get s3AccessKeyId(): string {
-    return process.env.S3_ACCESS_KEY_ID?.trim() || "";
+    return (
+      process.env.S3_ACCESS_KEY_ID?.trim() ||
+      process.env.R2_ACCESS_KEY_ID?.trim() ||
+      ""
+    );
   },
   get s3SecretAccessKey(): string {
-    return process.env.S3_SECRET_ACCESS_KEY?.trim() || "";
+    return (
+      process.env.S3_SECRET_ACCESS_KEY?.trim() ||
+      process.env.R2_SECRET_ACCESS_KEY?.trim() ||
+      ""
+    );
   },
   get s3ForcePathStyle(): boolean {
     return process.env.S3_FORCE_PATH_STYLE === "true";
+  },
+  get s3UseDirectProxy(): boolean {
+    return process.env.S3_USE_DIRECT_PROXY === "true";
   },
   get maxImageUploadBytes(): number {
     const mb = Number(process.env.MAX_IMAGE_UPLOAD_MB || "50");
@@ -171,6 +190,10 @@ export const env = {
   },
   get freeDailyDocumentLimit(): number {
     const n = Number(process.env.FREE_DAILY_DOCUMENT_LIMIT || "2");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
+  },
+  get freeDailyAudioLimit(): number {
+    const n = Number(process.env.FREE_DAILY_AUDIO_LIMIT || "2");
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
   },
   get youpiApiUrl(): string {
