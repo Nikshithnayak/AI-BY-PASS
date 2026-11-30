@@ -24,6 +24,11 @@ import {
   type DocumentFormat,
 } from "@/lib/media/document-engine";
 import {
+  convertImageFileToMp4,
+  convertVideoFileToImageBuffer,
+  MediaConvertParamsSchema,
+} from "@/lib/media/converter";
+import {
   generateImageThumbnail,
   ImageProcessParamsSchema,
   processImageBuffer,
@@ -100,7 +105,12 @@ export async function enqueueProcessingJob(input: {
   workspaceId: string;
   assetId: string;
   createdById: string;
-  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "DOCUMENT_PROCESS" | "METADATA_SCRUB";
+  jobType:
+    | "IMAGE_PROCESS"
+    | "VIDEO_PROCESS"
+    | "DOCUMENT_PROCESS"
+    | "METADATA_SCRUB"
+    | "MEDIA_CONVERT";
   params: Record<string, unknown>;
   batchId?: string | null;
   priority?: boolean;
@@ -137,7 +147,12 @@ export async function enqueueQuotaCheckedJob(input: {
   workspaceId: string;
   assetId: string;
   createdById: string;
-  jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "DOCUMENT_PROCESS" | "METADATA_SCRUB";
+  jobType:
+    | "IMAGE_PROCESS"
+    | "VIDEO_PROCESS"
+    | "DOCUMENT_PROCESS"
+    | "METADATA_SCRUB"
+    | "MEDIA_CONVERT";
   mediaKind: QuotaMediaKind;
   params: Record<string, unknown>;
   batchId?: string | null;
@@ -263,6 +278,162 @@ async function executeJob(jobId: string) {
       _max: { versionNumber: true },
     });
     const versionNumber = (nextVersionAgg._max.versionNumber ?? 0) + 1;
+
+    if (job.jobType === "MEDIA_CONVERT") {
+      const convertParams = MediaConvertParamsSchema.parse(parsedParams);
+      const isTargetVideo = convertParams.targetFormat === "mp4";
+
+      if (job.asset.mediaType === "IMAGE" && isTargetVideo) {
+        const inputExt = job.asset.format === "jpeg" ? ".jpg" : `.${job.asset.format}`;
+        const inputPath = path.join(tempDir, `convert-in${inputExt}`);
+        const outputPath = path.join(tempDir, "convert-out.mp4");
+        const thumbPath = path.join(tempDir, "thumb.webp");
+        await storage.materializeToFile(job.asset.storageKey, inputPath);
+        if (cancelledJobIds.has(jobId)) return;
+
+        await prisma.processingJob.update({
+          where: { id: jobId },
+          data: { progress: 35, statusDetail: "Converting image into clean MP4" },
+        });
+
+        const converted = await convertImageFileToMp4({
+          inputPath,
+          outputPath,
+          durationSeconds: convertParams.durationSeconds,
+        });
+        if (cancelledJobIds.has(jobId)) return;
+
+        const versionKey = buildStorageKey(job.workspaceId, job.assetId, "versions", ".mp4");
+        await storage.uploadFromFilePath(versionKey, outputPath, converted.mimeType);
+
+        let thumbKey: string | null = job.asset.thumbnailKey;
+        try {
+          await generateVideoThumbnail(outputPath, thumbPath, converted.durationSeconds);
+          thumbKey = buildStorageKey(job.workspaceId, job.assetId, "thumbnails", ".webp");
+          await storage.uploadFromFilePath(thumbKey, thumbPath, "image/webp");
+        } catch {
+          thumbKey = job.asset.thumbnailKey;
+        }
+
+        const afterInspection = await inspectVideoFile(outputPath, "mp4", converted.sizeBytes);
+        await prisma.$transaction(async (tx) => {
+          const created = await tx.mediaVersion.create({
+            data: {
+              assetId: job.assetId,
+              jobId: job.id,
+              versionNumber,
+              label: convertParams.label || "Converted to MP4",
+              mimeType: converted.mimeType,
+              format: "mp4",
+              sizeBytes: converted.sizeBytes,
+              width: converted.width,
+              height: converted.height,
+              durationSeconds: converted.durationSeconds,
+              codec: converted.codec,
+              storageKey: versionKey,
+              thumbnailKey: thumbKey,
+              metadataStripped: true,
+              provenanceStatus: afterInspection.provenance.status,
+              settingsJson: JSON.stringify(convertParams),
+            },
+          });
+          await tx.processingJob.update({
+            where: { id: job.id },
+            data: {
+              status: "COMPLETED",
+              progress: 100,
+              statusDetail: "Converted image to clean MP4",
+              resultVersionId: created.id,
+              completedAt: new Date(),
+            },
+          });
+        });
+        return;
+      }
+
+      if (job.asset.mediaType === "VIDEO" && !isTargetVideo) {
+        const inputExt = job.asset.format === "mov" ? ".mov" : job.asset.format === "webm" ? ".webm" : ".mp4";
+        const inputPath = path.join(tempDir, `convert-in${inputExt}`);
+        await storage.materializeToFile(job.asset.storageKey, inputPath);
+        if (cancelledJobIds.has(jobId)) return;
+
+        await prisma.processingJob.update({
+          where: { id: jobId },
+          data: { progress: 35, statusDetail: `Extracting clean ${convertParams.targetFormat.toUpperCase()} frame` },
+        });
+
+        const imgOut = await convertVideoFileToImageBuffer({
+          inputPath,
+          targetFormat: convertParams.targetFormat as "png" | "jpeg" | "webp",
+        });
+        if (cancelledJobIds.has(jobId)) return;
+
+        const ext = imgOut.format === "jpeg" ? ".jpg" : `.${imgOut.format}`;
+        const versionKey = buildStorageKey(job.workspaceId, job.assetId, "versions", ext);
+        await storage.putObject(versionKey, imgOut.buffer, imgOut.mimeType);
+
+        const thumbBuf = await generateImageThumbnail(imgOut.buffer);
+        const thumbKey = buildStorageKey(job.workspaceId, job.assetId, "thumbnails", ".webp");
+        await storage.putObject(thumbKey, thumbBuf, "image/webp");
+
+        await prisma.$transaction(async (tx) => {
+          const created = await tx.mediaVersion.create({
+            data: {
+              assetId: job.assetId,
+              jobId: job.id,
+              versionNumber,
+              label:
+                convertParams.label ||
+                `Converted to ${imgOut.format === "jpeg" ? "JPG" : imgOut.format.toUpperCase()}`,
+              mimeType: imgOut.mimeType,
+              format: imgOut.format,
+              sizeBytes: imgOut.sizeBytes,
+              width: imgOut.width,
+              height: imgOut.height,
+              codec: imgOut.format,
+              storageKey: versionKey,
+              thumbnailKey: thumbKey,
+              metadataStripped: true,
+              provenanceStatus: "credential_absent",
+              settingsJson: JSON.stringify(convertParams),
+            },
+          });
+          await tx.processingJob.update({
+            where: { id: job.id },
+            data: {
+              status: "COMPLETED",
+              progress: 100,
+              statusDetail: `Converted video to clean ${imgOut.format.toUpperCase()}`,
+              resultVersionId: created.id,
+              completedAt: new Date(),
+            },
+          });
+        });
+        return;
+      }
+
+      // Same-family conversion (Image->PNG/JPG/WebP or Video->MP4) reuses normal clean pipelines below
+      if (job.asset.mediaType === "IMAGE") {
+        Object.assign(parsedParams, {
+          format: convertParams.targetFormat,
+          quality: 92,
+          stripMetadata: true,
+          preserveColorProfile: true,
+          losslessMetadataScrub: false,
+          consentToDropProvenance: true,
+        });
+      } else if (job.asset.mediaType === "VIDEO") {
+        Object.assign(parsedParams, {
+          format: "mp4",
+          codec: "h264",
+          audioMode: "aac",
+          stripMetadata: true,
+          losslessRemux: false,
+          aiDeepClean: true,
+          consentToDropProvenance: true,
+        });
+      }
+    }
 
     if (job.asset.mediaType === "IMAGE") {
       const srcBuf = await storage.getObjectBuffer(job.asset.storageKey);

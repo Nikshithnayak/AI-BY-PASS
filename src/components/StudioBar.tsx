@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react";
+import { HardDrive, LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react";
+import { formatBytes } from "@/lib/format";
 
 const TABS = [
   { href: "/", label: "Workbench" },
@@ -16,6 +17,12 @@ const TABS = [
 interface AuthSnapshot {
   authenticated: boolean;
   user: { id: string; email: string; name: string } | null;
+  workspace?: {
+    id: string;
+    name: string;
+    storageQuotaBytes: number;
+    storageUsedBytes?: number;
+  } | null;
   billing: {
     plan: "FREE" | "PRO";
     isPro: boolean;
@@ -209,6 +216,20 @@ export function StudioBar({
 
         {authInfo?.authenticated && authInfo.billing ? (
           <>
+            {authInfo.workspace ? (
+              <Link
+                href="/settings"
+                title="Workshop Storage Used"
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 xl:inline-flex"
+              >
+                <HardDrive className="h-3 w-3 text-slate-500" />
+                <span>
+                  {formatBytes(authInfo.workspace.storageUsedBytes ?? 0)} /{" "}
+                  {formatBytes(authInfo.workspace.storageQuotaBytes)}
+                </span>
+              </Link>
+            ) : null}
+
             <Link
               href="/billing"
               title="Daily Free Quota & $1/mo Pro Plan"

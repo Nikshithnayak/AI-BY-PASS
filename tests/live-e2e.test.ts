@@ -149,9 +149,14 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
     expect(healthRes.status).toBe(200);
     expect((await healthRes.json()).status).toBe("ok");
 
-    for (const route of ["/", "/login", "/register", "/billing", "/privacy-policy", "/terms"]) {
+    for (const route of ["/", "/login", "/register", "/billing", "/privacy-policy", "/terms", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest"]) {
       const pageRes = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
       expect(pageRes.status).toBe(200);
+      if (route === "/") {
+        const html = await pageRes.text();
+        expect(html).toContain("application/ld+json");
+        expect(html).toContain("FAQPage");
+      }
     }
 
     for (const protectedPage of ["/library", "/jobs", "/settings"]) {

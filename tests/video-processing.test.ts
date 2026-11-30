@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { env } from "@/lib/env";
+import { convertImageFileToMp4, convertVideoFileToImageBuffer } from "@/lib/media/converter";
 import { diffMetadataInspections, inspectVideoFile } from "@/lib/media/metadata";
 import { detectMediaSignature } from "@/lib/media/validation";
 import { buildFfmpegArgs, generateVideoThumbnail, processVideoFile } from "@/lib/media/video-processor";
@@ -169,5 +170,24 @@ describe("Real FFmpeg video inspection & transcoding", () => {
     await generateVideoThumbnail(outputPath, thumbPath, after.durationSeconds);
     const thumbBuf = await fsp.readFile(thumbPath);
     expect(detectMediaSignature(thumbBuf)?.format).toBe("webp");
+
+    // Cross-convert video -> clean PNG and PNG -> clean MP4
+    const extractedImg = await convertVideoFileToImageBuffer({
+      inputPath: outputPath,
+      targetFormat: "png",
+    });
+    expect(extractedImg.format).toBe("png");
+    expect(detectMediaSignature(extractedImg.buffer)?.format).toBe("png");
+
+    const imgPath = path.join(tempDir, "frame.png");
+    const convertedMp4Path = path.join(tempDir, "from-img.mp4");
+    await fsp.writeFile(imgPath, extractedImg.buffer);
+    const convertedMp4 = await convertImageFileToMp4({
+      inputPath: imgPath,
+      outputPath: convertedMp4Path,
+      durationSeconds: 1,
+    });
+    expect(convertedMp4.format).toBe("mp4");
+    expect(convertedMp4.sizeBytes).toBeGreaterThan(1000);
   });
 });

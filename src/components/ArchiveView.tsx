@@ -55,6 +55,9 @@ export function ArchiveView() {
   const [batchPresetKey, setBatchPresetKey] = useState(SYSTEM_IMAGE_PRESETS[0].key);
   const [batchBusy, setBatchBusy] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
+  const [storageInfo, setStorageInfo] = useState<{ usedBytes: number; quotaBytes: number } | null>(
+    null
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,10 +66,22 @@ export function ArchiveView() {
       const qs = new URLSearchParams({ sort, limit: "80" });
       if (q.trim()) qs.set("q", q.trim());
       if (mediaType !== "ALL") qs.set("mediaType", mediaType);
-      const res = await fetch(`/api/v1/media?${qs.toString()}`);
+      const [res, meRes] = await Promise.all([
+        fetch(`/api/v1/media?${qs.toString()}`),
+        fetch("/api/v1/auth/me"),
+      ]);
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error?.message || "Failed to load archive");
       setItems(json.items || []);
+      if (meRes.ok) {
+        const meJson = await meRes.json().catch(() => null);
+        if (meJson?.workspace) {
+          setStorageInfo({
+            usedBytes: meJson.workspace.storageUsedBytes ?? 0,
+            quotaBytes: meJson.workspace.storageQuotaBytes ?? 50 * 1024 * 1024,
+          });
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load media");
     } finally {
@@ -167,7 +182,11 @@ export function ArchiveView() {
               Media Archive
             </h1>
             <p className="mt-0.5 text-xs text-slate-500">
-              {items.length} files · 50 MB Free (48h auto-delete) · 250 MB Pro (1-month storage)
+              {items.length} files
+              {storageInfo
+                ? ` · Storage used: ${formatBytes(storageInfo.usedBytes)} / ${formatBytes(storageInfo.quotaBytes)}`
+                : ""}{" "}
+              · 50 MB Free (48h auto-delete) · 250 MB Pro (1-month storage)
             </p>
           </div>
 

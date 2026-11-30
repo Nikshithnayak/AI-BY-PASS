@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { HardDrive, Trash2 } from "lucide-react";
+import { formatBytes } from "@/lib/format";
 import { StudioBar } from "@/components/StudioBar";
 
 interface SettingsPayload {
@@ -15,6 +16,8 @@ interface SettingsPayload {
     quotaBytes: number;
     plan?: "FREE" | "PRO";
     retentionHours?: number;
+    assetCount?: number;
+    versionCount?: number;
   };
 }
 
@@ -98,6 +101,52 @@ export function SettingsView() {
             {notice}
           </div>
         ) : null}
+
+        {/* Workshop Storage Usage */}
+        {(() => {
+          const used = data?.storage.usedBytes ?? 0;
+          const quota = Math.max(1, data?.storage.quotaBytes ?? 50 * 1024 * 1024);
+          const pct = Math.min(100, Math.round((used / quota) * 100));
+          const remaining = Math.max(0, quota - used);
+          return (
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+                    <HardDrive className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-sm font-bold text-slate-900">
+                      Workshop Storage
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      {data?.storage.plan === "PRO"
+                        ? "Pro Plan · 250 MB storage · 1-month auto-retention"
+                        : "Free Plan · 50 MB storage · auto-deleted every 48 hours"}
+                    </p>
+                  </div>
+                </div>
+                <span className="font-mono-tabular font-semibold text-slate-900">
+                  {formatBytes(used)} / {formatBytes(quota)} ({pct}%)
+                </span>
+              </div>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={`h-full transition-all ${
+                    pct >= 90 ? "bg-rose-500" : pct >= 75 ? "bg-amber-500" : "bg-[#2563EB]"
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  {formatBytes(remaining)} available · {data?.storage.assetCount ?? 0} files ·{" "}
+                  {data?.storage.versionCount ?? 0} cleaned exports
+                </span>
+              </div>
+            </div>
+          );
+        })()}
 
         <form
           onSubmit={save}

@@ -347,7 +347,12 @@ export function Workbench() {
           await loadAssets(currentAsset?.id);
           if (json.resultVersion?.id && currentAsset) {
             setActiveVersionId(json.resultVersion.id);
-            setViewMode("split");
+            const nextMime = String(json.resultVersion?.mimeType || "");
+            setViewMode(
+              nextMime.startsWith("video/") || currentAsset.mediaType !== "IMAGE"
+                ? "processed"
+                : "split"
+            );
             await loadMetadata(currentAsset.id, json.resultVersion.id);
           }
         } else if (json.job.status === "FAILED" || json.job.status === "CANCELLED") {
@@ -482,6 +487,23 @@ export function Workbench() {
       return;
     }
     setError(msg);
+  }
+
+  async function runMediaConvert(targetFormat: "png" | "jpeg" | "webp" | "mp4") {
+    if (!currentAsset) return;
+    setError(null);
+    const res = await fetch(`/api/v1/media/${currentAsset.id}/convert`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetFormat }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      handleProcessFailure(res.status, json, "Media conversion failed");
+      return;
+    }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    setActiveJob(json.job);
   }
 
   async function runQuickScrub() {
@@ -668,7 +690,9 @@ export function Workbench() {
         if (e.currentTarget === e.target) setDragActive(false);
       }}
       onDrop={onDrop}
-      className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900 lg:h-screen lg:overflow-hidden"
+      className={`flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900 ${
+        currentAsset ? "lg:h-screen lg:overflow-hidden" : ""
+      }`}
     >
       <input
         ref={fileInputRef}
@@ -808,11 +832,11 @@ export function Workbench() {
               )}
 
               <p className="mt-4 text-[11px] font-medium text-slate-500">
-                Free tier: 2 images, 1 video &amp; 2 docs/day · Pro unlimited $1/mo (YouPI-PG UPI)
+                Free: 50 MB storage (48h auto-delete) · Pro: 250 MB storage (1-month retention) · $1/mo
               </p>
 
               <p className="mt-2 font-mono-tabular text-[11px] text-slate-400">
-                Images (50 MB) · Videos MP4/MOV/WebM (500 MB) · Resumes &amp; Docs PDF/DOCX/PPTX (50 MB)
+                Images, Resumes/PDF/DOCX/PPTX &amp; MP4/MOV/WebM Videos (50 MB Free · up to 250 MB Pro)
               </p>
             </div>
           </div>
@@ -905,21 +929,37 @@ export function Workbench() {
             {/* Viewport Canvas */}
             <div className="relative min-h-0 flex-1 overflow-hidden">
               {currentAsset.mediaType === "IMAGE" ? (
-                <CanvasCompare
-                  originalSrc={`/api/v1/media/${currentAsset.id}/file`}
-                  processedSrc={
-                    activeVersion
-                      ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
-                      : null
-                  }
-                  originalMeta={`${currentAsset.format.toUpperCase()} · ${formatBytes(currentAsset.sizeBytes)}`}
-                  processedMeta={
-                    activeVersion
-                      ? `${activeVersion.format.toUpperCase()} · ${sizeDeltaLabel(currentAsset.sizeBytes, activeVersion.sizeBytes)}`
-                      : null
-                  }
-                  mode={viewMode}
-                />
+                activeVersion &&
+                activeVersion.mimeType.startsWith("video/") &&
+                viewMode === "processed" ? (
+                  <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
+                    <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
+                      <video
+                        key={`img-vid-${activeVersion.id}`}
+                        src={`/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`}
+                        controls
+                        playsInline
+                        className="max-h-[460px] max-w-full"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <CanvasCompare
+                    originalSrc={`/api/v1/media/${currentAsset.id}/file`}
+                    processedSrc={
+                      activeVersion && !activeVersion.mimeType.startsWith("video/")
+                        ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
+                        : null
+                    }
+                    originalMeta={`${currentAsset.format.toUpperCase()} · ${formatBytes(currentAsset.sizeBytes)}`}
+                    processedMeta={
+                      activeVersion && !activeVersion.mimeType.startsWith("video/")
+                        ? `${activeVersion.format.toUpperCase()} · ${sizeDeltaLabel(currentAsset.sizeBytes, activeVersion.sizeBytes)}`
+                        : null
+                    }
+                    mode={viewMode}
+                  />
+                )
               ) : currentAsset.mediaType === "DOCUMENT" ? (
                 (() => {
                   const docBefore = meta?.before?.rawMetadata?.documentAudit;
@@ -1084,17 +1124,27 @@ export function Workbench() {
               ) : (
                 <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
                   <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
-                    <video
-                      key={`${currentAsset.id}-${viewMode === "original" ? "orig" : activeVersion?.id || "orig"}`}
-                      src={
-                        viewMode !== "original" && activeVersion
-                          ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
-                          : `/api/v1/media/${currentAsset.id}/file`
-                      }
-                      controls
-                      playsInline
-                      className="max-h-[460px] max-w-full"
-                    />
+                    {viewMode !== "original" &&
+                    activeVersion &&
+                    activeVersion.mimeType.startsWith("image/") ? (
+                      <img
+                        src={`/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`}
+                        alt={currentAsset.originalName}
+                        className="max-h-[460px] max-w-full object-contain"
+                      />
+                    ) : (
+                      <video
+                        key={`${currentAsset.id}-${viewMode === "original" ? "orig" : activeVersion?.id || "orig"}`}
+                        src={
+                          viewMode !== "original" && activeVersion
+                            ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
+                            : `/api/v1/media/${currentAsset.id}/file`
+                        }
+                        controls
+                        playsInline
+                        className="max-h-[460px] max-w-full"
+                      />
+                    )}
                   </div>
                 </div>
               )}
@@ -1303,6 +1353,40 @@ export function Workbench() {
                       {jobRunning ? "Removing AI Content..." : "Remove AI Content"}
                     </button>
                   </div>
+
+                  {/* Quick Convert to IMG / MP4 */}
+                  {currentAsset.mediaType === "IMAGE" || currentAsset.mediaType === "VIDEO" ? (
+                    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-900">
+                          Convert Media to IMG / MP4
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-400">
+                          Clean Export
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {(
+                          [
+                            { id: "jpeg", label: "JPG" },
+                            { id: "png", label: "PNG" },
+                            { id: "webp", label: "WebP" },
+                            { id: "mp4", label: "MP4" },
+                          ] as const
+                        ).map((fmt) => (
+                          <button
+                            key={fmt.id}
+                            type="button"
+                            disabled={jobRunning}
+                            onClick={() => void runMediaConvert(fmt.id)}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#2563EB] disabled:opacity-45"
+                          >
+                            {fmt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
 
                   {/* Clean Result Banner */}
                   {meta?.after || activeVersion ? (

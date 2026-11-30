@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOptionalAuthContext } from "@/lib/auth/session";
 import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
 import { env } from "@/lib/env";
+import { getWorkspaceStorageUsedBytes } from "@/lib/workspace-usage";
 
 export async function GET() {
   const ctx = await getOptionalAuthContext();
@@ -20,11 +21,18 @@ export async function GET() {
     });
   }
 
-  const billing = await getBillingAndQuotaSummary(ctx.user.id);
+  const [billing, storageUsedBytes] = await Promise.all([
+    getBillingAndQuotaSummary(ctx.user.id),
+    getWorkspaceStorageUsedBytes(ctx.workspace.id),
+  ]);
+
   return NextResponse.json({
     authenticated: true,
     user: ctx.user,
-    workspace: ctx.workspace,
+    workspace: {
+      ...ctx.workspace,
+      storageUsedBytes,
+    },
     billing,
     googleOAuthConfigured: env.googleOAuthEnabled,
     freeLimits: {
