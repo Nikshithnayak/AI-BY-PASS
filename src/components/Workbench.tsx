@@ -206,7 +206,7 @@ export function Workbench() {
   const [activeVersionId, setActiveVersionId] = useState<string>("");
   const [viewMode, setViewMode] = useState<"split" | "original" | "processed">("split");
   const [inspectorTab, setInspectorTab] = useState<"inspect" | "export" | "history">("inspect");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [dragActive, setDragActive] = useState(false);
@@ -795,9 +795,9 @@ export function Workbench() {
                 <UploadCloud className="h-6 w-6" />
               </div>
 
-              <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="font-display text-xl font-bold tracking-tight text-slate-900">
                 Drop media, resumes, PDFs, or slides to clean AI signals
-              </h1>
+              </h2>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-500">
                 Audits &amp; strips EXIF, GPS, PNG/MP4 AI chunks, C2PA, H.264 SEI, PDF/DOCX/PPTX
                 metadata, invisible Unicode watermarks, and AI phrasing tells.

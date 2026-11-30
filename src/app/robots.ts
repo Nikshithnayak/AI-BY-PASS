@@ -1,14 +1,31 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrl } from "@/lib/seo";
+import { getSiteUrl, TOOL_HUBS } from "@/lib/seo";
+
+const PUBLIC_ALLOW = [
+  "/",
+  "/billing",
+  "/login",
+  "/register",
+  "/privacy-policy",
+  "/terms",
+  ...TOOL_HUBS.map((h) => `/${h.slug}`),
+];
 
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
+  const disallow = ["/api/", "/settings", "/library", "/jobs", "/uploads"];
+
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/billing", "/login", "/register", "/privacy-policy", "/terms"],
-        disallow: ["/api/", "/settings", "/library", "/jobs", "/uploads"],
+        allow: PUBLIC_ALLOW,
+        disallow,
+      },
+      {
+        userAgent: ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "Google-Extended"],
+        allow: PUBLIC_ALLOW,
+        disallow,
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

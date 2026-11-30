@@ -4,9 +4,10 @@ import { ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Ai Media Bypass",
+  title: "Privacy Policy",
   description:
-    "How Ai Media Bypass processes uploaded media, metadata reports, account sessions, and YouPI-PG UPI payments.",
+    "How Ai Media Bypass handles media files, automatic 48h/30d cleanup, 1-account IP/device hashing, and UPI payments.",
+  alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {

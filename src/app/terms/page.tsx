@@ -4,9 +4,10 @@ import { FileText } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — Ai Media Bypass",
+  title: "Terms of Service",
   description:
-    "Terms of Service covering free daily quotas, YouPI-PG Pro subscriptions, metadata scrubbing, and acceptable use on Ai Media Bypass.",
+    "Terms for Ai Media Bypass covering Free 50 MB (48h delete) and Pro 250 MB (1-month) accounts and acceptable use.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsOfServicePage() {
