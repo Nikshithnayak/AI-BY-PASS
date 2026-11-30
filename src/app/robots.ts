@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl, TOOL_HUBS } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 const PUBLIC_ALLOW = [
   "/",
   "/billing",

@@ -21,6 +21,8 @@ COPY . .
 
 # Use PostgreSQL schema inside production Docker builds
 ARG DB_PROVIDER=postgresql
+ARG NEXT_PUBLIC_APP_URL=https://www.aicontentremover.in
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 RUN if [ "$DB_PROVIDER" = "postgresql" ]; then cp prisma/schema.postgres.prisma prisma/schema.prisma; fi
 RUN npx prisma generate
 ENV NEXT_TELEMETRY_DISABLED=1

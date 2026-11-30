@@ -14,7 +14,7 @@ export function getSiteUrl(): string {
   ) {
     return configured.replace(/\/+$/, "");
   }
-  return "https://aicontentremover.in";
+  return "https://www.aicontentremover.in";
 }
 
 export const SEO_KEYWORDS = [
