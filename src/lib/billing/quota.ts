@@ -255,7 +255,7 @@ export function quotaExceededResponse(
     {
       error: {
         code: "SUBSCRIPTION_REQUIRED",
-        message: `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Pro ($1/mo via YouPI-PG UPI) for unlimited processing.`,
+        message: `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Pro ($1/mo via YouPI-PG UPI) for unlimited cleaning, 250 MB storage, 1-month retention & priority queue.`,
         upgradeUrl: "/billing",
         billing: summary,
       },

@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { formatBytes } from "@/lib/format";
 import { StudioBar } from "@/components/StudioBar";
 
 interface SettingsPayload {
@@ -10,44 +9,31 @@ interface SettingsPayload {
   settings: {
     defaultStripMetadata: boolean;
     preserveColorProfile: boolean;
-    retentionDays: number;
   } | null;
   storage: {
-    driver: string;
     usedBytes: number;
     quotaBytes: number;
+    plan?: "FREE" | "PRO";
     retentionHours?: number;
-    assetCount: number;
-    versionCount: number;
   };
 }
 
 export function SettingsView() {
   const [data, setData] = useState<SettingsPayload | null>(null);
-  const [health, setHealth] = useState<Record<string, unknown> | null>(null);
   const [workspaceName, setWorkspaceName] = useState("");
   const [defaultStrip, setDefaultStrip] = useState(true);
   const [preserveColor, setPreserveColor] = useState(true);
-  const [retentionDays, setRetentionDays] = useState(2);
   const [notice, setNotice] = useState<string | null>(null);
   const [purging, setPurging] = useState(false);
 
   async function load() {
-    const [sRes, hRes] = await Promise.all([
-      fetch("/api/v1/settings"),
-      fetch("/api/v1/health"),
-    ]);
+    const sRes = await fetch("/api/v1/settings");
     if (sRes.ok) {
       const s = (await sRes.json()) as SettingsPayload;
       setData(s);
       setWorkspaceName(s.workspace.name);
       setDefaultStrip(s.settings?.defaultStripMetadata ?? true);
       setPreserveColor(s.settings?.preserveColorProfile ?? true);
-      setRetentionDays(Math.min(2, s.settings?.retentionDays ?? 2));
-    }
-    if (hRes.ok) {
-      const h = await hRes.json();
-      setHealth(h.checks || null);
     }
   }
 
@@ -65,7 +51,6 @@ export function SettingsView() {
         workspaceName,
         defaultStripMetadata: defaultStrip,
         preserveColorProfile: preserveColor,
-        retentionDays,
       }),
     });
     if (res.ok) {
@@ -101,10 +86,10 @@ export function SettingsView() {
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 p-4 sm:p-6">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
-            Engine & Storage Settings
+            Workspace Settings
           </h1>
           <p className="mt-0.5 text-xs text-slate-500">
-            Configure default privacy rules, monitor local binaries, and manage storage.
+            Configure your privacy defaults and manage archived files ({data?.storage.plan === "PRO" ? "250 MB · 1-month retention" : "50 MB Free · auto-deleted every 48h"}).
           </p>
         </div>
 
@@ -149,20 +134,6 @@ export function SettingsView() {
               />
               Convert output color profiles to sRGB
             </label>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <span className="font-medium text-slate-600">Archive auto-delete</span>
-              <input
-                type="number"
-                min={1}
-                max={2}
-                value={retentionDays}
-                onChange={(e) => setRetentionDays(Math.min(2, Math.max(1, Number(e.target.value) || 2)))}
-                className="w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono-tabular text-slate-900"
-              />
-              <span className="text-[11px] text-slate-500">
-                days (max {data?.storage.retentionHours ?? 48}h automatic archive purge · 150 MB quota)
-              </span>
-            </div>
           </div>
 
           <button
@@ -172,49 +143,6 @@ export function SettingsView() {
             Save Preferences
           </button>
         </form>
-
-        {/* System Diagnostics */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
-          <h2 className="font-display text-sm font-bold text-slate-900">
-            Storage & Binary Diagnostics
-          </h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-slate-200/80 bg-slate-50 p-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Storage Driver
-              </p>
-              <p className="font-mono-tabular mt-1 font-semibold uppercase text-slate-900">
-                {data?.storage.driver || "local"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-200/80 bg-slate-50 p-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Storage Used
-              </p>
-              <p className="font-mono-tabular mt-1 font-semibold text-slate-900">
-                {formatBytes(data?.storage.usedBytes)} /{" "}
-                {formatBytes(data?.storage.quotaBytes)} ({data?.storage.assetCount ?? 0}{" "}
-                originals · {data?.storage.versionCount ?? 0} exports)
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-200/80 bg-slate-50 p-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                FFmpeg / FFprobe
-              </p>
-              <p className="font-mono-tabular mt-1 font-semibold text-emerald-700">
-                {health?.ffmpeg && health?.ffprobe ? "Available" : "Missing"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-200/80 bg-slate-50 p-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Database
-              </p>
-              <p className="font-mono-tabular mt-1 font-semibold text-emerald-700">
-                {health?.database ? "Connected" : "Offline"}
-              </p>
-            </div>
-          </div>
-        </div>
 
         {/* Clear Media */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-xs">

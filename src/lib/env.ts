@@ -109,20 +109,38 @@ export const env = {
     return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
   },
   get maxVideoUploadBytes(): number {
-    const mb = Number(process.env.MAX_VIDEO_UPLOAD_MB || "150");
-    return (Number.isFinite(mb) && mb > 0 ? mb : 150) * 1024 * 1024;
+    const mb = Number(process.env.MAX_VIDEO_UPLOAD_MB || "250");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 250) * 1024 * 1024;
   },
   get maxDocumentUploadBytes(): number {
     const mb = Number(process.env.MAX_DOCUMENT_UPLOAD_MB || "50");
     return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
   },
+  get freeMaxUploadBytes(): number {
+    return this.maxImageUploadBytes;
+  },
+  get proMaxFileUploadBytes(): number {
+    const mb = Number(process.env.PRO_MAX_FILE_UPLOAD_MB || "100");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 100) * 1024 * 1024;
+  },
+  get freeWorkspaceStorageBytes(): number {
+    const mb = Number(process.env.MAX_WORKSPACE_STORAGE_MB || "50");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
+  },
+  get proWorkspaceStorageBytes(): number {
+    const mb = Number(process.env.PRO_WORKSPACE_STORAGE_MB || "250");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 250) * 1024 * 1024;
+  },
   get maxWorkspaceStorageBytes(): number {
-    const mb = Number(process.env.MAX_WORKSPACE_STORAGE_MB || "150");
-    return (Number.isFinite(mb) && mb > 0 ? mb : 150) * 1024 * 1024;
+    return this.freeWorkspaceStorageBytes;
   },
   get archiveRetentionHours(): number {
     const hours = Number(process.env.ARCHIVE_RETENTION_HOURS || "48");
     return Number.isFinite(hours) && hours > 0 ? hours : 48;
+  },
+  get proArchiveRetentionHours(): number {
+    const hours = Number(process.env.PRO_ARCHIVE_RETENTION_HOURS || "720");
+    return Number.isFinite(hours) && hours > 0 ? hours : 720;
   },
   get workerConcurrency(): number {
     const c = Number(process.env.WORKER_CONCURRENCY || "2");
@@ -202,8 +220,8 @@ export const env = {
   get youpiEnabled(): boolean {
     return Boolean(
       this.youpiApiUrl &&
-        this.youpiMerchantId &&
-        (this.youpiMerchantKey || this.youpiWebhookSecret)
+      this.youpiMerchantId &&
+      (this.youpiMerchantKey || this.youpiWebhookSecret)
     );
   },
 };

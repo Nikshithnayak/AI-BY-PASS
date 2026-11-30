@@ -1,3 +1,4 @@
+import { isSubscriptionActive } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -42,25 +43,36 @@ export async function deleteStorageObjectsForAssets(
 }
 
 /**
- * Deletes archived media assets whose age exceeds retentionHours (default 48h),
- * removing both local/S3 storage objects and cascading database records.
+ * Deletes archived media assets past their plan's retention window:
+ * - Free accounts: 48 hours (env.archiveRetentionHours)
+ * - Active Pro subscribers: 30 days / 720 hours (env.proArchiveRetentionHours)
+ * Removing both local/S3 storage objects and cascading database records.
  */
 export async function cleanupExpiredMediaAssets(options?: {
   now?: Date;
   maxAgeHours?: number;
+  proMaxAgeHours?: number;
 }): Promise<number> {
   const now = options?.now ?? new Date();
-  const maxAgeHours = options?.maxAgeHours ?? env.archiveRetentionHours;
-  const cutoff = new Date(now.getTime() - maxAgeHours * 60 * 60 * 1000);
+  const freeMaxAgeHours = options?.maxAgeHours ?? env.archiveRetentionHours;
+  const proMaxAgeHours =
+    options?.proMaxAgeHours ??
+    (options?.maxAgeHours !== undefined
+      ? options.maxAgeHours
+      : env.proArchiveRetentionHours);
 
-  const expiredAssets = await prisma.mediaAsset.findMany({
+  const freeCutoff = new Date(now.getTime() - freeMaxAgeHours * 60 * 60 * 1000);
+  const proCutoff = new Date(now.getTime() - proMaxAgeHours * 60 * 60 * 1000);
+
+  const candidateAssets = await prisma.mediaAsset.findMany({
     where: {
       createdAt: {
-        lte: cutoff,
+        lte: freeCutoff,
       },
     },
     select: {
       id: true,
+      createdAt: true,
       storageKey: true,
       thumbnailKey: true,
       versions: {
@@ -69,7 +81,33 @@ export async function cleanupExpiredMediaAssets(options?: {
           thumbnailKey: true,
         },
       },
+      uploadedBy: {
+        select: {
+          subscription: {
+            select: { plan: true, status: true, currentPeriodEnd: true },
+          },
+        },
+      },
+      workspace: {
+        select: {
+          owner: {
+            select: {
+              subscription: {
+                select: { plan: true, status: true, currentPeriodEnd: true },
+              },
+            },
+          },
+        },
+      },
     },
+  });
+
+  const expiredAssets = candidateAssets.filter((asset) => {
+    const ownerSub =
+      asset.workspace?.owner?.subscription ?? asset.uploadedBy?.subscription ?? null;
+    const isPro = isSubscriptionActive(ownerSub, now);
+    const cutoff = isPro ? proCutoff : freeCutoff;
+    return asset.createdAt <= cutoff;
   });
 
   if (expiredAssets.length === 0) {
@@ -88,8 +126,9 @@ export async function cleanupExpiredMediaAssets(options?: {
 
   logger.info("archive.expired_purged", {
     deletedCount: deleted.count,
-    retentionHours: maxAgeHours,
-    cutoffIso: cutoff.toISOString(),
+    freeRetentionHours: freeMaxAgeHours,
+    proRetentionHours: proMaxAgeHours,
+    freeCutoffIso: freeCutoff.toISOString(),
   });
 
   return deleted.count;

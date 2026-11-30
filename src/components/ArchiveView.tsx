@@ -167,7 +167,7 @@ export function ArchiveView() {
               Media Archive
             </h1>
             <p className="mt-0.5 text-xs text-slate-500">
-              {items.length} files · 150 MB workspace quota · archived files auto-delete every 48 hours
+              {items.length} files · 50 MB Free (48h auto-delete) · 250 MB Pro (1-month storage)
             </p>
           </div>
 

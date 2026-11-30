@@ -305,7 +305,7 @@ export async function activateProSubscription(input: {
   const periodEnd =
     input.currentPeriodEnd ?? new Date(Date.now() + 31 * 24 * 60 * 60 * 1000);
   const provider = input.provider ?? "youpi-pg";
-  return prisma.subscription.upsert({
+  const subscription = await prisma.subscription.upsert({
     where: { userId: input.userId },
     update: {
       plan: "PRO",
@@ -334,6 +334,15 @@ export async function activateProSubscription(input: {
       cancelAtPeriodEnd: Boolean(input.cancelAtPeriodEnd),
     },
   });
+
+  await prisma.workspace
+    .updateMany({
+      where: { ownerId: input.userId },
+      data: { storageQuotaBytes: env.proWorkspaceStorageBytes },
+    })
+    .catch(() => {});
+
+  return subscription;
 }
 
 export async function recordWebhookEventOnce(

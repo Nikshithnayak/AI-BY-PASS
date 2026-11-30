@@ -94,7 +94,7 @@ async function pollJob(baseUrl: string, cookie: string, jobId: string, maxTries 
   return job;
 }
 
-describe("Authenticated Single-Account Policy, 150MB Quota, Daily Quota & YouPI-PG E2E Flow", () => {
+describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & YouPI-PG E2E Flow", () => {
   const port = 3199;
   const baseUrl = `http://127.0.0.1:${port}`;
   let serverProc: ChildProcess | null = null;
@@ -143,7 +143,7 @@ describe("Authenticated Single-Account Policy, 150MB Quota, Daily Quota & YouPI-
     }
   });
 
-  it("requires auth, blocks duplicate accounts by IP or device, enforces 150 MB storage + daily quotas, and supports processing + ZIP export", async () => {
+  it("requires auth, blocks duplicate accounts by IP or device, enforces 50 MB free storage + daily quotas, and supports processing + ZIP export", async () => {
     // 1. Public pages & health return 200; protected routes reject/redirect unauthenticated requests
     const healthRes = await fetch(`${baseUrl}/api/v1/health`);
     expect(healthRes.status).toBe(200);
@@ -192,7 +192,7 @@ describe("Authenticated Single-Account Policy, 150MB Quota, Daily Quota & YouPI-
     });
     expect(regA.status).toBe(201);
     const regAJson = await regA.json();
-    expect(regAJson.workspace.storageQuotaBytes).toBe(150 * 1024 * 1024);
+    expect(regAJson.workspace.storageQuotaBytes).toBe(50 * 1024 * 1024);
     const cookieA = extractNamedCookie(regA, "amb_session");
     const deviceCookieA = extractNamedCookie(regA, "amb_device_id");
     expect(cookieA).toContain("amb_session=");
@@ -479,14 +479,14 @@ describe("Authenticated Single-Account Policy, 150MB Quota, Daily Quota & YouPI-
     expect(docJob.status).toBe("COMPLETED");
 
     // 6. Account B (distinct IP/device) still has its own fresh quota,
-    // and Account A rejects an upload exceeding its 150 MB workspace quota
+    // and Account A rejects an upload exceeding its 50 MB free workspace quota
     const overQuotaRes = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieA },
       body: JSON.stringify({
         filename: "large-clip.mp4",
         contentType: "video/mp4",
-        sizeBytes: 150 * 1024 * 1024,
+        sizeBytes: 50 * 1024 * 1024,
       }),
     });
     expect(overQuotaRes.status).toBe(507);

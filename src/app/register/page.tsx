@@ -64,14 +64,13 @@ function RegisterForm() {
               Create your studio account
             </h1>
             <p className="text-xs text-slate-500">
-              Free tier: 2 images, 2 docs &amp; 1 video/day · 150 MB storage · Pro unlimited is $1/month.
+              Free tier: 2 images, 2 docs &amp; 1 video/day · 50 MB storage · Pro ($1/mo) gives 250 MB &amp; 1-month storage.
             </p>
           </div>
         </div>
 
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] font-medium text-amber-900">
-          Policy: One account per IP address or device · 150 MB workspace storage
-          limit · Archive media is automatically deleted every 48 hours.
+          Policy: One account per IP address or device · Free accounts include 50 MB storage (auto-deleted every 48 hours). Pro accounts include 250 MB &amp; 1-month storage.
         </div>
 
         {error ? (

@@ -11,12 +11,10 @@ import {
   type DragEvent,
 } from "react";
 import {
-  AlertTriangle,
   Check,
   CheckCircle2,
   Clock,
   Download,
-  FileJson,
   FileText,
   Film,
   Image as ImageIcon,
@@ -24,7 +22,6 @@ import {
   Loader2,
   LogIn,
   Plus,
-  Search,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -199,19 +196,6 @@ function resolveMime(file: File): string {
   return "image/jpeg";
 }
 
-function provenanceShortLabel(status: string): string {
-  switch (status) {
-    case "credential_present_valid":
-      return "C2PA Valid";
-    case "credential_present_unverified":
-      return "C2PA Present";
-    case "credential_present_invalid":
-      return "C2PA Invalid";
-    default:
-      return "No C2PA";
-  }
-}
-
 export function Workbench() {
   const searchParams = useSearchParams();
   const requestedId = searchParams.get("assetId");
@@ -229,11 +213,6 @@ export function Workbench() {
   const [uploads, setUploads] = useState<UploadTask[]>([]);
 
   const [meta, setMeta] = useState<MetadataPayload | null>(null);
-  const [metaFilter, setMetaFilter] = useState<"ALL" | "SENSITIVE" | "AI">("ALL");
-  const [metaSearch, setMetaSearch] = useState("");
-  const [scrubMode, setScrubMode] = useState<"lossless" | "reencode">("lossless");
-  const [consentScrub, setConsentScrub] = useState(true);
-  const [consentDropC2pa, setConsentDropC2pa] = useState(false);
 
   // Image export controls
   const [imgFormat, setImgFormat] = useState<"webp" | "jpeg" | "png" | "avif">("webp");
@@ -349,7 +328,6 @@ export function Workbench() {
     }
     const latest = currentAsset.versions[0]?.id || "";
     setActiveVersionId(latest);
-    setConsentDropC2pa(false);
     void loadMetadata(currentAsset.id, latest || undefined);
   }, [currentAsset?.id]);
 
@@ -513,15 +491,15 @@ export function Workbench() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        mode: scrubMode,
+        mode: "reencode",
         preserveColorProfile: true,
-        consentPersonalMetadataRemoval: consentScrub,
-        consentToDropProvenance: consentDropC2pa,
+        consentPersonalMetadataRemoval: true,
+        consentToDropProvenance: true,
       }),
     });
     const json = await res.json();
     if (!res.ok) {
-      handleProcessFailure(res.status, json, "Could not start metadata scrub");
+      handleProcessFailure(res.status, json, "Could not remove AI content");
       return;
     }
     window.dispatchEvent(new Event("amb:refresh-bar"));
@@ -550,7 +528,7 @@ export function Workbench() {
           saturation: imgSaturation,
           normalizeContrast: imgContrast,
           denoiseKernel: imgDenoise,
-          consentToDropProvenance: consentDropC2pa,
+          consentToDropProvenance: true,
         },
       }),
     });
@@ -583,7 +561,7 @@ export function Workbench() {
           losslessRemux: vidLosslessRemux,
           aiDeepClean: vidAiDeepClean && !vidLosslessRemux,
           customSoftware: vidCustomSoftware.trim() || undefined,
-          consentToDropProvenance: consentDropC2pa,
+          consentToDropProvenance: true,
         },
       }),
     });
@@ -640,7 +618,7 @@ export function Workbench() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            mode: "lossless",
+            mode: "reencode",
             preserveColorProfile: true,
             consentPersonalMetadataRemoval: true,
             consentToDropProvenance: true,
@@ -670,19 +648,6 @@ export function Workbench() {
     }
   }
 
-  function downloadJsonReport() {
-    if (!meta || !currentAsset) return;
-    const blob = new Blob([JSON.stringify(meta, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${currentAsset.originalName}-audit.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   const activeVersion =
     currentAsset?.versions.find((v) => v.id === activeVersionId) || null;
   const hasC2pa = Boolean(meta?.provenance?.before?.manifestPresent);
@@ -690,29 +655,8 @@ export function Workbench() {
     Boolean(activeJob) &&
     (activeJob!.status === "QUEUED" || activeJob!.status === "RUNNING");
 
-  const fields = meta?.before?.summary?.fields ?? [];
-  const filteredFields = fields.filter((f) => {
-    if (metaFilter === "SENSITIVE" && f.sensitivity === "LOW") return false;
-    if (
-      metaFilter === "AI" &&
-      !`${f.key} ${f.value} ${f.reason || ""}`
-        .toLowerCase()
-        .match(/prompt|workflow|parameters|seed|comfy|midjourney|openai|c2pa|ai|runway|sora|flux/)
-    ) {
-      return false;
-    }
-    if (
-      metaSearch &&
-      !`${f.key} ${f.value}`.toLowerCase().includes(metaSearch.toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  const removedKeysSet = new Set(
-    (meta?.after?.summary?.diff?.removedFields || []).map((f) => f.key)
-  );
+  const signalsDetected =
+    (meta?.before?.summary?.totalFields ?? 0) + (hasC2pa ? 1 : 0);
 
   return (
     <div
@@ -1230,7 +1174,7 @@ export function Workbench() {
                   ) : (
                     <Layers className="h-3.5 w-3.5" />
                   )}
-                  Scrub All ({assets.filter((a) => a.versions.length === 0).length})
+                  Remove AI ({assets.filter((a) => a.versions.length === 0).length})
                 </button>
               ) : null}
             </div>
@@ -1248,7 +1192,7 @@ export function Workbench() {
                   : "border-transparent text-slate-500 hover:text-slate-900"
                   }`}
               >
-                Inspect
+                Clean AI
               </button>
               <button
                 type="button"
@@ -1306,233 +1250,88 @@ export function Workbench() {
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {inspectorTab === "inspect" ? (
                 <div className="space-y-4">
-                  {/* 2x2 Summary Cards */}
+                  {/* Simple User-Friendly Status Cards */}
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Fields Found
+                        Hidden Tags
                       </p>
                       <p className="font-display mt-1 text-lg font-bold text-slate-900">
-                        {meta?.before?.summary?.totalFields ?? 0}
+                        {signalsDetected > 0 ? `${signalsDetected} Found` : "None"}
                       </p>
                     </div>
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Sensitive / GPS
+                        Status
                       </p>
                       <p
-                        className={`font-display mt-1 text-lg font-bold ${meta?.before?.summary?.hasGps
-                          ? "text-rose-600"
-                          : (meta?.before?.summary?.sensitiveCount ?? 0) > 0
-                            ? "text-amber-600"
-                            : "text-emerald-600"
-                          }`}
+                        className={`font-display mt-1 text-sm font-bold ${
+                          meta?.after || currentAsset.versions.length > 0
+                            ? "text-emerald-600"
+                            : "text-[#2563EB]"
+                        }`}
                       >
-                        {meta?.before?.summary?.sensitiveCount ?? 0}
-                        {meta?.before?.summary?.hasGps ? " (GPS)" : ""}
+                        {meta?.after || currentAsset.versions.length > 0
+                          ? "Clean & Ready"
+                          : "Ready to Clean"}
                       </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        AI / Prompt Tags
-                      </p>
-                      <p className="font-display mt-1 text-lg font-bold text-slate-900">
-                        {meta?.before?.summary?.aiTagCount ?? 0}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Provenance
-                      </p>
-                      <span
-                        className={`mt-1.5 inline-block rounded border px-2 py-0.5 font-mono-tabular text-[10px] font-semibold ${hasC2pa
-                          ? "border-amber-200 bg-amber-50 text-amber-800"
-                          : "border-slate-200 bg-white text-slate-600"
-                          }`}
-                      >
-                        {provenanceShortLabel(
-                          meta?.provenance?.before?.status || "credential_absent"
-                        )}
-                      </span>
                     </div>
                   </div>
 
-                  {/* Metadata Scrub Engine Card */}
-                  <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                        <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
-                        Metadata Scrub
-                      </span>
-                      <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px]">
-                        <button
-                          type="button"
-                          onClick={() => setScrubMode("lossless")}
-                          className={`rounded-md px-2 py-0.5 font-medium ${scrubMode === "lossless"
-                            ? "bg-blue-50 text-[#2563EB]"
-                            : "text-slate-500"
-                            }`}
-                        >
-                          Lossless
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setScrubMode("reencode")}
-                          className={`rounded-md px-2 py-0.5 font-medium ${scrubMode === "reencode"
-                            ? "bg-blue-50 text-[#2563EB]"
-                            : "text-slate-500"
-                            }`}
-                        >
-                          Re-encode
-                        </button>
-                      </div>
+                  {/* One-Click Remove AI Content Card */}
+                  <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                      <Sparkles className="h-4 w-4 text-[#2563EB]" />
+                      <span>One-Click AI Content Remover</span>
                     </div>
-
-                    <label className="flex items-start gap-2 text-[11px] leading-snug text-slate-600">
-                      <input
-                        type="checkbox"
-                        checked={consentScrub}
-                        onChange={(e) => setConsentScrub(e.target.checked)}
-                        className="mt-0.5 accent-[#2563EB]"
-                      />
-                      <span>
-                        Strip EXIF, GPS, IPTC, XMP, and generator chunks into a new clean
-                        export (keeps original untouched).
-                      </span>
-                    </label>
-
-                    {hasC2pa ? (
-                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
-                        <input
-                          type="checkbox"
-                          checked={consentDropC2pa}
-                          onChange={(e) => setConsentDropC2pa(e.target.checked)}
-                          className="mt-0.5 accent-amber-600"
-                        />
-                        <span>
-                          C2PA Content Credentials detected. Confirm you understand stripping
-                          removes the embedded manifest.
-                        </span>
-                      </label>
-                    ) : null}
+                    <p className="text-[11px] leading-relaxed text-slate-600">
+                      Automatically strips AI signatures, hidden watermarks, tracking tags,
+                      and device metadata while keeping your original file untouched.
+                    </p>
 
                     <button
                       type="button"
-                      disabled={
-                        jobRunning || !consentScrub || (hasC2pa && !consentDropC2pa)
-                      }
+                      disabled={jobRunning}
                       onClick={runQuickScrub}
-                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-3 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      <ShieldCheck className="h-4 w-4" />
-                      Scrub Metadata Now
+                      {jobRunning ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
+                      {jobRunning ? "Removing AI Content..." : "Remove AI Content"}
                     </button>
                   </div>
 
-                  {/* Verified Clean Banner */}
-                  {meta?.after ? (
-                    <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                      <div>
-                        <p className="font-semibold">
-                          Verified Clean Output · -{meta.after.removedFieldsCount} fields
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-emerald-700">
-                          Remaining fields: {meta.after.summary?.totalFields ?? 0} · Size
-                          delta: {meta.after.byteDelta >= 0 ? "+" : "-"}
-                          {formatBytes(Math.abs(meta.after.byteDelta))}
-                        </p>
+                  {/* Clean Result Banner */}
+                  {meta?.after || activeVersion ? (
+                    <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
+                      <div className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <div>
+                          <p className="font-semibold">
+                            AI Content Removed
+                            {meta?.after?.removedFieldsCount
+                              ? ` · ${meta.after.removedFieldsCount} tags stripped`
+                              : ""}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-emerald-700">
+                            Your clean export is ready to download.
+                          </p>
+                        </div>
                       </div>
+                      {activeVersion ? (
+                        <a
+                          href={`/api/v1/media/${currentAsset.id}/download?versionId=${activeVersion.id}`}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download Clean File
+                        </a>
+                      ) : null}
                     </div>
                   ) : null}
-
-                  {/* Audited Metadata Keys */}
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex gap-1 text-[11px]">
-                        {(["ALL", "SENSITIVE", "AI"] as const).map((f) => (
-                          <button
-                            key={f}
-                            type="button"
-                            onClick={() => setMetaFilter(f)}
-                            className={`rounded-md px-2 py-1 font-medium ${metaFilter === f
-                              ? "bg-slate-900 text-white"
-                              : "bg-slate-100 text-slate-600 hover:text-slate-900"
-                              }`}
-                          >
-                            {f}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={downloadJsonReport}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                      >
-                        <FileJson className="h-3 w-3" />
-                        JSON Export
-                      </button>
-                    </div>
-
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-slate-400" />
-                      <input
-                        type="search"
-                        value={metaSearch}
-                        onChange={(e) => setMetaSearch(e.target.value)}
-                        placeholder="Filter tags (ex: prompt, gps, c2pa)..."
-                        className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
-                      />
-                    </div>
-
-                    {filteredFields.length === 0 ? (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
-                        {fields.length === 0
-                          ? "No embedded EXIF, XMP, IPTC, or AI text metadata present."
-                          : "No fields match filter."}
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {filteredFields.map((f, idx) => {
-                          const wasRemoved = removedKeysSet.has(f.key);
-                          return (
-                            <div
-                              key={`${f.key}-${idx}`}
-                              className="rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] shadow-2xs"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={`truncate font-mono-tabular font-semibold ${wasRemoved
-                                    ? "text-slate-400 line-through"
-                                    : f.sensitivity === "HIGH"
-                                      ? "text-rose-700"
-                                      : "text-[#2563EB]"
-                                    }`}
-                                >
-                                  {f.key}
-                                </span>
-                                <span
-                                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase ${wasRemoved
-                                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                                    : f.sensitivity === "HIGH"
-                                      ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
-                                      : f.sensitivity === "MEDIUM"
-                                        ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
-                                        : "bg-slate-100 text-slate-600"
-                                    }`}
-                                >
-                                  {wasRemoved ? "Stripped" : f.sensitivity}
-                                </span>
-                              </div>
-                              <p className="mt-1 break-all font-mono-tabular text-[11px] text-slate-600">
-                                {f.value}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
                 </div>
               ) : inspectorTab === "export" ? (
                 currentAsset.mediaType === "IMAGE" ? (
@@ -1749,23 +1548,9 @@ export function Workbench() {
                       </label>
                     </div>
 
-                    {hasC2pa && imgStripMeta ? (
-                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
-                        <input
-                          type="checkbox"
-                          checked={consentDropC2pa}
-                          onChange={(e) => setConsentDropC2pa(e.target.checked)}
-                          className="mt-0.5 accent-amber-600"
-                        />
-                        <span>
-                          Acknowledge removing embedded C2PA Content Credentials
-                        </span>
-                      </label>
-                    ) : null}
-
                     <button
                       type="button"
-                      disabled={jobRunning || (hasC2pa && imgStripMeta && !consentDropC2pa)}
+                      disabled={jobRunning}
                       onClick={runImageExport}
                       className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-45"
                     >
@@ -1967,23 +1752,9 @@ export function Workbench() {
                       />
                     </div>
 
-                    {hasC2pa && vidStripMeta ? (
-                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
-                        <input
-                          type="checkbox"
-                          checked={consentDropC2pa}
-                          onChange={(e) => setConsentDropC2pa(e.target.checked)}
-                          className="mt-0.5 accent-amber-600"
-                        />
-                        <span>
-                          Acknowledge removing embedded C2PA Content Credentials
-                        </span>
-                      </label>
-                    ) : null}
-
                     <button
                       type="button"
-                      disabled={jobRunning || (hasC2pa && vidStripMeta && !consentDropC2pa)}
+                      disabled={jobRunning}
                       onClick={runVideoExport}
                       className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-45"
                     >
@@ -2107,7 +1878,7 @@ export function Workbench() {
                 <div className="space-y-2.5">
                   {currentAsset.versions.length === 0 ? (
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
-                      No exported versions yet. Use Scrub Metadata or the Export tab to
+                      No cleaned versions yet. Click Remove AI Content or use the Export tab to
                       render a clean file.
                     </div>
                   ) : (
@@ -2153,17 +1924,6 @@ export function Workbench() {
                 </div>
               )}
 
-              {/* Provenance Disclosures */}
-              {meta?.provenance?.before?.disclosures?.length ? (
-                <div className="mt-5 border-t border-slate-200 pt-3 text-[11px] text-slate-500">
-                  {meta.provenance.before.disclosures.map((d, i) => (
-                    <p key={i} className="mt-1.5 flex items-start gap-1.5">
-                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
-                      <span>{d}</span>
-                    </p>
-                  ))}
-                </div>
-              ) : null}
             </div>
           </aside>
         </div>
@@ -2177,8 +1937,8 @@ export function Workbench() {
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
               Free accounts include 2 image scrubs, 2 documents, and 1 video
-              render per day with 150 MB workspace storage. Only one account is
-              allowed per device/IP, and archive files auto-delete every 48 hours.
+              render per day with 50 MB workspace storage (auto-deleted every 48h).
+              Pro ($1/mo) gives 250 MB storage, 1-month retention, and unlimited scrubs.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <Link

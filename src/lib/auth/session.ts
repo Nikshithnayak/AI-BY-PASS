@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextRequest, NextResponse } from "next/server";
+import { isSubscriptionActive } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { generateOpaqueToken, hashOpaqueToken } from "./password";
@@ -19,6 +20,7 @@ export interface AuthContext {
     avatarUrl: string | null;
     emailVerifiedAt: Date | null;
     googleId: string | null;
+    isPro: boolean;
   };
   workspace: {
     id: string;
@@ -226,6 +228,13 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
             orderBy: { createdAt: "asc" },
             take: 1,
           },
+          subscription: {
+            select: {
+              plan: true,
+              status: true,
+              currentPeriodEnd: true,
+            },
+          },
         },
       },
     },
@@ -244,20 +253,18 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
     workspace = await provisionPersonalWorkspace(session.user.id, session.user.name);
   }
 
-  const enforcedQuota = Math.min(
-    workspace.storageQuotaBytes,
-    env.maxWorkspaceStorageBytes
-  );
-  if (workspace.storageQuotaBytes > env.maxWorkspaceStorageBytes) {
+  const isPro = isSubscriptionActive(session.user.subscription ?? null);
+  const targetQuota = isPro
+    ? env.proWorkspaceStorageBytes
+    : env.freeWorkspaceStorageBytes;
+
+  if (workspace.storageQuotaBytes !== targetQuota) {
     void prisma.workspace
       .updateMany({
-        where: {
-          id: workspace.id,
-          storageQuotaBytes: { gt: env.maxWorkspaceStorageBytes },
-        },
-        data: { storageQuotaBytes: env.maxWorkspaceStorageBytes },
+        where: { id: workspace.id },
+        data: { storageQuotaBytes: targetQuota },
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
   return {
@@ -269,12 +276,13 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
       avatarUrl: session.user.avatarUrl,
       emailVerifiedAt: session.user.emailVerifiedAt,
       googleId: session.user.googleId,
+      isPro,
     },
     workspace: {
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
-      storageQuotaBytes: enforcedQuota,
+      storageQuotaBytes: targetQuota,
       role: membership?.role || "OWNER",
     },
   };

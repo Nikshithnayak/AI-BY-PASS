@@ -82,7 +82,7 @@ model Workspace {
   name              String
   slug              String   @unique
   ownerId           String
-  storageQuotaBytes Float    @default(157286400)
+  storageQuotaBytes Float    @default(52428800)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

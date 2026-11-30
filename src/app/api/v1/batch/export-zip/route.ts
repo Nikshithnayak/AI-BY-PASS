@@ -22,6 +22,14 @@ export async function POST(req: NextRequest) {
     return apiError(400, "VALIDATION_ERROR", "Select at least 1 asset to export");
   }
 
+  if (!auth.ctx.user.isPro && parsed.data.assetIds.length > 3) {
+    return apiError(
+      402,
+      "SUBSCRIPTION_REQUIRED",
+      "Free accounts can ZIP-export up to 3 files at once. Upgrade to Pro ($1/mo) for bulk 50-file ZIP exports."
+    );
+  }
+
   const assets = await prisma.mediaAsset.findMany({
     where: {
       id: { in: parsed.data.assetIds },

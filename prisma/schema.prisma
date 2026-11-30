@@ -82,7 +82,7 @@ model Workspace {
   name              String
   slug              String   @unique
   ownerId           String
-  storageQuotaBytes Float    @default(157286400) // 150 MB default personal quota
+  storageQuotaBytes Float    @default(52428800) // 50 MB default free quota (250 MB Pro)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

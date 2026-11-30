@@ -196,8 +196,9 @@ function BillingContent() {
           <p className="mt-1 text-slate-500">
             Free accounts include {me?.freeLimits.images ?? 2} images,{" "}
             {me?.freeLimits.documents ?? 2} documents, and{" "}
-            {me?.freeLimits.videos ?? 1} video per day, 150 MB workspace storage,
-            one account per IP/device, and automatic archive purge every 48 hours.
+            {me?.freeLimits.videos ?? 1} video per day with 50 MB storage (48h
+            auto-delete). Upgrade to Pro ($1/mo) for 250 MB storage, 1-month data
+            retention, priority queue, and unlimited cleaning.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
@@ -309,7 +310,11 @@ function BillingContent() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    150 MB workspace storage · auto-deleted every 48 hours
+                    50 MB workspace storage · auto-deleted every 48 hours
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    Max 50 MB per upload · up to 3 files per batch/ZIP
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -337,7 +342,7 @@ function BillingContent() {
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  Removes daily image and video limits for 30 days via direct UPI payment.
+                  Unlocks unlimited cleaning, 250 MB storage, 1-month data retention &amp; priority queue via UPI.
                 </p>
                 <p className="font-display mt-4 text-3xl font-bold text-slate-900">
                   $1
@@ -349,11 +354,31 @@ function BillingContent() {
                 <ul className="mt-4 space-y-2 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-[#2563EB]" />
-                    Unlimited daily image exports &amp; scrubs
+                    250 MB workspace storage (5× Free tier)
                   </li>
                   <li className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-[#2563EB]" />
-                    Unlimited daily FFmpeg video renders
+                    1-month (30-day) automatic archive data storage
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#2563EB]" />
+                    Unlimited daily image, video &amp; document/resume AI removals
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#2563EB]" />
+                    Larger uploads: up to 250 MB videos &amp; 100 MB images/docs
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#2563EB]" />
+                    Priority processing queue (skip standard wait line)
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#2563EB]" />
+                    Bulk batch processing &amp; ZIP exports (up to 50 files at once)
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
+                    Full AI Deep Clean, Watermark Scrubbing &amp; ATS Document Cleaner
                   </li>
                   <li className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-[#2563EB]" />

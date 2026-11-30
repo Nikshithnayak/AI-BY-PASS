@@ -103,6 +103,7 @@ export async function enqueueProcessingJob(input: {
   jobType: "IMAGE_PROCESS" | "VIDEO_PROCESS" | "DOCUMENT_PROCESS" | "METADATA_SCRUB";
   params: Record<string, unknown>;
   batchId?: string | null;
+  priority?: boolean;
   quotaReservation?: JobQuotaMeta;
 }) {
   await recoverStaleJobsIfNeeded();
@@ -118,12 +119,16 @@ export async function enqueueProcessingJob(input: {
       jobType: input.jobType,
       status: "QUEUED",
       progress: 0,
-      statusDetail: "Queued for worker",
+      statusDetail: input.priority ? "Priority queued for Pro worker" : "Queued for worker",
       paramsJson: JSON.stringify(payload),
     },
   });
 
-  pendingQueue.push(job.id);
+  if (input.priority) {
+    pendingQueue.unshift(job.id);
+  } else {
+    pendingQueue.push(job.id);
+  }
   pumpQueue();
   return job;
 }
@@ -157,6 +162,7 @@ export async function enqueueQuotaCheckedJob(input: {
       jobType: input.jobType,
       params: input.params,
       batchId: input.batchId,
+      priority: reservation.isPro,
       quotaReservation: reservation.isPro
         ? undefined
         : { kind: input.mediaKind, dateKey: reservation.dateKey },

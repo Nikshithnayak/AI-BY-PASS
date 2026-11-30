@@ -80,15 +80,46 @@ describe("Auth hashing & private local storage", () => {
         ownerId: user.id,
       },
     });
-    expect(workspace.storageQuotaBytes).toBe(150 * 1024 * 1024);
+    expect(workspace.storageQuotaBytes).toBe(50 * 1024 * 1024);
+
+    // Pro subscriber keeps 49h assets (30-day retention) and upgrades quota to 250 MB
+    const proUser = await prisma.user.create({
+      data: {
+        email: `retention-pro-${ts}@example.com`,
+        name: "Pro Retention Tester",
+        subscription: {
+          create: {
+            plan: "PRO",
+            status: "ACTIVE",
+            currentPeriodEnd: new Date(ts + 30 * 24 * 60 * 60 * 1000),
+          },
+        },
+      },
+    });
+    createdUserIds.push(proUser.id);
+
+    const proWorkspace = await prisma.workspace.create({
+      data: {
+        name: "Pro Studio",
+        slug: `retention-pro-ws-${ts}`,
+        ownerId: proUser.id,
+        storageQuotaBytes: 250 * 1024 * 1024,
+      },
+    });
+    expect(proWorkspace.storageQuotaBytes).toBe(250 * 1024 * 1024);
 
     const oldKey = `workspaces/${workspace.id}/originals/old.png`;
     const freshKey = `workspaces/${workspace.id}/originals/fresh.png`;
+    const pro49hKey = `workspaces/${proWorkspace.id}/originals/pro-49h.png`;
+    const pro31dKey = `workspaces/${proWorkspace.id}/originals/pro-31d.png`;
     await store.putObject(oldKey, Buffer.from("expired-payload"));
     await store.putObject(freshKey, Buffer.from("fresh-payload"));
+    await store.putObject(pro49hKey, Buffer.from("pro-49h-payload"));
+    await store.putObject(pro31dKey, Buffer.from("pro-31d-payload"));
 
     const oldCreatedAt = new Date(ts - 49 * 60 * 60 * 1000);
     const freshCreatedAt = new Date(ts - 2 * 60 * 60 * 1000);
+    const pro31dCreatedAt = new Date(ts - 31 * 24 * 60 * 60 * 1000);
 
     const oldAsset = await prisma.mediaAsset.create({
       data: {
@@ -120,15 +151,48 @@ describe("Auth hashing & private local storage", () => {
       },
     });
 
-    const deletedCount = await cleanupExpiredMediaAssets({
-      now: new Date(ts),
-      maxAgeHours: 48,
+    const pro49hAsset = await prisma.mediaAsset.create({
+      data: {
+        workspaceId: proWorkspace.id,
+        uploadedById: proUser.id,
+        mediaType: "IMAGE",
+        originalName: "pro-49h.png",
+        mimeType: "image/png",
+        format: "png",
+        sizeBytes: 15,
+        sha256: `pro-49h-${ts}`,
+        storageKey: pro49hKey,
+        createdAt: oldCreatedAt,
+      },
     });
 
-    expect(deletedCount).toBeGreaterThanOrEqual(1);
+    const pro31dAsset = await prisma.mediaAsset.create({
+      data: {
+        workspaceId: proWorkspace.id,
+        uploadedById: proUser.id,
+        mediaType: "IMAGE",
+        originalName: "pro-31d.png",
+        mimeType: "image/png",
+        format: "png",
+        sizeBytes: 15,
+        sha256: `pro-31d-${ts}`,
+        storageKey: pro31dKey,
+        createdAt: pro31dCreatedAt,
+      },
+    });
+
+    const deletedCount = await cleanupExpiredMediaAssets({
+      now: new Date(ts),
+    });
+
+    expect(deletedCount).toBeGreaterThanOrEqual(2);
     expect(await prisma.mediaAsset.findUnique({ where: { id: oldAsset.id } })).toBeNull();
     expect(await prisma.mediaAsset.findUnique({ where: { id: freshAsset.id } })).not.toBeNull();
+    expect(await prisma.mediaAsset.findUnique({ where: { id: pro49hAsset.id } })).not.toBeNull();
+    expect(await prisma.mediaAsset.findUnique({ where: { id: pro31dAsset.id } })).toBeNull();
     expect((await store.headObject(oldKey)).exists).toBe(false);
     expect((await store.headObject(freshKey)).exists).toBe(true);
+    expect((await store.headObject(pro49hKey)).exists).toBe(true);
+    expect((await store.headObject(pro31dKey)).exists).toBe(false);
   });
 });

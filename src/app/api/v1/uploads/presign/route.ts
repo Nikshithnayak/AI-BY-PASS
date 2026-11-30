@@ -33,21 +33,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const isPro = auth.ctx.user.isPro;
   const isVideo = normalizedMime.startsWith("video/");
   const isDoc =
     normalizedMime === "application/pdf" ||
     normalizedMime === DOCX_MIME ||
     normalizedMime === PPTX_MIME;
-  const maxAllowed = isVideo
-    ? env.maxVideoUploadBytes
-    : isDoc
-      ? env.maxDocumentUploadBytes
-      : env.maxImageUploadBytes;
+  const maxAllowed = isPro
+    ? isVideo
+      ? env.maxVideoUploadBytes
+      : env.proMaxFileUploadBytes
+    : env.freeMaxUploadBytes;
   if (parsed.data.sizeBytes > maxAllowed) {
     return apiError(
       413,
       "FILE_TOO_LARGE",
-      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${isVideo ? "videos" : isDoc ? "documents" : "images"}.`
+      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${isVideo ? "videos" : isDoc ? "documents" : "images"}${isPro ? "" : ". Upgrade to Pro ($1/mo) for up to 250 MB video & 100 MB file uploads."}`
     );
   }
 
@@ -59,7 +60,9 @@ export async function POST(req: NextRequest) {
     return apiError(
       507,
       "QUOTA_EXCEEDED",
-      `Workspace storage quota (${quotaMb} MB max) exceeded. Delete unused media or wait for automatic 48-hour cleanup.`
+      isPro
+        ? `Pro workspace storage quota (${quotaMb} MB max) exceeded. Delete unused media before uploading.`
+        : `Free workspace storage quota (${quotaMb} MB max) exceeded. Delete older media or upgrade to Pro ($1/mo) for 250 MB storage & 1-month retention.`
     );
   }
 

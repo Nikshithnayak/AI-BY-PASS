@@ -49,10 +49,10 @@ export default function TermsOfServicePage() {
               </h2>
               <p>
                 Free accounts include up to 2 image scrubs/exports, 2 document cleans, and 1 video
-                render per UTC day. Each user gets 150 MB of workspace storage, and only one account
-                may be created per IP address or device. All archived media and exports are
-                automatically deleted every 48 hours. You are responsible for safeguarding your login
-                credentials and downloading your processed files within 48 hours.
+                render per UTC day, 50 MB of workspace storage, and automatic deletion of archived
+                media every 48 hours. Pro subscribers ($1/mo via YouPI-PG) receive 250 MB of
+                workspace storage, 1-month (30-day) retention, priority queue processing, and
+                unlimited daily usage. Only one account may be created per IP address or device.
               </p>
             </section>
 

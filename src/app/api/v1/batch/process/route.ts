@@ -25,6 +25,14 @@ export async function POST(req: NextRequest) {
     return apiError(400, "VALIDATION_ERROR", "Select at least 1 asset to process");
   }
 
+  if (!auth.ctx.user.isPro && parsed.data.assetIds.length > 3) {
+    return apiError(
+      402,
+      "SUBSCRIPTION_REQUIRED",
+      "Free accounts can batch up to 3 files at once. Upgrade to Pro ($1/mo) for bulk batch processing (up to 50 files) & priority queue."
+    );
+  }
+
   const validatedParams =
     parsed.data.mediaType === "IMAGE"
       ? ImageProcessParamsSchema.safeParse(parsed.data.params)
@@ -83,6 +91,7 @@ export async function POST(req: NextRequest) {
         jobType,
         params: validatedParams.data,
         batchId,
+        priority: reservation.isPro,
         quotaReservation: reservation.isPro
           ? undefined
           : { kind: parsed.data.mediaType, dateKey: reservation.dateKey },

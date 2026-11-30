@@ -14,7 +14,6 @@ const UpdateSettingsSchema = z.object({
   workspaceName: z.string().trim().min(2).max(80).optional(),
   defaultStripMetadata: z.boolean().optional(),
   preserveColorProfile: z.boolean().optional(),
-  retentionDays: z.number().int().min(1).max(2).optional(),
 });
 
 export async function GET() {
@@ -22,6 +21,10 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   await maybeRunArchiveCleanup();
+
+  const retentionHours = auth.ctx.user.isPro
+    ? env.proArchiveRetentionHours
+    : env.archiveRetentionHours;
 
   const [settings, storageUsedBytes, assetCount, versionCount] = await Promise.all([
     prisma.userSetting.findUnique({ where: { userId: auth.ctx.user.id } }),
@@ -36,10 +39,10 @@ export async function GET() {
     workspace: auth.ctx.workspace,
     settings,
     storage: {
-      driver: env.storageDriver,
       usedBytes: storageUsedBytes,
       quotaBytes: auth.ctx.workspace.storageQuotaBytes,
-      retentionHours: env.archiveRetentionHours,
+      plan: auth.ctx.user.isPro ? "PRO" : "FREE",
+      retentionHours,
       assetCount,
       versionCount,
     },
@@ -64,8 +67,7 @@ export async function PATCH(req: NextRequest) {
     }
     if (
       parsed.data.defaultStripMetadata !== undefined ||
-      parsed.data.preserveColorProfile !== undefined ||
-      parsed.data.retentionDays !== undefined
+      parsed.data.preserveColorProfile !== undefined
     ) {
       await tx.userSetting.upsert({
         where: { userId: auth.ctx.user.id },
@@ -76,15 +78,12 @@ export async function PATCH(req: NextRequest) {
           ...(parsed.data.preserveColorProfile !== undefined
             ? { preserveColorProfile: parsed.data.preserveColorProfile }
             : {}),
-          ...(parsed.data.retentionDays !== undefined
-            ? { retentionDays: parsed.data.retentionDays }
-            : {}),
         },
         create: {
           userId: auth.ctx.user.id,
           defaultStripMetadata: parsed.data.defaultStripMetadata ?? true,
           preserveColorProfile: parsed.data.preserveColorProfile ?? true,
-          retentionDays: parsed.data.retentionDays ?? 2,
+          retentionDays: auth.ctx.user.isPro ? 30 : 2,
         },
       });
     }
