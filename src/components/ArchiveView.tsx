@@ -117,7 +117,7 @@ export function ArchiveView() {
       const json = await res.json();
       if (res.status === 402 || json?.error?.code === "SUBSCRIPTION_REQUIRED") {
         setError(
-          `${json?.error?.message || "Daily free limit reached."} Visit Billing ($1/mo) or create another account.`
+          `${json?.error?.message || "Daily free limit reached."} Visit Billing ($1/mo) for unlimited processing.`
         );
         return;
       }
@@ -167,7 +167,7 @@ export function ArchiveView() {
               Media Archive
             </h1>
             <p className="mt-0.5 text-xs text-slate-500">
-              {items.length} files · select rows to batch process or export ZIP
+              {items.length} files · 150 MB workspace quota · archived files auto-delete every 48 hours
             </p>
           </div>
 

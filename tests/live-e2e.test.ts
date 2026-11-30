@@ -74,9 +74,9 @@ async function createTestMp4(outPath: string): Promise<Buffer> {
   return fsp.readFile(outPath);
 }
 
-function extractSessionCookie(res: Response): string {
+function extractNamedCookie(res: Response, name: string): string {
   const raw = res.headers.get("set-cookie") || "";
-  const match = raw.match(/amb_session=[^;]+/);
+  const match = raw.match(new RegExp(`${name}=[^;]+`));
   return match ? match[0] : "";
 }
 
@@ -94,7 +94,7 @@ async function pollJob(baseUrl: string, cookie: string, jobId: string, maxTries 
   return job;
 }
 
-describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flow", () => {
+describe("Authenticated Single-Account Policy, 150MB Quota, Daily Quota & YouPI-PG E2E Flow", () => {
   const port = 3199;
   const baseUrl = `http://127.0.0.1:${port}`;
   let serverProc: ChildProcess | null = null;
@@ -143,7 +143,7 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
     }
   });
 
-  it("requires auth, allows unlimited accounts on one IP/device, enforces 2 images + 1 video/day free quota, and supports full processing + ZIP export", async () => {
+  it("requires auth, blocks duplicate accounts by IP or device, enforces 150 MB storage + daily quotas, and supports processing + ZIP export", async () => {
     // 1. Public pages & health return 200; protected routes reject/redirect unauthenticated requests
     const healthRes = await fetch(`${baseUrl}/api/v1/health`);
     expect(healthRes.status).toBe(200);
@@ -162,20 +162,28 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
     const unauthMedia = await fetch(`${baseUrl}/api/v1/media`);
     expect(unauthMedia.status).toBe(401);
 
-    // 2. Register TWO distinct accounts from the exact same IP & device User-Agent
-    const sharedHeaders = {
+    // 2. Enforce 1 account per IP & device, allow distinct IP + distinct device
+    const headersA = {
       "Content-Type": "application/json",
       "X-Forwarded-For": "203.0.113.42",
-      "User-Agent": "Mozilla/5.0 SharedTestDevice/1.0",
+      "User-Agent": "Mozilla/5.0 DeviceOne/1.0",
+    };
+    const headersB = {
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "198.51.100.88",
+      "User-Agent": "Mozilla/5.0 DeviceTwo/2.0",
     };
 
-    const emailA = `e2e-user-a-${Date.now()}@example.com`;
-    const emailB = `e2e-user-b-${Date.now()}@example.com`;
-    testEmails.push(emailA, emailB);
+    const ts = Date.now();
+    const emailA = `e2e-user-a-${ts}@example.com`;
+    const emailDupIp = `e2e-dup-ip-${ts}@example.com`;
+    const emailDupDevice = `e2e-dup-dev-${ts}@example.com`;
+    const emailB = `e2e-user-b-${ts}@example.com`;
+    testEmails.push(emailA, emailDupIp, emailDupDevice, emailB);
 
     const regA = await fetch(`${baseUrl}/api/v1/auth/register`, {
       method: "POST",
-      headers: sharedHeaders,
+      headers: headersA,
       body: JSON.stringify({
         name: "Account One",
         email: emailA,
@@ -183,12 +191,47 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
       }),
     });
     expect(regA.status).toBe(201);
-    const cookieA = extractSessionCookie(regA);
+    const regAJson = await regA.json();
+    expect(regAJson.workspace.storageQuotaBytes).toBe(150 * 1024 * 1024);
+    const cookieA = extractNamedCookie(regA, "amb_session");
+    const deviceCookieA = extractNamedCookie(regA, "amb_device_id");
     expect(cookieA).toContain("amb_session=");
+    expect(deviceCookieA).toContain("amb_device_id=");
 
+    // Same IP must be blocked
+    const dupIpRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: "POST",
+      headers: headersA,
+      body: JSON.stringify({
+        name: "Duplicate IP",
+        email: emailDupIp,
+        password: "password-dup-123",
+      }),
+    });
+    expect(dupIpRes.status).toBe(403);
+    expect((await dupIpRes.json()).error.code).toBe("ACCOUNT_LIMIT_REACHED");
+
+    // Different IP carrying the same browser device cookie must also be blocked
+    const dupDeviceRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: "POST",
+      headers: {
+        ...headersB,
+        "X-Forwarded-For": "198.51.100.99",
+        Cookie: deviceCookieA,
+      },
+      body: JSON.stringify({
+        name: "Duplicate Device",
+        email: emailDupDevice,
+        password: "password-dup-123",
+      }),
+    });
+    expect(dupDeviceRes.status).toBe(403);
+    expect((await dupDeviceRes.json()).error.code).toBe("ACCOUNT_LIMIT_REACHED");
+
+    // Distinct IP + distinct device succeeds
     const regB = await fetch(`${baseUrl}/api/v1/auth/register`, {
       method: "POST",
-      headers: sharedHeaders,
+      headers: headersB,
       body: JSON.stringify({
         name: "Account Two",
         email: emailB,
@@ -196,7 +239,7 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
       }),
     });
     expect(regB.status).toBe(201);
-    const cookieB = extractSessionCookie(regB);
+    const cookieB = extractNamedCookie(regB, "amb_session");
     expect(cookieB).toContain("amb_session=");
 
     // 3. Reject spoofed payload as Account A
@@ -435,7 +478,19 @@ describe("Authenticated Multi-Account Workbench + Daily Quota + YouPI-PG E2E Flo
     const docJob = await pollJob(baseUrl, cookieA, (await docProcRes.json()).job.id);
     expect(docJob.status).toBe("COMPLETED");
 
-    // 6. Account B (created from same IP/device) still has its own fresh quota!
+    // 6. Account B (distinct IP/device) still has its own fresh quota,
+    // and Account A rejects an upload exceeding its 150 MB workspace quota
+    const overQuotaRes = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        filename: "large-clip.mp4",
+        contentType: "video/mp4",
+        sizeBytes: 150 * 1024 * 1024,
+      }),
+    });
+    expect(overQuotaRes.status).toBe(507);
+    expect((await overQuotaRes.json()).error.code).toBe("QUOTA_EXCEEDED");
     const imgPresignB = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieB },

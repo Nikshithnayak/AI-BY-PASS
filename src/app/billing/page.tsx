@@ -194,8 +194,10 @@ function BillingContent() {
             Sign in to view usage or subscribe via UPI
           </p>
           <p className="mt-1 text-slate-500">
-            Free accounts include {me?.freeLimits.images ?? 2} images and{" "}
-            {me?.freeLimits.videos ?? 1} video per day with no IP/device signup restrictions.
+            Free accounts include {me?.freeLimits.images ?? 2} images,{" "}
+            {me?.freeLimits.documents ?? 2} documents, and{" "}
+            {me?.freeLimits.videos ?? 1} video per day, 150 MB workspace storage,
+            one account per IP/device, and automatic archive purge every 48 hours.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
@@ -307,7 +309,11 @@ function BillingContent() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    Multiple accounts allowed on one IP/device
+                    150 MB workspace storage · auto-deleted every 48 hours
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    One account per IP address or device
                   </li>
                 </ul>
               </div>

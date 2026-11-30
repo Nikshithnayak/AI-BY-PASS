@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiAuth } from "@/lib/auth/api-guard";
+import { maybeRunArchiveCleanup } from "@/lib/archive-cleanup";
 import { prisma } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApiAuth();
   if (!auth.ok) return auth.response;
+
+  await maybeRunArchiveCleanup();
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() || "";

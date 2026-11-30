@@ -2,7 +2,9 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createSessionForUser,
-  extractRequestClientMeta,
+  extractSignupClientSignals,
+  hasExistingAccountForClient,
+  setDeviceCookie,
   setSessionCookie,
 } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
@@ -83,11 +85,17 @@ export async function GET(req: NextRequest) {
   const normalizedEmail = profile.email.toLowerCase();
   const displayName = profile.name?.trim() || normalizedEmail.split("@")[0] || "Creator";
 
+  const signals = extractSignupClientSignals(req);
+
   let user = await prisma.user.findFirst({
     where: { OR: [{ googleId: profile.id }, { email: normalizedEmail }] },
   });
 
   if (!user) {
+    if (await hasExistingAccountForClient(signals)) {
+      return NextResponse.redirect(`${env.appUrl}/login?error=account_limit_reached`);
+    }
+
     const slugSuffix = Math.random().toString(36).slice(2, 8);
     user = await prisma.$transaction(async (tx) => {
       const u = await tx.user.create({
@@ -98,11 +106,13 @@ export async function GET(req: NextRequest) {
           avatarUrl: profile.picture || null,
           emailVerifiedAt: profile.verified_email ? new Date() : null,
           role: "USER",
+          signupIpHash: signals.ipHash,
+          signupDeviceHash: signals.deviceHash,
           settings: {
             create: {
               defaultStripMetadata: true,
               preserveColorProfile: true,
-              retentionDays: 90,
+              retentionDays: 2,
               theme: "light",
             },
           },
@@ -120,6 +130,7 @@ export async function GET(req: NextRequest) {
           name: `${displayName}'s Studio`,
           slug: `studio-${u.id.slice(-6)}-${slugSuffix}`,
           ownerId: u.id,
+          storageQuotaBytes: env.maxWorkspaceStorageBytes,
           members: {
             create: { userId: u.id, role: "OWNER" },
           },
@@ -138,9 +149,9 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const meta = extractRequestClientMeta(req);
-  const session = await createSessionForUser(user.id, meta);
+  const session = await createSessionForUser(user.id, signals.meta);
   const res = NextResponse.redirect(`${env.appUrl}${verifiedState.next}`);
   setSessionCookie(res, session.rawToken, req);
+  setDeviceCookie(res, signals.deviceCookieValue, req);
   return res;
 }

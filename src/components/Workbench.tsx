@@ -2176,8 +2176,9 @@ export function Workbench() {
               Sign in required to process media
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Free accounts include 2 image exports/scrubs and 1 video render per
-              day. You can create multiple accounts on one IP or device.
+              Free accounts include 2 image scrubs, 2 documents, and 1 video
+              render per day with 150 MB workspace storage. Only one account is
+              allowed per device/IP, and archive files auto-delete every 48 hours.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <Link

@@ -4,11 +4,14 @@ import { apiError } from "@/lib/auth/api-guard";
 import { hashPassword } from "@/lib/auth/password";
 import {
   createSessionForUser,
-  extractRequestClientMeta,
+  extractSignupClientSignals,
+  hasExistingAccountForClient,
+  setDeviceCookie,
   setSessionCookie,
 } from "@/lib/auth/session";
 import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
 
 const RegisterSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
@@ -44,7 +47,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Note: Intentionally no IP address or device fingerprint limit on account creation.
+  const signals = extractSignupClientSignals(req);
+  if (await hasExistingAccountForClient(signals)) {
+    return apiError(
+      403,
+      "ACCOUNT_LIMIT_REACHED",
+      "Only one account per device or IP address is allowed. Please sign in to your existing account."
+    );
+  }
+
   const passwordHash = await hashPassword(parsed.data.password);
   const slugSuffix = Math.random().toString(36).slice(2, 8);
   const safeBaseSlug = parsed.data.name
@@ -60,11 +71,13 @@ export async function POST(req: NextRequest) {
         name: parsed.data.name,
         passwordHash,
         role: "USER",
+        signupIpHash: signals.ipHash,
+        signupDeviceHash: signals.deviceHash,
         settings: {
           create: {
             defaultStripMetadata: true,
             preserveColorProfile: true,
-            retentionDays: 90,
+            retentionDays: 2,
             theme: "light",
           },
         },
@@ -83,6 +96,7 @@ export async function POST(req: NextRequest) {
         name: `${parsed.data.name}'s Studio`,
         slug: `${safeBaseSlug}-${user.id.slice(-6)}-${slugSuffix}`,
         ownerId: user.id,
+        storageQuotaBytes: env.maxWorkspaceStorageBytes,
         members: {
           create: {
             userId: user.id,
@@ -95,8 +109,7 @@ export async function POST(req: NextRequest) {
     return { user, workspace };
   });
 
-  const meta = extractRequestClientMeta(req);
-  const session = await createSessionForUser(created.user.id, meta);
+  const session = await createSessionForUser(created.user.id, signals.meta);
   const billing = await getBillingAndQuotaSummary(created.user.id);
 
   const res = NextResponse.json(
@@ -110,11 +123,13 @@ export async function POST(req: NextRequest) {
         id: created.workspace.id,
         name: created.workspace.name,
         slug: created.workspace.slug,
+        storageQuotaBytes: created.workspace.storageQuotaBytes,
       },
       billing,
     },
     { status: 201 }
   );
   setSessionCookie(res, session.rawToken, req);
+  setDeviceCookie(res, signals.deviceCookieValue, req);
   return res;
 }

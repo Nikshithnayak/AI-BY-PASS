@@ -4,11 +4,13 @@ import { apiError } from "@/lib/auth/api-guard";
 import { verifyPassword } from "@/lib/auth/password";
 import {
   createSessionForUser,
-  extractRequestClientMeta,
+  extractSignupClientSignals,
+  setDeviceCookie,
   setSessionCookie,
 } from "@/lib/auth/session";
 import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
 
 const LoginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
@@ -47,9 +49,20 @@ export async function POST(req: NextRequest) {
     return apiError(401, "INVALID_CREDENTIALS", "Incorrect email or password.");
   }
 
-  const meta = extractRequestClientMeta(req);
-  const session = await createSessionForUser(user.id, meta);
+  const signals = extractSignupClientSignals(req);
+  const session = await createSessionForUser(user.id, signals.meta);
   const billing = await getBillingAndQuotaSummary(user.id);
+
+  const rawWorkspace = user.memberships[0]?.workspace ?? null;
+  const workspace = rawWorkspace
+    ? {
+        ...rawWorkspace,
+        storageQuotaBytes: Math.min(
+          rawWorkspace.storageQuotaBytes,
+          env.maxWorkspaceStorageBytes
+        ),
+      }
+    : null;
 
   const res = NextResponse.json({
     user: {
@@ -57,9 +70,10 @@ export async function POST(req: NextRequest) {
       email: user.email,
       name: user.name,
     },
-    workspace: user.memberships[0]?.workspace ?? null,
+    workspace,
     billing,
   });
   setSessionCookie(res, session.rawToken, req);
+  setDeviceCookie(res, signals.deviceCookieValue, req);
   return res;
 }

@@ -16,6 +16,7 @@ interface SettingsPayload {
     driver: string;
     usedBytes: number;
     quotaBytes: number;
+    retentionHours?: number;
     assetCount: number;
     versionCount: number;
   };
@@ -27,7 +28,7 @@ export function SettingsView() {
   const [workspaceName, setWorkspaceName] = useState("");
   const [defaultStrip, setDefaultStrip] = useState(true);
   const [preserveColor, setPreserveColor] = useState(true);
-  const [retentionDays, setRetentionDays] = useState(90);
+  const [retentionDays, setRetentionDays] = useState(2);
   const [notice, setNotice] = useState<string | null>(null);
   const [purging, setPurging] = useState(false);
 
@@ -42,7 +43,7 @@ export function SettingsView() {
       setWorkspaceName(s.workspace.name);
       setDefaultStrip(s.settings?.defaultStripMetadata ?? true);
       setPreserveColor(s.settings?.preserveColorProfile ?? true);
-      setRetentionDays(s.settings?.retentionDays ?? 90);
+      setRetentionDays(Math.min(2, s.settings?.retentionDays ?? 2));
     }
     if (hRes.ok) {
       const h = await hRes.json();
@@ -148,16 +149,19 @@ export function SettingsView() {
               />
               Convert output color profiles to sRGB
             </label>
-            <div className="flex items-center gap-2.5 pt-1">
-              <span className="font-medium text-slate-600">Retention days</span>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <span className="font-medium text-slate-600">Archive auto-delete</span>
               <input
                 type="number"
                 min={1}
-                max={3650}
+                max={2}
                 value={retentionDays}
-                onChange={(e) => setRetentionDays(Number(e.target.value))}
-                className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono-tabular text-slate-900"
+                onChange={(e) => setRetentionDays(Math.min(2, Math.max(1, Number(e.target.value) || 2)))}
+                className="w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono-tabular text-slate-900"
               />
+              <span className="text-[11px] text-slate-500">
+                days (max {data?.storage.retentionHours ?? 48}h automatic archive purge · 150 MB quota)
+              </span>
             </div>
           </div>
 

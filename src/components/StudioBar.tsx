@@ -229,15 +229,6 @@ export function StudioBar({
               )}
             </Link>
 
-            <Link
-              href="/register"
-              title="Create another free account"
-              className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:inline-flex"
-            >
-              <UserPlus className="h-3.5 w-3.5 text-slate-500" />
-              <span>New Acc</span>
-            </Link>
-
             <button
               type="button"
               onClick={signOut}

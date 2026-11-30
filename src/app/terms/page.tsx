@@ -48,10 +48,11 @@ export default function TermsOfServicePage() {
                 2. Accounts &amp; Usage Quotas
               </h2>
               <p>
-                Free accounts include up to 2 image scrubs/exports and 1 video render per UTC day.
-                Each registered account maintains its own isolated workspace. You are responsible
-                for safeguarding your login credentials and all content uploaded through your
-                account.
+                Free accounts include up to 2 image scrubs/exports, 2 document cleans, and 1 video
+                render per UTC day. Each user gets 150 MB of workspace storage, and only one account
+                may be created per IP address or device. All archived media and exports are
+                automatically deleted every 48 hours. You are responsible for safeguarding your login
+                credentials and downloading your processed files within 48 hours.
               </p>
             </section>
 

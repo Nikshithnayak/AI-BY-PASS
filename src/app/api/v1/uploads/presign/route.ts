@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
+import { maybeRunArchiveCleanup } from "@/lib/archive-cleanup";
 import { env } from "@/lib/env";
 import { ALLOWED_UPLOAD_MIMES, DOCX_MIME, PPTX_MIME, sanitizeFilename } from "@/lib/media/validation";
 import { buildStorageKey, getStorageProvider, sanitizeExtension } from "@/lib/storage";
@@ -50,12 +51,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  await maybeRunArchiveCleanup();
+
   const usedBytes = await getWorkspaceStorageUsedBytes(auth.ctx.workspace.id);
   if (usedBytes + parsed.data.sizeBytes > auth.ctx.workspace.storageQuotaBytes) {
+    const quotaMb = Math.round(auth.ctx.workspace.storageQuotaBytes / (1024 * 1024));
     return apiError(
       507,
       "QUOTA_EXCEEDED",
-      "Workspace storage quota exceeded. Delete unused media before uploading."
+      `Workspace storage quota (${quotaMb} MB max) exceeded. Delete unused media or wait for automatic 48-hour cleanup.`
     );
   }
 

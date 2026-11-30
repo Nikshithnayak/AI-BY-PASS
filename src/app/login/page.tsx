@@ -17,7 +17,11 @@ function LoginForm() {
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(
-    oauthError ? "Google sign-in could not be completed. Use email/password below." : null
+    oauthError === "account_limit_reached"
+      ? "Only one account per device or IP address is allowed. Please sign in to your existing account."
+      : oauthError
+        ? "Google sign-in could not be completed. Use email/password below."
+        : null
   );
 
   useEffect(() => {
@@ -146,7 +150,7 @@ function LoginForm() {
         </form>
 
         <div className="mt-5 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
-          Need another account?{" "}
+          Don&apos;t have an account yet?{" "}
           <Link
             href={`/register?next=${encodeURIComponent(nextPath)}`}
             className="font-semibold text-[#2563EB] hover:underline"

@@ -72,14 +72,15 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-1.5">
-              <h2 className="font-display text-sm font-bold text-slate-900">
-                4. Data Sharing &amp; Retention
+                <h2 className="font-display text-sm font-bold text-slate-900">
+                4. Data Sharing &amp; 48-Hour Auto-Deletion
               </h2>
               <p>
                 We do not sell or share your uploaded media or account records with third-party
-                advertisers. Media retention can be configured in your workspace settings, and
-                deleting your files removes both the stored binary objects and associated metadata
-                reports.
+                advertisers. Each user receives up to 150 MB of workspace storage and is limited to
+                one account per IP address or device (verified using salted cryptographic hashes).
+                All archived media assets and generated exports are automatically deleted every 48
+                hours, and you may also manually purge your files at any time from Settings.
               </p>
             </section>
 

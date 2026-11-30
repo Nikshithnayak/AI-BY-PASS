@@ -2,21 +2,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import { clearCachedStudioContext } from "@/lib/auth/session";
+import {
+  deleteStorageObjectsForAssets,
+  maybeRunArchiveCleanup,
+} from "@/lib/archive-cleanup";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getStorageProvider } from "@/lib/storage";
 import { getWorkspaceStorageUsedBytes } from "@/lib/workspace-usage";
 
 const UpdateSettingsSchema = z.object({
   workspaceName: z.string().trim().min(2).max(80).optional(),
   defaultStripMetadata: z.boolean().optional(),
   preserveColorProfile: z.boolean().optional(),
-  retentionDays: z.number().int().min(1).max(3650).optional(),
+  retentionDays: z.number().int().min(1).max(2).optional(),
 });
 
 export async function GET() {
   const auth = await requireApiAuth();
   if (!auth.ok) return auth.response;
+
+  await maybeRunArchiveCleanup();
+
   const [settings, storageUsedBytes, assetCount, versionCount] = await Promise.all([
     prisma.userSetting.findUnique({ where: { userId: auth.ctx.user.id } }),
     getWorkspaceStorageUsedBytes(auth.ctx.workspace.id),
@@ -33,6 +39,7 @@ export async function GET() {
       driver: env.storageDriver,
       usedBytes: storageUsedBytes,
       quotaBytes: auth.ctx.workspace.storageQuotaBytes,
+      retentionHours: env.archiveRetentionHours,
       assetCount,
       versionCount,
     },
@@ -77,7 +84,7 @@ export async function PATCH(req: NextRequest) {
           userId: auth.ctx.user.id,
           defaultStripMetadata: parsed.data.defaultStripMetadata ?? true,
           preserveColorProfile: parsed.data.preserveColorProfile ?? true,
-          retentionDays: parsed.data.retentionDays ?? 90,
+          retentionDays: parsed.data.retentionDays ?? 2,
         },
       });
     }
@@ -95,20 +102,7 @@ export async function DELETE() {
     include: { versions: true },
   });
 
-  const keys = new Set<string>();
-  for (const a of assets) {
-    keys.add(a.storageKey);
-    if (a.thumbnailKey) keys.add(a.thumbnailKey);
-    for (const v of a.versions) {
-      keys.add(v.storageKey);
-      if (v.thumbnailKey) keys.add(v.thumbnailKey);
-    }
-  }
-
-  const storage = getStorageProvider();
-  await Promise.all(
-    Array.from(keys).map((k) => storage.deleteObject(k).catch(() => {}))
-  );
+  await deleteStorageObjectsForAssets(assets);
 
   await prisma.mediaAsset.deleteMany({
     where: { workspaceId: auth.ctx.workspace.id },

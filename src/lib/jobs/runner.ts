@@ -6,6 +6,10 @@ import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import {
+  maybeRunArchiveCleanup,
+  startPeriodicArchiveCleanup,
+} from "@/lib/archive-cleanup";
+import {
   quotaExceededResponse,
   refundDailyQuota,
   reserveDailyQuota,
@@ -60,6 +64,8 @@ async function recoverStaleJobsIfNeeded() {
       }
     }
     pumpQueue();
+    startPeriodicArchiveCleanup();
+    void maybeRunArchiveCleanup();
   } catch (err) {
     logger.error("job.recovery_failed", {
       error: err instanceof Error ? err.message : String(err),

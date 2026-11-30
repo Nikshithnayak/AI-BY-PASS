@@ -6,7 +6,9 @@ import { env } from "@/lib/env";
 import { generateOpaqueToken, hashOpaqueToken } from "./password";
 
 export const SESSION_COOKIE_NAME = "amb_session";
+export const DEVICE_COOKIE_NAME = "amb_device_id";
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+const DEVICE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 export interface AuthContext {
   sessionId: string;
@@ -68,11 +70,86 @@ export function extractRequestClientMeta(req: NextRequest): {
   ipAddress?: string;
 } {
   const userAgent = req.headers.get("user-agent")?.slice(0, 300) || undefined;
+  const cfIp = req.headers.get("cf-connecting-ip");
   const forwarded = req.headers.get("x-forwarded-for");
-  const ipAddress = (forwarded ? forwarded.split(",")[0] : req.headers.get("x-real-ip"))
+  const rawIp =
+    cfIp ||
+    (forwarded ? forwarded.split(",")[0] : req.headers.get("x-real-ip"));
+  const ipAddress = rawIp
     ?.trim()
+    .replace(/^::ffff:/i, "")
     .slice(0, 80);
   return { userAgent, ipAddress };
+}
+
+function hashClientSignal(namespace: string, raw: string): string {
+  return crypto
+    .createHmac("sha256", env.authSecret)
+    .update(`${namespace}:${raw}`)
+    .digest("hex");
+}
+
+export interface SignupClientSignals {
+  ipHash: string | null;
+  deviceHash: string;
+  deviceCookieValue: string;
+  meta: { userAgent?: string; ipAddress?: string };
+}
+
+export function extractSignupClientSignals(
+  req: NextRequest
+): SignupClientSignals {
+  const meta = extractRequestClientMeta(req);
+  const existingDeviceId = req.cookies
+    .get(DEVICE_COOKIE_NAME)
+    ?.value?.trim();
+  const deviceCookieValue = existingDeviceId || generateOpaqueToken();
+
+  const normalizedIp = meta.ipAddress?.trim().toLowerCase() || "";
+  const ipHash = normalizedIp
+    ? hashClientSignal("ip", normalizedIp)
+    : existingDeviceId
+      ? null
+      : hashClientSignal("ip-fallback", meta.userAgent || "unknown");
+
+  const deviceHash = hashClientSignal("dev", deviceCookieValue);
+
+  return {
+    ipHash,
+    deviceHash,
+    deviceCookieValue,
+    meta,
+  };
+}
+
+export async function hasExistingAccountForClient(
+  signals: Pick<SignupClientSignals, "ipHash" | "deviceHash">
+): Promise<boolean> {
+  const conditions: Array<
+    { signupIpHash: string } | { signupDeviceHash: string }
+  > = [{ signupDeviceHash: signals.deviceHash }];
+  if (signals.ipHash) {
+    conditions.push({ signupIpHash: signals.ipHash });
+  }
+  const existing = await prisma.user.findFirst({
+    where: { OR: conditions },
+    select: { id: true },
+  });
+  return Boolean(existing);
+}
+
+export function setDeviceCookie(
+  res: NextResponse,
+  deviceId: string,
+  req?: NextRequest
+): void {
+  res.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
+    secure: shouldUseSecureCookie(req),
+  });
 }
 
 export async function createSessionForUser(
@@ -113,6 +190,7 @@ export async function provisionPersonalWorkspace(
       name: `${cleanName}'s Studio`,
       slug,
       ownerId: userId,
+      storageQuotaBytes: env.maxWorkspaceStorageBytes,
       members: {
         create: {
           userId,
@@ -166,6 +244,22 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
     workspace = await provisionPersonalWorkspace(session.user.id, session.user.name);
   }
 
+  const enforcedQuota = Math.min(
+    workspace.storageQuotaBytes,
+    env.maxWorkspaceStorageBytes
+  );
+  if (workspace.storageQuotaBytes > env.maxWorkspaceStorageBytes) {
+    void prisma.workspace
+      .updateMany({
+        where: {
+          id: workspace.id,
+          storageQuotaBytes: { gt: env.maxWorkspaceStorageBytes },
+        },
+        data: { storageQuotaBytes: env.maxWorkspaceStorageBytes },
+      })
+      .catch(() => {});
+  }
+
   return {
     sessionId: session.id,
     user: {
@@ -180,7 +274,7 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
-      storageQuotaBytes: workspace.storageQuotaBytes,
+      storageQuotaBytes: enforcedQuota,
       role: membership?.role || "OWNER",
     },
   };
