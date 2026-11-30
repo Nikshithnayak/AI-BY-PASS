@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   crc32,
+  enhanceImageBuffer,
   processImageBuffer,
 } from "@/lib/media/image-processor";
 import {
@@ -139,5 +140,52 @@ describe("Real image processing & metadata inspection", () => {
 
     const after = await inspectImageBuffer(result.buffer, "webp");
     expect(after.summary.hasExif).toBe(false);
+  });
+
+  it("preserves full PNG bit depth without palette drop and runs HD clarity + 2x upscale enhancer", async () => {
+    const basePng = await sharp({
+      create: {
+        width: 120,
+        height: 80,
+        channels: 3,
+        background: { r: 42, g: 112, b: 224 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const cleanReencode = await processImageBuffer(basePng, "png", {
+      format: "png",
+      quality: 96,
+      fit: "inside",
+      stripMetadata: true,
+      preserveColorProfile: true,
+      losslessMetadataScrub: false,
+      sharpen: 0.5,
+      brightness: 1,
+      saturation: 1,
+      normalizeContrast: false,
+      denoiseKernel: "0",
+      consentToDropProvenance: true,
+    });
+    const reencodeMeta = await sharp(cleanReencode.buffer).metadata();
+    expect(reencodeMeta.channels).toBeGreaterThanOrEqual(3);
+    expect(
+      (reencodeMeta as { paletteBitDepth?: number }).paletteBitDepth
+    ).toBeUndefined();
+
+    const clarity = await enhanceImageBuffer(cleanReencode.buffer, "png", {
+      mode: "clarity",
+    });
+    expect(clarity.width).toBe(120);
+    expect(clarity.height).toBe(80);
+    expect((await inspectImageBuffer(clarity.buffer, "png")).summary.totalFields).toBe(0);
+
+    const upscaled = await enhanceImageBuffer(cleanReencode.buffer, "png", {
+      mode: "upscale2x",
+    });
+    expect(upscaled.width).toBe(240);
+    expect(upscaled.height).toBe(160);
+    expect((await inspectImageBuffer(upscaled.buffer, "png")).summary.totalFields).toBe(0);
   });
 });

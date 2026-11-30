@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextRequest, NextResponse } from "next/server";
-import { isSubscriptionActive } from "@/lib/billing/quota";
+import { isSubscriptionActive, isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { generateOpaqueToken, hashOpaqueToken } from "./password";
@@ -253,10 +253,14 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
     workspace = await provisionPersonalWorkspace(session.user.id, session.user.name);
   }
 
-  const isPro = isSubscriptionActive(session.user.subscription ?? null);
-  const targetQuota = isPro
-    ? env.proWorkspaceStorageBytes
-    : env.freeWorkspaceStorageBytes;
+  const isAdminUnlimited = isUnlimitedAdminEmail(session.user.email);
+  const isPro =
+    isAdminUnlimited || isSubscriptionActive(session.user.subscription ?? null);
+  const targetQuota = isAdminUnlimited
+    ? env.adminWorkspaceStorageBytes
+    : isPro
+      ? env.proWorkspaceStorageBytes
+      : env.freeWorkspaceStorageBytes;
 
   if (workspace.storageQuotaBytes !== targetQuota) {
     void prisma.workspace

@@ -134,34 +134,15 @@ export function StudioBar({
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:h-[52px] sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
       <div className="flex items-center gap-3">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#2563EB] shadow-xs">
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="4"
-                y="4"
-                width="16"
-                height="16"
-                rx="3"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-              />
-              <path
-                d="M8 16L16 8"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <circle cx="8.5" cy="8.5" r="1.5" fill="#FFFFFF" />
-            </svg>
-          </div>
+          <img
+            src="/logo-icon.png"
+            alt="AI Content Remover"
+            width={28}
+            height={28}
+            className="h-7 w-7 shrink-0 rounded-md object-cover shadow-xs"
+          />
           <span className="font-display text-sm font-bold tracking-tight text-slate-900">
-            Ai Media Bypass
+            AI Content Remover
           </span>
         </Link>
 

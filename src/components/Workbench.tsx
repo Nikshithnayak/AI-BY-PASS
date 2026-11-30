@@ -489,6 +489,27 @@ export function Workbench() {
     setError(msg);
   }
 
+  async function runImageEnhance(mode: "clarity" | "upscale2x") {
+    if (!currentAsset) return;
+    setError(null);
+    const sourceVersionId =
+      activeVersion && activeVersion.mimeType.startsWith("image/")
+        ? activeVersion.id
+        : undefined;
+    const res = await fetch(`/api/v1/media/${currentAsset.id}/enhance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, versionId: sourceVersionId }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      handleProcessFailure(res.status, json, "Image enhancement failed");
+      return;
+    }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    setActiveJob(json.job);
+  }
+
   async function runMediaConvert(targetFormat: "png" | "jpeg" | "webp" | "mp4") {
     if (!currentAsset) return;
     setError(null);
@@ -1353,6 +1374,42 @@ export function Workbench() {
                       {jobRunning ? "Removing AI Content..." : "Remove AI Content"}
                     </button>
                   </div>
+
+                  {/* HD Image Quality Enhancer */}
+                  {currentAsset.mediaType === "IMAGE" ? (
+                    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                          <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+                          HD Image Enhancer
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-400">
+                          Restore Clarity
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Sharpens details, restores contrast &amp; vibrance, or upscales 2× cleanly after removing AI content.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={jobRunning}
+                          onClick={() => void runImageEnhance("clarity")}
+                          className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:opacity-45"
+                        >
+                          HD Clarity Boost
+                        </button>
+                        <button
+                          type="button"
+                          disabled={jobRunning}
+                          onClick={() => void runImageEnhance("upscale2x")}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#2563EB] disabled:opacity-45"
+                        >
+                          2× Upscale HD
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
 
                   {/* Quick Convert to IMG / MP4 */}
                   {currentAsset.mediaType === "IMAGE" || currentAsset.mediaType === "VIDEO" ? (

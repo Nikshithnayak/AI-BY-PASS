@@ -9,7 +9,7 @@ import {
   setDeviceCookie,
   setSessionCookie,
 } from "@/lib/auth/session";
-import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
+import { getBillingAndQuotaSummary, isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -47,8 +47,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const isAdmin = isUnlimitedAdminEmail(normalizedEmail);
   const signals = extractSignupClientSignals(req);
-  if (await hasExistingAccountForClient(signals)) {
+  if (!isAdmin && (await hasExistingAccountForClient(signals))) {
     return apiError(
       403,
       "ACCOUNT_LIMIT_REACHED",
@@ -70,23 +71,30 @@ export async function POST(req: NextRequest) {
         email: normalizedEmail,
         name: parsed.data.name,
         passwordHash,
-        role: "USER",
+        role: isAdmin ? "ADMIN" : "USER",
         signupIpHash: signals.ipHash,
         signupDeviceHash: signals.deviceHash,
         settings: {
           create: {
             defaultStripMetadata: true,
             preserveColorProfile: true,
-            retentionDays: 2,
+            retentionDays: isAdmin ? 365 : 2,
             theme: "light",
           },
         },
         subscription: {
-          create: {
-            plan: "FREE",
-            status: "INACTIVE",
-            amountUsdCents: 100,
-          },
+          create: isAdmin
+            ? {
+                plan: "PRO",
+                status: "ACTIVE",
+                provider: "admin-unlimited",
+                amountUsdCents: 0,
+              }
+            : {
+                plan: "FREE",
+                status: "INACTIVE",
+                amountUsdCents: 100,
+              },
         },
       },
     });
@@ -96,7 +104,9 @@ export async function POST(req: NextRequest) {
         name: `${parsed.data.name}'s Studio`,
         slug: `${safeBaseSlug}-${user.id.slice(-6)}-${slugSuffix}`,
         ownerId: user.id,
-        storageQuotaBytes: env.maxWorkspaceStorageBytes,
+        storageQuotaBytes: isAdmin
+          ? env.adminWorkspaceStorageBytes
+          : env.freeWorkspaceStorageBytes,
         members: {
           create: {
             userId: user.id,

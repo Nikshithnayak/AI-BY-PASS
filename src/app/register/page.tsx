@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Loader2, UserPlus } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 
 function RegisterForm() {
@@ -55,12 +55,14 @@ function RegisterForm() {
   return (
     <main className="studio-dot-backdrop flex flex-1 items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-        <div className="mb-5 flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
-            <UserPlus className="h-4 w-4" />
-          </div>
+        <div className="mb-5 flex items-center gap-3">
+          <img
+            src="/logo.jpg"
+            alt="AI Content Remover Logo"
+            className="h-12 w-auto rounded-lg object-cover shadow-xs"
+          />
           <div>
-            <h1 className="font-display text-lg font-bold tracking-tight text-slate-900">
+            <h1 className="font-display text-base font-bold tracking-tight text-slate-900">
               Create your studio account
             </h1>
             <p className="text-xs text-slate-500">

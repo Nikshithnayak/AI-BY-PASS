@@ -276,12 +276,13 @@ export async function processImageBuffer(
       quality: params.quality,
       mozjpeg: true,
       progressive: true,
+      ...(params.quality >= 92 ? { chromaSubsampling: "4:4:4" } : {}),
     });
   } else if (params.format === "png") {
     pipeline = pipeline.png({
       compressionLevel: 9,
       adaptiveFiltering: true,
-      palette: params.quality < 100,
+      palette: params.quality < 85,
       quality: params.quality,
     });
   } else if (params.format === "webp") {
@@ -303,6 +304,102 @@ export async function processImageBuffer(
     buffer: data,
     mimeType: MIME_BY_FORMAT[params.format],
     format: params.format,
+    width: info.width,
+    height: info.height,
+    sizeBytes: data.length,
+    losslessApplied: false,
+  };
+}
+
+export const ImageEnhanceParamsSchema = z.object({
+  mode: z.enum(["clarity", "upscale2x"]).default("clarity"),
+  versionId: z.string().optional(),
+  label: z.string().max(120).optional(),
+});
+
+export type ImageEnhanceParams = z.infer<typeof ImageEnhanceParamsSchema>;
+
+/**
+ * Restores and boosts visual sharpness, micro-contrast, and resolution (1x HD Clarity or 2x Lanczos3 Upscale)
+ * while preserving sRGB color and keeping all metadata stripped.
+ */
+export async function enhanceImageBuffer(
+  inputBuffer: Buffer,
+  sourceFormat: string,
+  rawParams: ImageEnhanceParams
+): Promise<ImageProcessResult> {
+  const params = ImageEnhanceParamsSchema.parse(rawParams);
+  const srcMeta = await sharp(inputBuffer, { failOn: "error" }).metadata();
+  if (!srcMeta.width || !srcMeta.height) {
+    throw new Error("Unable to decode image dimensions for enhancement");
+  }
+
+  const outFormat: ImageProcessResult["format"] =
+    sourceFormat === "png" ||
+    sourceFormat === "jpeg" ||
+    sourceFormat === "webp" ||
+    sourceFormat === "avif"
+      ? sourceFormat
+      : "png";
+
+  let pipeline = sharp(inputBuffer, { failOn: "error" }).rotate();
+
+  if (params.mode === "upscale2x") {
+    const maxEdge = 4096;
+    const rawW = srcMeta.width * 2;
+    const rawH = srcMeta.height * 2;
+    const ratio = Math.min(1, maxEdge / Math.max(rawW, rawH));
+    const targetW = Math.max(16, Math.round(rawW * ratio));
+    const targetH = Math.max(16, Math.round(rawH * ratio));
+    pipeline = pipeline.resize({
+      width: targetW,
+      height: targetH,
+      kernel: sharp.kernel.lanczos3,
+      withoutEnlargement: false,
+    });
+  }
+
+  pipeline = pipeline
+    .toColorspace("srgb")
+    .clahe({ width: 48, height: 48, maxSlope: 2 })
+    .modulate({ brightness: 1.01, saturation: 1.06 })
+    .sharpen({
+      sigma: params.mode === "upscale2x" ? 1.15 : 0.85,
+      m1: 0.7,
+      m2: 1.8,
+    });
+
+  if (outFormat === "jpeg") {
+    pipeline = pipeline.jpeg({
+      quality: 98,
+      mozjpeg: true,
+      progressive: true,
+      chromaSubsampling: "4:4:4",
+    });
+  } else if (outFormat === "png") {
+    pipeline = pipeline.png({
+      compressionLevel: 9,
+      adaptiveFiltering: true,
+      palette: false,
+    });
+  } else if (outFormat === "webp") {
+    pipeline = pipeline.webp({
+      quality: 98,
+      effort: 5,
+    });
+  } else {
+    pipeline = pipeline.avif({
+      quality: 92,
+      effort: 4,
+    });
+  }
+
+  const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
+
+  return {
+    buffer: data,
+    mimeType: MIME_BY_FORMAT[outFormat],
+    format: outFormat,
     width: info.width,
     height: info.height,
     sizeBytes: data.length,

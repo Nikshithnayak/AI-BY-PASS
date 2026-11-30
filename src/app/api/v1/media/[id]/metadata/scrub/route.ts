@@ -62,12 +62,13 @@ export async function POST(
     asset.mediaType === "IMAGE"
       ? {
           format: asset.format,
-          quality: 96,
+          quality: 100,
+          sharpen: isLossless ? 0 : 0.5,
           stripMetadata: true,
           preserveColorProfile: parsed.data.preserveColorProfile,
           losslessMetadataScrub: isLossless,
           consentToDropProvenance: parsed.data.consentToDropProvenance,
-          label: isLossless ? "Metadata Scrub (Lossless)" : "Metadata Scrub (Clean Re-encode)",
+          label: isLossless ? "Metadata Scrub (Lossless)" : "Clean AI Output (Full Quality)",
         }
       : asset.mediaType === "DOCUMENT"
         ? {

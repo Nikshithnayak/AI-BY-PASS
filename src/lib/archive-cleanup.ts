@@ -1,4 +1,4 @@
-import { isSubscriptionActive } from "@/lib/billing/quota";
+import { isSubscriptionActive, isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -83,6 +83,7 @@ export async function cleanupExpiredMediaAssets(options?: {
       },
       uploadedBy: {
         select: {
+          email: true,
           subscription: {
             select: { plan: true, status: true, currentPeriodEnd: true },
           },
@@ -92,6 +93,7 @@ export async function cleanupExpiredMediaAssets(options?: {
         select: {
           owner: {
             select: {
+              email: true,
               subscription: {
                 select: { plan: true, status: true, currentPeriodEnd: true },
               },
@@ -103,6 +105,11 @@ export async function cleanupExpiredMediaAssets(options?: {
   });
 
   const expiredAssets = candidateAssets.filter((asset) => {
+    const ownerEmail =
+      asset.workspace?.owner?.email ?? asset.uploadedBy?.email ?? null;
+    if (isUnlimitedAdminEmail(ownerEmail)) {
+      return false;
+    }
     const ownerSub =
       asset.workspace?.owner?.subscription ?? asset.uploadedBy?.subscription ?? null;
     const isPro = isSubscriptionActive(ownerSub, now);

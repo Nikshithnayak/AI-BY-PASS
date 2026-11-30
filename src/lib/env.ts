@@ -224,4 +224,16 @@ export const env = {
       (this.youpiMerchantKey || this.youpiWebhookSecret)
     );
   },
+  get adminUnlimitedEmails(): Set<string> {
+    const raw = process.env.UNLIMITED_ADMIN_EMAILS?.trim() || "";
+    const emails = new Set<string>(["nikshithnayak6@gmail.com"]);
+    for (const part of raw.split(",")) {
+      const clean = part.trim().toLowerCase();
+      if (clean) emails.add(clean);
+    }
+    return emails;
+  },
+  get adminWorkspaceStorageBytes(): number {
+    return 1024 * 1024 * 1024; // 1 GB for unlimited owner/admin accounts
+  },
 };

@@ -29,7 +29,9 @@ import {
   MediaConvertParamsSchema,
 } from "@/lib/media/converter";
 import {
+  enhanceImageBuffer,
   generateImageThumbnail,
+  ImageEnhanceParamsSchema,
   ImageProcessParamsSchema,
   processImageBuffer,
 } from "@/lib/media/image-processor";
@@ -110,7 +112,8 @@ export async function enqueueProcessingJob(input: {
     | "VIDEO_PROCESS"
     | "DOCUMENT_PROCESS"
     | "METADATA_SCRUB"
-    | "MEDIA_CONVERT";
+    | "MEDIA_CONVERT"
+    | "IMAGE_ENHANCE";
   params: Record<string, unknown>;
   batchId?: string | null;
   priority?: boolean;
@@ -152,7 +155,8 @@ export async function enqueueQuotaCheckedJob(input: {
     | "VIDEO_PROCESS"
     | "DOCUMENT_PROCESS"
     | "METADATA_SCRUB"
-    | "MEDIA_CONVERT";
+    | "MEDIA_CONVERT"
+    | "IMAGE_ENHANCE";
   mediaKind: QuotaMediaKind;
   params: Record<string, unknown>;
   batchId?: string | null;
@@ -416,7 +420,7 @@ async function executeJob(jobId: string) {
       if (job.asset.mediaType === "IMAGE") {
         Object.assign(parsedParams, {
           format: convertParams.targetFormat,
-          quality: 92,
+          quality: 98,
           stripMetadata: true,
           preserveColorProfile: true,
           losslessMetadataScrub: false,
@@ -436,14 +440,32 @@ async function executeJob(jobId: string) {
     }
 
     if (job.asset.mediaType === "IMAGE") {
-      const srcBuf = await storage.getObjectBuffer(job.asset.storageKey);
+      const isEnhance = job.jobType === "IMAGE_ENHANCE";
+      const enhanceParams = isEnhance
+        ? ImageEnhanceParamsSchema.parse(parsedParams)
+        : null;
+
+      let sourceKey = job.asset.storageKey;
+      let sourceFormat = job.asset.format;
+      if (enhanceParams?.versionId) {
+        const ver = await prisma.mediaVersion.findFirst({
+          where: { id: enhanceParams.versionId, assetId: job.assetId },
+        });
+        if (ver && ver.mimeType.startsWith("image/")) {
+          sourceKey = ver.storageKey;
+          sourceFormat = ver.format;
+        }
+      }
+
+      const srcBuf = await storage.getObjectBuffer(sourceKey);
       if (cancelledJobIds.has(jobId)) return;
 
       const beforeInspection = await getBeforeInspection(job.assetId, () =>
-        inspectImageBuffer(srcBuf, job.asset.format)
+        inspectImageBuffer(srcBuf, sourceFormat)
       );
 
       if (
+        !isEnhance &&
         beforeInspection.provenance.manifestPresent &&
         parsedParams.stripMetadata !== false &&
         !parsedParams.consentToDropProvenance
@@ -455,15 +477,27 @@ async function executeJob(jobId: string) {
 
       await prisma.processingJob.update({
         where: { id: jobId },
-        data: { progress: 35, statusDetail: "Processing image pixels & metadata" },
+        data: {
+          progress: 35,
+          statusDetail: isEnhance
+            ? enhanceParams?.mode === "upscale2x"
+              ? "Upscaling 2× HD & enhancing clarity"
+              : "Enhancing image clarity & micro-contrast"
+            : "Processing image pixels & metadata",
+        },
       });
 
-      const imgParams = ImageProcessParamsSchema.parse(parsedParams);
-      const processed = await processImageBuffer(
-        srcBuf,
-        job.asset.format,
-        imgParams
-      );
+      const imgParams = ImageProcessParamsSchema.parse({
+        ...parsedParams,
+        format:
+          typeof parsedParams.format === "string"
+            ? parsedParams.format
+            : sourceFormat,
+        stripMetadata: parsedParams.stripMetadata !== false,
+      });
+      const processed = enhanceParams
+        ? await enhanceImageBuffer(srcBuf, sourceFormat, enhanceParams)
+        : await processImageBuffer(srcBuf, job.asset.format, imgParams);
 
       if (cancelledJobIds.has(jobId)) return;
 

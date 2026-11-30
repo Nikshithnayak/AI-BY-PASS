@@ -44,6 +44,11 @@ export function getUtcResetIso(now = new Date()): string {
   return tomorrow.toISOString();
 }
 
+export function isUnlimitedAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return env.adminUnlimitedEmails.has(email.trim().toLowerCase());
+}
+
 export function isSubscriptionActive(
   sub: {
     plan: string;
@@ -63,14 +68,16 @@ export async function getBillingAndQuotaSummary(
 ): Promise<BillingQuotaSummary> {
   const now = new Date();
   const dateKey = getUtcDateKey(now);
-  const [sub, usage] = await Promise.all([
+  const [user, sub, usage] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
     prisma.subscription.findUnique({ where: { userId } }),
     prisma.dailyQuotaUsage.findUnique({
       where: { userId_dateKey: { userId, dateKey } },
     }),
   ]);
 
-  const isPro = isSubscriptionActive(sub, now);
+  const isAdmin = isUnlimitedAdminEmail(user?.email);
+  const isPro = isAdmin || isSubscriptionActive(sub, now);
   const imageUsed = usage?.imageCount ?? 0;
   const videoUsed = usage?.videoCount ?? 0;
   const documentUsed = usage?.documentCount ?? 0;
@@ -81,9 +88,9 @@ export async function getBillingAndQuotaSummary(
   return {
     plan: isPro ? "PRO" : "FREE",
     status: isPro ? "ACTIVE" : sub?.status || "INACTIVE",
-    provider: sub?.provider ?? null,
-    currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
-    cancelAtPeriodEnd: Boolean(sub?.cancelAtPeriodEnd),
+    provider: isAdmin ? "admin-unlimited" : (sub?.provider ?? null),
+    currentPeriodEnd: isAdmin ? null : (sub?.currentPeriodEnd?.toISOString() ?? null),
+    cancelAtPeriodEnd: isAdmin ? false : Boolean(sub?.cancelAtPeriodEnd),
     isPro,
     priceUsdCents: 100,
     quota: {
@@ -139,8 +146,11 @@ export async function reserveDailyQuota(
         : env.freeDailyDocumentLimit;
 
   const reserved = await prisma.$transaction(async (tx) => {
-    const sub = await tx.subscription.findUnique({ where: { userId } });
-    if (isSubscriptionActive(sub, now)) {
+    const [user, sub] = await Promise.all([
+      tx.user.findUnique({ where: { id: userId }, select: { email: true } }),
+      tx.subscription.findUnique({ where: { userId } }),
+    ]);
+    if (isUnlimitedAdminEmail(user?.email) || isSubscriptionActive(sub, now)) {
       return { allowed: true as const, isPro: true, dateKey, reservedCount: 0 };
     }
 

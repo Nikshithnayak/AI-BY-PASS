@@ -148,6 +148,14 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
     const healthRes = await fetch(`${baseUrl}/api/v1/health`);
     expect(healthRes.status).toBe(200);
     expect((await healthRes.json()).status).toBe("ok");
+    expect(healthRes.headers.get("x-frame-options")).toBe("DENY");
+    expect(healthRes.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(healthRes.headers.get("content-security-policy")).toContain("default-src 'self'");
+
+    const wafProbe = await fetch(`${baseUrl}/.env`);
+    expect(wafProbe.status).toBe(403);
+    const xssProbe = await fetch(`${baseUrl}/?q=%3Cscript%3Ealert(1)%3C/script%3E`);
+    expect(xssProbe.status).toBe(403);
 
     for (const route of [
       "/",

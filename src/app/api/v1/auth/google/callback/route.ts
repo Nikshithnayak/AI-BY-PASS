@@ -7,6 +7,7 @@ import {
   setDeviceCookie,
   setSessionCookie,
 } from "@/lib/auth/session";
+import { isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -85,6 +86,7 @@ export async function GET(req: NextRequest) {
   const normalizedEmail = profile.email.toLowerCase();
   const displayName = profile.name?.trim() || normalizedEmail.split("@")[0] || "Creator";
 
+  const isAdmin = isUnlimitedAdminEmail(normalizedEmail);
   const signals = extractSignupClientSignals(req);
 
   let user = await prisma.user.findFirst({
@@ -92,7 +94,7 @@ export async function GET(req: NextRequest) {
   });
 
   if (!user) {
-    if (await hasExistingAccountForClient(signals)) {
+    if (!isAdmin && (await hasExistingAccountForClient(signals))) {
       return NextResponse.redirect(`${env.appUrl}/login?error=account_limit_reached`);
     }
 
@@ -105,23 +107,30 @@ export async function GET(req: NextRequest) {
           googleId: profile.id,
           avatarUrl: profile.picture || null,
           emailVerifiedAt: profile.verified_email ? new Date() : null,
-          role: "USER",
+          role: isAdmin ? "ADMIN" : "USER",
           signupIpHash: signals.ipHash,
           signupDeviceHash: signals.deviceHash,
           settings: {
             create: {
               defaultStripMetadata: true,
               preserveColorProfile: true,
-              retentionDays: 2,
+              retentionDays: isAdmin ? 365 : 2,
               theme: "light",
             },
           },
           subscription: {
-            create: {
-              plan: "FREE",
-              status: "INACTIVE",
-              amountUsdCents: 100,
-            },
+            create: isAdmin
+              ? {
+                  plan: "PRO",
+                  status: "ACTIVE",
+                  provider: "admin-unlimited",
+                  amountUsdCents: 0,
+                }
+              : {
+                  plan: "FREE",
+                  status: "INACTIVE",
+                  amountUsdCents: 100,
+                },
           },
         },
       });
@@ -130,7 +139,9 @@ export async function GET(req: NextRequest) {
           name: `${displayName}'s Studio`,
           slug: `studio-${u.id.slice(-6)}-${slugSuffix}`,
           ownerId: u.id,
-          storageQuotaBytes: env.maxWorkspaceStorageBytes,
+          storageQuotaBytes: isAdmin
+            ? env.adminWorkspaceStorageBytes
+            : env.freeWorkspaceStorageBytes,
           members: {
             create: { userId: u.id, role: "OWNER" },
           },

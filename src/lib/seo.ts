@@ -238,7 +238,7 @@ export function buildHomepageJsonLd() {
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
-          url: `${siteUrl}/icon.svg`,
+          url: `${siteUrl}/logo-icon.png`,
         },
       },
       {
