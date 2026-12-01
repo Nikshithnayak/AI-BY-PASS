@@ -1158,7 +1158,7 @@ export function Workbench() {
                 <div className="my-4 grid grid-cols-2 gap-3">
                   <div className="flex flex-col justify-between rounded-xl border border-rose-200/80 bg-rose-50/50 p-3.5">
                     <div className="flex items-center justify-between">
-                      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                      <span className="rounded bg-rose-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
                         Before
                       </span>
                       <span className="text-[10px] font-medium text-rose-700">Original Upload</span>
@@ -1181,7 +1181,7 @@ export function Workbench() {
 
                   <div className="flex flex-col justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
                     <div className="flex items-center justify-between">
-                      <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                      <span className="rounded bg-emerald-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
                         After
                       </span>
                       <span className="text-[10px] font-medium text-emerald-700">Clean Export</span>

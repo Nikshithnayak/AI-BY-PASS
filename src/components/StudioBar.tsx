@@ -142,11 +142,11 @@ export function StudioBar({
       <div className="flex items-center gap-3">
         <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2">
           <img
-            src="/logo-icon.png?v=2"
-            alt="AI Content Remover"
-            width={48}
+            src="/logo-nav.webp?v=3"
+            alt=""
+            width={58}
             height={40}
-            className="h-10 w-12 shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 shadow-xs"
+            className="h-10 w-[58px] shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 shadow-xs"
           />
           <span className="font-display whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-[17px]">
             AI Content Remover
