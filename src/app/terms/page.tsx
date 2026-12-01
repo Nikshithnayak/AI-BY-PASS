@@ -25,7 +25,7 @@ export default function TermsOfServicePage() {
                 Terms of Service
               </h1>
               <p className="text-xs text-slate-500">
-                Last updated: November 30, 2026
+                Last updated: December 1, 2026
               </p>
             </div>
           </div>
@@ -40,7 +40,7 @@ export default function TermsOfServicePage() {
                 metadata stripping, resizing, format conversion, and encoding utilities. Modifying or
                 stripping metadata can invalidate existing C2PA Content Credentials; the workbench
                 explicitly discloses provenance changes before export. We do not fabricate hardware
-                attestations or guarantee bypassing third-party platform detection models.
+                attestations or guarantee evading third-party platform detection models.
               </p>
             </section>
 

@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": 'attachment; filename="ai-media-bypass-export.zip"',
+      "Content-Disposition": 'attachment; filename="ai-content-remover-export.zip"',
       "Cache-Control": "private, no-store",
     },
   });

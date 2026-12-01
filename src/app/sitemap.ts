@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
   const latestUpdate = new Date("2026-12-01T00:00:00.000Z");
-  const legalUpdate = new Date("2026-11-30T00:00:00.000Z");
+  const legalUpdate = new Date("2026-12-01T00:00:00.000Z");
 
   return [
     {

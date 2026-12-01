@@ -7,6 +7,7 @@ import {
   FileText,
   Film,
   Image as ImageIcon,
+  Layers,
   Music,
   ShieldCheck,
   Sparkles,
@@ -44,28 +45,100 @@ const CAPABILITY_ROWS = [
   },
 ];
 
+const SUPPORTED_PLATFORMS = [
+  {
+    group: "AI Image Generators",
+    items: [
+      "Google Gemini Stars",
+      "OpenAI / ChatGPT (C2PA)",
+      "ComfyUI Workflows",
+      "Automatic1111 / Flux",
+      "Midjourney",
+      "Adobe Firefly XMP",
+    ],
+  },
+  {
+    group: "Videos, Reels & Audio",
+    items: [
+      "Google Veo",
+      "OpenAI Sora",
+      "Runway Gen-3",
+      "Kling & Pika",
+      "ElevenLabs Voice",
+      "Suno & Udio Music",
+    ],
+  },
+  {
+    group: "Docs, Slides & Resumes",
+    items: [
+      "ChatGPT DOCX / PDF",
+      "Claude Unicode Trails",
+      "Gemini Text Exports",
+      "DeepSeek Formatting",
+      "Word w:rsid History",
+      "PowerPoint PieceInfo",
+    ],
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: "01",
+    title: "Choose Your Media Category",
+    detail:
+      "Select Images, Videos & Reels, Music & Voice, or Docs & PPTX inside AI CONTENT REMOVER.",
+  },
+  {
+    step: "02",
+    title: "Inspect Live AI Risk Score",
+    detail:
+      "Review every embedded C2PA manifest, PNG prompt chunk, SEI NALU, or hidden Unicode watermark.",
+  },
+  {
+    step: "03",
+    title: "Clean Metadata or Corner Logos",
+    detail:
+      "Click Remove AI Content for instant container/metadata cleaning, or erase visible corner watermarks.",
+  },
+  {
+    step: "04",
+    title: "Boost Clarity & Convert Formats",
+    detail:
+      "Optionally upscale photos 2× HD, boost reels to 4K 60fps, or convert cleanly between JPG/PNG/WebP/MP4.",
+  },
+  {
+    step: "05",
+    title: "Verify Before/After & Download",
+    detail:
+      "Confirm zero remaining metadata tags on the split comparison canvas and download your clean export.",
+  },
+];
+
 export function SeoLandingSection() {
   return (
     <section
-      aria-label="AI Content Remover Capabilities, Formats, Comparison Matrix, and FAQ"
+      aria-label="AI CONTENT REMOVER Capabilities, Supported Generators, How It Works, and FAQ"
       className="border-t border-slate-200 bg-white px-4 py-14 sm:px-6"
     >
       <div className="mx-auto max-w-5xl space-y-12">
-        <div className="max-w-2xl space-y-2">
+        {/* Direct Entity & Definition Block for Search / AI Overviews */}
+        <div className="max-w-3xl space-y-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
-            AI Content Remover · Forensics &amp; Sanitization Engine
+            AI CONTENT REMOVER · aicontentremover.in
           </p>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Inspect Every Hidden Tag, Clean in One Click, and Enhance Output Quality
+            What Is AI CONTENT REMOVER? Inspect Hidden Signals, Clean in One Click, and Restore Clarity
           </h2>
           <p className="text-pretty-body text-sm leading-relaxed text-slate-600">
-            Upload photos, videos, audio tracks, resumes, PDFs, or PowerPoint decks into an isolated
-            workspace. Inspect your live AI Risk Score (0–100), scrub traceable metadata in one
-            click, restore clarity with HD/4K enhancers, and convert formats cleanly.
+            <strong>AI CONTENT REMOVER</strong> is a private browser studio engineered to strip
+            traceable AI metadata, C2PA Content Credentials, visible Gemini &amp; corner video
+            watermarks, H.264/HEVC encoder SEI atoms, ElevenLabs/Suno audio tags, and invisible
+            Unicode text watermarks from images, videos, resumes, PDFs, and PowerPoint decks—then
+            boost output sharpness or convert formats cleanly.
           </p>
         </div>
 
-        {/* Asymmetric 2x2 capability overview */}
+        {/* 2x2 capability overview */}
         <div className="grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
             <div className="mb-3 flex items-center gap-2.5">
@@ -74,14 +147,14 @@ export function SeoLandingSection() {
               </div>
               <h3 className="font-display text-sm font-bold text-slate-900">
                 <Link href="/ai-image-remover" className="hover:text-[#2563EB]">
-                  Clean Images, HD Boost &amp; IMG → MP4
+                  Clean Images, Gemini Watermarks &amp; IMG → MP4
                 </Link>
               </h3>
             </div>
             <p className="text-pretty-body text-xs leading-relaxed text-slate-600">
               Strips EXIF camera serials, GPS coordinates, PNG prompt workflows, and C2PA manifests
-              by decoding clean sRGB pixels—then boosts sharpness with HD Image Enhance or exports an
-              H.264 MP4 clip.
+              by decoding clean sRGB pixels—erases visible bottom-right Gemini corner watermarks cleanly,
+              boosts 2× HD sharpness, or converts images into MP4 clips.
             </p>
           </article>
 
@@ -92,14 +165,13 @@ export function SeoLandingSection() {
               </div>
               <h3 className="font-display text-sm font-bold text-slate-900">
                 <Link href="/ai-video-cleaner" className="hover:text-[#2563EB]">
-                  Video AI Deep Clean &amp; 4K 60fps Enhancer
+                  Video &amp; Reels AI Deep Clean + 4K 60fps Enhancer
                 </Link>
               </h3>
             </div>
             <p className="text-pretty-body text-xs leading-relaxed text-slate-600">
-              Purges QuickTime atoms, chapters, H.264/HEVC SEI user_data NAL units, and refreshes
-              pixel/AAC fingerprints. Chain HD Video Boost or 4K 60fps Lanczos upscaling directly on
-              clean exports.
+              Purges QuickTime atoms, chapters, H.264/HEVC SEI user_data NAL units, and corner
+              watermarks with FFmpeg delogo + organic micro-grain, then upscales to HD or 4K 60fps cleanly.
             </p>
           </article>
 
@@ -110,14 +182,14 @@ export function SeoLandingSection() {
               </div>
               <h3 className="font-display text-sm font-bold text-slate-900">
                 <Link href="/ai-audio-cleaner" className="hover:text-[#2563EB]">
-                  Audio AI &amp; Voice Clone Cleaner (MP3 / WAV / M4A)
+                  Audio AI &amp; Voice Tag Cleaner (MP3 / WAV / M4A)
                 </Link>
               </h3>
             </div>
             <p className="text-pretty-body text-xs leading-relaxed text-slate-600">
               Detects ElevenLabs, Suno, Udio, and Lavf generator tags across MP3, WAV, M4A, OGG, and
               FLAC files, strips ID3/Vorbis/MP4 metadata, and attenuates ultrasonic bands above 18.5
-              kHz.
+              kHz cleanly.
             </p>
           </article>
 
@@ -133,10 +205,70 @@ export function SeoLandingSection() {
               </h3>
             </div>
             <p className="text-pretty-body text-xs leading-relaxed text-slate-600">
-              Removes invisible zero-width Unicode watermarks, homoglyphs, DOCX w:rsid edit
-              trails, PPTX notes, and PDF XMP creator tags while verifying real ATS parseability.
+              Removes invisible ChatGPT/Claude/Gemini/DeepSeek zero-width Unicode watermarks,
+              homoglyphs, DOCX w:rsid edit trails, PPTX notes, and PDF XMP creator tags while checking ATS parseability.
             </p>
           </article>
+        </div>
+
+        {/* Supported AI Generators & Detection Signals */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display flex items-center gap-2 text-base font-bold text-slate-900">
+              <Layers className="h-4 w-4 text-[#2563EB]" />
+              Supported AI Platforms, Watermarks &amp; File Signals Cleaned
+            </h2>
+            <span className="text-[11px] font-medium text-slate-500">
+              Updated December 2026 · Deterministic Inspection Proof
+            </span>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {SUPPORTED_PLATFORMS.map((group) => (
+              <div
+                key={group.group}
+                className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
+              >
+                <p className="font-display text-xs font-bold uppercase tracking-wider text-slate-700">
+                  {group.group}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {group.items.map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-2xs"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Step-by-Step Featured Snippet Workflow */}
+        <div className="space-y-3">
+          <h2 className="font-display text-base font-bold text-slate-900">
+            How to Remove AI Watermarks &amp; Metadata in 5 Simple Steps
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {HOW_IT_WORKS_STEPS.map((item) => (
+              <div
+                key={item.step}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+              >
+                <span className="font-mono-tabular inline-flex rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#2563EB]">
+                  Step {item.step}
+                </span>
+                <h3 className="font-display mt-2 text-xs font-bold text-slate-900">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Comparison Table Snippet target */}
@@ -174,18 +306,20 @@ export function SeoLandingSection() {
           </div>
         </div>
 
-        {/* Storage & E-E-A-T Engineering Disclosure */}
+        {/* Plans & Engineering Methodology */}
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
             <h2 className="font-display flex items-center gap-2 text-base font-bold text-slate-900">
               <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
-              Free 50 MB · Starter ₹89 (~$0.96) · Pro ₹249 (~$2.69)
+              Why Choose AI CONTENT REMOVER? Private Storage &amp; Honest Proof
             </h2>
             <p className="text-pretty-body mt-2 text-xs leading-relaxed text-slate-600">
-              Free accounts include 50 MB workshop storage with 48h auto-delete (no AI Enhance or
-              Visible Watermark Removal). Starter (₹89 / ~$0.96/mo) gives 20 images + 10 videos +
-              20 audio + 20 docs, Watermark Remover &amp; HD/4K Boost (150 MB). Pro Unlimited (₹249 /
-              ~$2.69/mo) unlocks unlimited runs, 250 MB storage, and 30-day retention.
+              Unlike opaque rewriters, <strong>AI CONTENT REMOVER</strong> audits actual file chunks,
+              SEI streams, Unicode characters, and corner regions before and after cleaning. Free
+              accounts include 50 MB workspace storage (48h auto-delete); Starter (₹89 / ~$0.96/mo)
+              unlocks 20 images + 10 videos + 20 audio + 20 docs, Watermark Remover &amp; HD/4K Boost
+              (150 MB); Pro Unlimited (₹249 / ~$2.69/mo) unlocks unlimited runs &amp; 250 MB (30-day
+              retention).
             </p>
             <div className="mt-4">
               <Link
@@ -193,7 +327,7 @@ export function SeoLandingSection() {
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Compare Free &amp; Pro Plans
+                Compare Free, Starter &amp; Pro Plans
               </Link>
             </div>
           </div>
@@ -205,8 +339,8 @@ export function SeoLandingSection() {
             </h2>
             <p className="text-pretty-body mt-2 text-xs leading-relaxed text-slate-600">
               Every risk score comes directly from inspectable file chunks, Unicode character
-              counts, and container headers—never guesswork. Read how our deterministic cleaners
-              work:
+              counts, and container headers—never guesswork. Container and corner watermark cleaning
+              does not alter third-party visual neural detectors or invisible frequency watermarks.
             </p>
             <ul className="mt-3 space-y-1.5 text-xs">
               {TECHNICAL_GUIDES.map((g) => (
@@ -266,16 +400,13 @@ export function SeoLandingSection() {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>AI Content Remover · aicontentremover.in</span>
+            <span>AI CONTENT REMOVER · aicontentremover.in</span>
             <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
               <Link href="/guides" className="hover:text-slate-900 hover:underline">
                 Technical Guides
               </Link>
               <Link href="/billing" className="hover:text-slate-900 hover:underline">
                 Plans &amp; Pricing
-              </Link>
-              <Link href="/register" className="hover:text-slate-900 hover:underline">
-                Create Free Account
               </Link>
               <Link href="/privacy-policy" className="hover:text-slate-900 hover:underline">
                 Privacy Policy

@@ -18,13 +18,16 @@ export function getSiteUrl(): string {
 
 export const SEO_KEYWORDS = [
   "ai content remover",
+  "remove ai content",
   "remove ai detection",
+  "gemini watermark remover",
+  "remove ai watermark from video",
   "remove ai metadata from image",
   "remove ai detection from video",
   "remove ai watermark from audio",
   "elevenlabs suno metadata remover",
   "remove ai detection from pdf",
-  "resume ai detector bypass",
+  "chatgpt claude unicode watermark remover",
   "docx pptx ai watermark remover",
   "strip exif and c2pa metadata",
   "hd image and 4k video enhancer",
@@ -343,29 +346,44 @@ export const TOOL_HUBS: ToolHubConfig[] = [
 
 export const LANDING_FAQS = [
   {
-    question: "How does AI Content Remover work across photos, Reels, audio, and resumes?",
+    question: "What is AI CONTENT REMOVER and how does it work?",
     answer:
-      "Pick a dedicated workspace category—Images, Videos & Reels, Music & Voice, or Docs & PPTX—upload your file, and click Remove AI Content. It removes C2PA manifests, EXIF/GPS, H.264/HEVC SEI atoms, ElevenLabs/Suno tags, and hidden Unicode watermarks while keeping originals intact.",
+      "AI CONTENT REMOVER (aicontentremover.in) is a private web studio that inspects and removes hidden AI metadata, C2PA manifests, PNG prompts, H.264/HEVC encoder SEI atoms, visible corner watermarks, synthetic audio headers, and invisible Unicode document watermarks across images, videos & reels, audio, PDFs, DOCX resumes, and PPTX decks.",
   },
   {
-    question: "Can it remove visible Gemini stars and video corner watermarks?",
+    question: "Can AI CONTENT REMOVER remove visible Gemini stars and video corner watermarks?",
     answer:
-      "Yes. Starter (₹89 · ~$0.96/mo) and Pro Unlimited (₹249 · ~$2.69/mo) unlock the Visible Watermark Remover for Gemini star overlays and video corner badges via clean perimeter pixel reconstruction (images) and temporal delogo filtering (videos).",
+      "Yes. Starter (₹89 · ~$0.96/mo) and Pro Unlimited (₹249 · ~$2.69/mo) unlock the Visible Watermark Remover for Gemini corner stars, video corner badges, and custom regions using boundary-guided harmonic pixel reconstruction on images and temporal delogo + grain/SEI sanitization on videos.",
   },
   {
-    question: "How do HD Image Enhance and 4K 60fps Video Boost work?",
+    question: "Why do AI images and videos still get flagged after cropping or renaming?",
+    answer:
+      "Simply renaming or cropping a file preserves C2PA JUMBF boxes, XMP CreatorTool tags, ComfyUI iTXt workflow JSON, and H.264/HEVC encoder SEI user_data NAL units inside the file stream. Re-decoding pixels, purging SEI bitstreams, and stripping container atoms clears those traceable file-level signals.",
+  },
+  {
+    question: "Does it clean hidden ChatGPT, Claude, Gemini, or DeepSeek document watermarks?",
+    answer:
+      "Yes. Our Docs & PPTX cleaner strips invisible zero-width Unicode characters (U+200B, U+FEFF, U+E0000 tags), Cyrillic/Greek homoglyph substitutions, Word revision IDs (w:rsid), PowerPoint PieceInfo tags, and PDF XMP creator stamps while verifying real ATS parseability.",
+  },
+  {
+    question: "How do HD Image Enhance and 4K 60fps Video Boost improve output quality?",
     answer:
       "Paid Starter and Pro plans unlock HD Clarity Boost, 2× Image Upscale, and HD / 4K 60fps Video Boost directly after metadata or watermark removal while keeping AI tags stripped.",
   },
   {
-    question: "Can I remove AI detection signals from resumes, PDFs, and PPTX files?",
+    question: "Is my uploaded media private and how long is it kept?",
     answer:
-      "Yes. AI Content Remover cleans PDF Info/XMP metadata, Word revision IDs (w:rsid), PowerPoint comments and PieceInfo tags, invisible zero-width Unicode watermarks, homoglyphs, and optional repetitive phrasing tells while reporting ATS score readiness.",
+      "Every file runs inside an isolated workspace accessible only via your authenticated session or signed URLs. Free tier workspaces (50 MB) automatically purge files after 48 hours, while Starter (150 MB) and Pro Unlimited (250 MB) retain archives for 30 days, and you can delete files anytime.",
   },
   {
     question: "What do the Free, Starter (₹89), and Pro Unlimited (₹249) plans include?",
     answer:
       "Free gives 50 MB storage (48h auto-delete) plus daily trial limits (without AI Enhance or Visible Watermark Removal). Starter (₹89 / ~$0.96/mo) includes 20 images + 10 videos + 20 music/voice + 20 docs/mo with Watermark Removal & HD/4K Boost (150 MB). Pro Unlimited (₹249 / ~$2.69/mo) gives unlimited usage, 250 MB storage, 1-month retention, and bulk ZIP exports.",
+  },
+  {
+    question: "What are the honest technical limits of AI content removal?",
+    answer:
+      "Removing C2PA, EXIF, XMP, SEI NALUs, ID3 tags, invisible Unicode watermarks, and visible corner watermarks clears inspectable container and pixel-region markers. No tool can honestly guarantee 0% flags from external visual AI classifiers or invisible cryptographic watermarks embedded across whole image frequencies.",
   },
 ];
 
@@ -378,7 +396,7 @@ export function buildHomepageJsonLd() {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
         name: SITE_NAME,
-        alternateName: "AiContentRemover",
+        alternateName: ["AI Content Remover", "aicontentremover", "aicontentremover.in"],
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
