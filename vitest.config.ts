@@ -10,6 +10,6 @@ export default defineConfig({
   test: {
     environment: "node",
     testTimeout: 30000,
-    exclude: ["node_modules/**", ".next/**", "dist/**", "youpi-pg/**"],
+    exclude: ["node_modules/**", ".next/**", "dist/**", "youpi-pg/**", "skills/**"],
   },
 });

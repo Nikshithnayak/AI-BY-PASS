@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, BookOpen, ShieldCheck } from "lucide-react";
+import { StudioBar } from "@/components/StudioBar";
+import { getSiteUrl, SITE_NAME, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: "Technical Guides — AI Metadata, C2PA & Watermark Removal",
+  description:
+    "Engineering guides on how C2PA JUMBF boxes, PNG workflow prompts, H.264 SEI units, Unicode zero-width tags, and AI audio metadata work.",
+  alternates: { canonical: "/guides" },
+};
+
+export default function GuidesHubPage() {
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+          { "@type": "ListItem", position: 2, name: "Technical Guides", item: `${siteUrl}/guides` },
+        ],
+      },
+      {
+        "@type": "CollectionPage",
+        name: "AI Content & Metadata Forensics Guides",
+        description:
+          "Engineering guides by Ai Media Bypass explaining metadata stripping, C2PA provenance boxes, Unicode watermarks, and FFmpeg sanitization.",
+        url: `${siteUrl}/guides`,
+        publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+      },
+    ],
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <StudioBar />
+
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
+        <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
+          <Link href="/" className="hover:text-slate-900 hover:underline">
+            Home
+          </Link>{" "}
+          / <span className="font-medium text-slate-800">Technical Guides</span>
+        </nav>
+
+        <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
+            <BookOpen className="h-3 w-3" />
+            <span>Ai Media Bypass Engineering Documentation</span>
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            How AI Metadata, C2PA Provenance &amp; Watermark Stripping Work
+          </h1>
+          <p className="text-pretty-body mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
+            Transparent engineering notes on where image generators, video encoders,
+            voice models, and office suites store traceable tags—and what deterministic
+            sanitization removes cleanly.
+          </p>
+        </header>
+
+        <section className="grid gap-5 md:grid-cols-2">
+          {TECHNICAL_GUIDES.map((guide) => (
+            <article
+              key={guide.slug}
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-[#2563EB]/60"
+            >
+              <div>
+                <p className="font-mono-tabular text-[11px] font-medium text-slate-400">
+                  Updated {guide.updatedAt} · {guide.readingMinutes} min read
+                </p>
+                <h2 className="font-display mt-2 text-lg font-bold tracking-tight text-slate-900">
+                  <Link href={`/guides/${guide.slug}`} className="hover:text-[#2563EB]">
+                    {guide.title}
+                  </Link>
+                </h2>
+                <p className="text-pretty-body mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                  {guide.summary}
+                </p>
+              </div>
+              <div className="mt-5">
+                <Link
+                  href={`/guides/${guide.slug}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+                >
+                  <span>Read technical guide</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </article>
+          ))}
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <h2 className="font-display flex items-center gap-2 text-sm font-bold text-slate-900">
+            <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
+            Launch Cleaner Studios Directly
+          </h2>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {TOOL_HUBS.map((hub) => (
+              <Link
+                key={hub.slug}
+                href={`/${hub.slug}`}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-[#2563EB] hover:bg-white hover:text-[#2563EB]"
+              >
+                {hub.navLabel}
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description:
     "Create your studio account with 50 MB free storage to remove AI metadata, watermarks & tracking from media and docs.",
   alternates: { canonical: "/register" },
+  robots: { index: false, follow: true },
 };
 
 export default function RegisterLayout({ children }: { children: ReactNode }) {

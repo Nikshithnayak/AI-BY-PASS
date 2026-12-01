@@ -24,7 +24,7 @@ function RegisterForm() {
       .then((d) => {
         if (d?.googleOAuthConfigured) setGoogleEnabled(true);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   async function onSubmit(e: FormEvent) {
@@ -59,7 +59,9 @@ function RegisterForm() {
           <img
             src="/logo.jpg"
             alt="AI Content Remover Logo"
-            className="h-12 w-auto rounded-lg object-cover shadow-xs"
+            width={48}
+            height={48}
+            className="h-12 w-12 shrink-0 rounded-lg object-cover shadow-xs"
           />
           <div>
             <h1 className="font-display text-base font-bold tracking-tight text-slate-900">

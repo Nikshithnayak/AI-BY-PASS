@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Ai Media Bypass — One-Click AI Content & Metadata Remover";
+export const alt = "AI Content Remover — Clean Images, Videos, Audio & Resumes in One Click";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -24,22 +24,34 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "16px",
+            justifyContent: "space-between",
             fontSize: "24px",
             fontWeight: 700,
             color: "#93C5FD",
           }}
         >
           <span>Ai Media Bypass · aicontentremover.in</span>
+          <span
+            style={{
+              background: "rgba(37, 99, 235, 0.35)",
+              border: "1px solid rgba(147, 197, 253, 0.45)",
+              borderRadius: "999px",
+              padding: "6px 18px",
+              fontSize: "18px",
+              color: "#E0F2FE",
+            }}
+          >
+            AI Risk Score 94 → 0
+          </span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ fontSize: "60px", fontWeight: 800, lineHeight: 1.1 }}>
+          <div style={{ fontSize: "58px", fontWeight: 800, lineHeight: 1.08 }}>
             One-Click AI Content Remover
           </div>
-          <div style={{ fontSize: "28px", color: "#E2E8F0", lineHeight: 1.35 }}>
-            Clean Images, Videos (MP4/MOV), PDFs, Resumes (DOCX) &amp; PowerPoint Decks ·
-            Convert Instantly to JPG, PNG, WebP &amp; MP4
+          <div style={{ fontSize: "27px", color: "#E2E8F0", lineHeight: 1.35 }}>
+            Clean Images, MP4 Videos, ElevenLabs/Suno Audio, PDFs &amp; Resumes ·
+            Restore Sharpness with HD &amp; 4K 60fps Boost
           </div>
         </div>
 
@@ -47,14 +59,14 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             gap: "24px",
-            fontSize: "22px",
+            fontSize: "21px",
             fontWeight: 600,
             color: "#BFDBFE",
           }}
         >
-          <span>• 50 MB Free (48h Auto-Delete)</span>
-          <span>• 250 MB Pro (30-Day Storage)</span>
-          <span>• Zero Watermarks</span>
+          <span>• C2PA / EXIF / SEI Scrub</span>
+          <span>• Audio &amp; Unicode Clean</span>
+          <span>• 50 MB Free · 250 MB Pro ($1/mo)</span>
         </div>
       </div>
     ),

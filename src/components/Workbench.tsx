@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -38,6 +39,7 @@ import {
   SYSTEM_VIDEO_PRESETS,
 } from "@/lib/presets";
 import { CanvasCompare, sizeDeltaLabel } from "@/components/CanvasCompare";
+import { InteractiveSampleDemo } from "@/components/InteractiveSampleDemo";
 import { StudioBar } from "@/components/StudioBar";
 
 interface MediaVersionItem {
@@ -215,9 +217,21 @@ function resolveMime(file: File): string {
   return "image/jpeg";
 }
 
-export function Workbench() {
+function AssetQueryBridge({
+  onAssetId,
+}: {
+  onAssetId: (assetId: string | null) => void;
+}) {
   const searchParams = useSearchParams();
-  const requestedId = searchParams.get("assetId");
+  const assetId = searchParams.get("assetId");
+  useEffect(() => {
+    onAssetId(assetId);
+  }, [assetId, onAssetId]);
+  return null;
+}
+
+export function Workbench() {
+  const [requestedId, setRequestedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [assets, setAssets] = useState<MediaAssetItem[]>([]);
@@ -785,6 +799,9 @@ export function Workbench() {
         currentAsset ? "lg:h-screen lg:overflow-hidden" : ""
       }`}
     >
+      <Suspense fallback={null}>
+        <AssetQueryBridge onAssetId={setRequestedId} />
+      </Suspense>
       <input
         ref={fileInputRef}
         type="file"
@@ -878,57 +895,89 @@ export function Workbench() {
           Loading studio workspace...
         </div>
       ) : !currentAsset ? (
-        /* Empty Studio Dropzone */
-        <main className="studio-dot-backdrop flex flex-1 flex-col items-center justify-center p-6">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
-            <div className="flex flex-col items-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center transition hover:border-[#2563EB]">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-100">
-                <UploadCloud className="h-6 w-6" />
+        /* Liquid Glass Studio Hero & Interactive Sample Pipeline Stage */
+        <main className="studio-shader-mesh relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6 sm:py-12">
+          <div
+            aria-hidden="true"
+            className="studio-hero-aura pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-blue-400/20 via-sky-300/15 to-indigo-400/20 blur-3xl"
+          />
+
+          <div className="relative z-10 w-full max-w-5xl space-y-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#2563EB] shadow-2xs backdrop-blur-xs">
+                <Sparkles className="h-3 w-3" />
+                <span>Images · Videos · Audio · PDF / DOCX / PPTX</span>
+              </p>
+              <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                Clean AI Watermarks, Metadata &amp; Voice Tags in One Click
+              </h1>
+              <p className="text-pretty-body mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                Inspect hidden C2PA credentials, PNG prompts, H.264 SEI atoms, ElevenLabs/Suno
+                audio headers, and Unicode text watermarks—strip them cleanly and boost output
+                clarity.
+              </p>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-[1.06fr_0.94fr] lg:items-stretch">
+              {/* Interactive Dropzone */}
+              <div className="liquid-glass-card flex flex-col justify-between rounded-2xl border border-white/80 p-5 sm:p-7">
+                <div className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white/75 px-5 py-8 text-center transition hover:border-[#2563EB]">
+                  <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-100">
+                    <UploadCloud className="h-6 w-6" />
+                  </div>
+
+                  <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
+                    Drop files to audit AI Risk Score &amp; clean
+                  </h2>
+                  <p className="text-pretty-body mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+                    Keeps originals safe in your private workspace while creating clean JPG, PNG,
+                    WebP, MP4, MP3, WAV, M4A, PDF, DOCX, or PPTX exports.
+                  </p>
+
+                  {authenticated === false ? (
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                      <Link
+                        href="/login?next=/"
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+                      >
+                        <LogIn className="h-4 w-4" />
+                        Sign In to Upload
+                      </Link>
+                      <Link
+                        href="/register?next=/"
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                      >
+                        <UserPlus className="h-4 w-4" />
+                        Create Free Account
+                      </Link>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={triggerFilePicker}
+                      className="mt-5 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Select Media, Audio or Documents
+                    </button>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium text-slate-600">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5">JPEG · PNG · WebP</span>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5">MP4 · MOV · WebM</span>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5">MP3 · WAV · M4A · FLAC</span>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5">PDF · DOCX · PPTX</span>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-center text-[11px] font-medium text-slate-500">
+                  Free: 50 MB storage (48h auto-delete) · Pro ($1/mo): 250 MB storage, 1-month
+                  retention &amp; 4K 60fps Enhancer
+                </p>
               </div>
 
-              <h2 className="font-display text-xl font-bold tracking-tight text-slate-900">
-                Drop media, resumes, PDFs, or slides to clean AI signals
-              </h2>
-              <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-500">
-                Audits &amp; strips EXIF, GPS, PNG/MP4 AI chunks, C2PA, H.264 SEI, PDF/DOCX/PPTX
-                metadata, invisible Unicode watermarks, and AI phrasing tells.
-              </p>
-
-              {authenticated === false ? (
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                  <Link
-                    href="/login?next=/"
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
-                  >
-                    <LogIn className="h-4 w-4" />
-                    Sign In to Process
-                  </Link>
-                  <Link
-                    href="/register?next=/"
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    Create Free Account
-                  </Link>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={triggerFilePicker}
-                  className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
-                >
-                  <Plus className="h-4 w-4" />
-                  Select Media or Documents
-                </button>
-              )}
-
-              <p className="mt-4 text-[11px] font-medium text-slate-500">
-                Free: 50 MB storage (48h auto-delete) · Pro: 250 MB storage (1-month retention) · $1/mo
-              </p>
-
-              <p className="mt-2 font-mono-tabular text-[11px] text-slate-400">
-                Images, MP4/MOV Videos, MP3/WAV/M4A Audio &amp; PDF/DOCX/PPTX Resumes (50 MB Free · up to 250 MB Pro)
-              </p>
+              {/* Interactive Before/After Sample Inspector */}
+              <InteractiveSampleDemo />
             </div>
           </div>
         </main>

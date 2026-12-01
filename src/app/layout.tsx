@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import {
   getSiteUrl,
   SEO_KEYWORDS,
@@ -7,6 +8,26 @@ import {
   SITE_TAGLINE,
 } from "@/lib/seo";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 const siteUrl = getSiteUrl();
 
@@ -18,7 +39,7 @@ export const metadata: Metadata = {
   },
   description: SITE_TAGLINE,
   keywords: SEO_KEYWORDS,
-  authors: [{ name: SITE_NAME, url: siteUrl }],
+  authors: [{ name: `${SITE_NAME} Engineering`, url: siteUrl }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
   applicationName: SITE_NAME,
@@ -33,11 +54,20 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: SITE_BRAND_TITLE,
     description: SITE_TAGLINE,
+    images: [
+      {
+        url: `${siteUrl}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: "AI Content Remover — Clean Images, Videos, Audio & Resumes in One Click",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_BRAND_TITLE,
     description: SITE_TAGLINE,
+    images: [`${siteUrl}/twitter-image`],
   },
   robots: {
     index: true,
@@ -58,7 +88,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="min-h-screen bg-[#F4F6F9] text-[#0F172A] antialiased selection:bg-[#2563EB]/15 selection:text-[#0F172A]">
         {children}
       </body>

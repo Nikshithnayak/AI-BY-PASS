@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { HardDrive, LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react";
 import { formatBytes } from "@/lib/format";
+import { springs } from "@/lib/motion-tokens";
 
 const TABS = [
   { href: "/", label: "Workbench" },
   { href: "/library", label: "Archive" },
   { href: "/jobs", label: "Queue" },
+  { href: "/guides", label: "Guides" },
   { href: "/billing", label: "Billing" },
   { href: "/settings", label: "Settings" },
 ];
@@ -33,6 +36,8 @@ interface AuthSnapshot {
       videoLimit: number;
       documentUsed: number;
       documentLimit: number;
+      audioUsed?: number;
+      audioLimit?: number;
     };
   } | null;
 }
@@ -46,6 +51,7 @@ export function StudioBar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [activeJobs, setActiveJobs] = useState(0);
   const [ffmpegOk, setFfmpegOk] = useState<boolean | null>(null);
   const [authInfo, setAuthInfo] = useState<AuthSnapshot | null>(null);
@@ -131,9 +137,9 @@ export function StudioBar({
   }
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:h-[52px] sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
+    <header className="liquid-glass-bar sticky top-0 z-40 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-3 py-2 sm:h-[54px] sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
       <div className="flex items-center gap-3">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2">
           <img
             src="/logo-icon.png"
             alt="AI Content Remover"
@@ -148,18 +154,20 @@ export function StudioBar({
 
         <span
           title={ffmpegOk ? "FFmpeg & Sharp online" : "Checking engine status"}
-          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${ffmpegOk === false
-            ? "border-rose-200 bg-rose-50 text-rose-700"
-            : "border-emerald-200 bg-emerald-50 text-emerald-700"
-            }`}
+          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${
+            ffmpegOk === false
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : "border-emerald-200 bg-emerald-50 text-emerald-700"
+          }`}
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${ffmpegOk === true
-              ? "bg-emerald-500"
-              : ffmpegOk === false
-                ? "bg-rose-500"
-                : "bg-slate-400"
-              }`}
+            className={`h-1.5 w-1.5 rounded-full ${
+              ffmpegOk === true
+                ? "bg-emerald-500"
+                : ffmpegOk === false
+                  ? "bg-rose-500"
+                  : "bg-slate-400"
+            }`}
           />
           {ffmpegOk === false ? "FFmpeg missing" : "Engine Ready"}
         </span>
@@ -167,7 +175,7 @@ export function StudioBar({
 
       <nav
         aria-label="Studio navigation"
-        className="order-3 flex w-full items-center justify-between gap-1 rounded-lg border border-slate-200/80 bg-slate-100 p-1 sm:order-none sm:w-auto sm:justify-start"
+        className="order-3 flex w-full items-center justify-between gap-1 overflow-x-auto rounded-lg border border-slate-200/80 bg-slate-100/90 p-1 sm:order-none sm:w-auto sm:justify-start"
       >
         {TABS.map((t) => {
           const active =
@@ -176,14 +184,23 @@ export function StudioBar({
             <Link
               key={t.href}
               href={t.href}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition sm:flex-none sm:px-3 ${active
-                ? "bg-white font-semibold text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-                }`}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-h-[28px] flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-2.5 ${
+                active
+                  ? "font-semibold text-slate-900"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
             >
-              <span>{t.label}</span>
+              {active ? (
+                <motion.span
+                  layoutId={reduced ? undefined : "studio-bar-active"}
+                  transition={springs.pill}
+                  className="absolute inset-0 rounded-md bg-white shadow-xs"
+                />
+              ) : null}
+              <span className="relative z-10">{t.label}</span>
               {t.href === "/jobs" && activeJobs > 0 ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563EB] px-1 font-mono-tabular text-[10px] font-semibold text-white">
+                <span className="relative z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563EB] px-1 font-mono-tabular text-[10px] font-semibold text-white">
                   {activeJobs}
                 </span>
               ) : null}
@@ -201,7 +218,7 @@ export function StudioBar({
               <Link
                 href="/settings"
                 title="Workshop Storage Used"
-                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 xl:inline-flex"
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 xl:inline-flex"
               >
                 <HardDrive className="h-3 w-3 text-slate-500" />
                 <span>
@@ -214,10 +231,11 @@ export function StudioBar({
             <Link
               href="/billing"
               title="Daily Free Quota & $1/mo Pro Plan"
-              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold transition md:inline-flex ${authInfo.billing.isPro
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                }`}
+              className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold transition-colors md:inline-flex ${
+                authInfo.billing.isPro
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
             >
               <Sparkles className="h-3 w-3 text-[#2563EB]" />
               {authInfo.billing.isPro ? (
@@ -226,6 +244,7 @@ export function StudioBar({
                 <span>
                   {authInfo.billing.quota.imageUsed}/{authInfo.billing.quota.imageLimit} IMG ·{" "}
                   {authInfo.billing.quota.videoUsed}/{authInfo.billing.quota.videoLimit} VID ·{" "}
+                  {authInfo.billing.quota.audioUsed ?? 0}/{authInfo.billing.quota.audioLimit ?? 2} AUD ·{" "}
                   {authInfo.billing.quota.documentUsed ?? 0}/{authInfo.billing.quota.documentLimit ?? 2} DOC
                 </span>
               )}
@@ -235,7 +254,7 @@ export function StudioBar({
               type="button"
               onClick={signOut}
               title={`Sign out (${authInfo.user?.email || ""})`}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <LogOut className="h-3.5 w-3.5 text-slate-500" />
               <span className="hidden sm:inline">Sign Out</span>
@@ -245,14 +264,14 @@ export function StudioBar({
           <>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
             >
               <LogIn className="h-3.5 w-3.5 text-slate-500" />
               <span>Sign In</span>
             </Link>
             <Link
               href="/register"
-              className="hidden items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 sm:inline-flex"
+              className="hidden min-h-[34px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 sm:inline-flex"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Sign Up</span>
@@ -264,7 +283,7 @@ export function StudioBar({
           <button
             type="button"
             onClick={onAddMedia}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] sm:px-3"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] sm:px-3"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Add Media</span>
@@ -272,7 +291,7 @@ export function StudioBar({
         ) : (
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] sm:px-3"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] sm:px-3"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Open Studio</span>

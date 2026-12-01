@@ -31,9 +31,12 @@ interface BillingSummary {
     videoLimit: number;
     documentUsed: number;
     documentLimit: number;
+    audioUsed?: number;
+    audioLimit?: number;
     imageRemaining: number | null;
     videoRemaining: number | null;
     documentRemaining: number | null;
+    audioRemaining?: number | null;
   };
   gateways: {
     youpiEnabled: boolean;
@@ -47,7 +50,7 @@ interface AuthMeResponse {
   authenticated: boolean;
   user: { id: string; email: string; name: string } | null;
   billing: BillingSummary | null;
-  freeLimits: { images: number; videos: number; documents?: number };
+  freeLimits: { images: number; videos: number; documents?: number; audio?: number };
 }
 
 interface PendingCheckout {
@@ -167,8 +170,8 @@ function BillingContent() {
           Plans &amp; Billing (YouPI-PG UPI)
         </h1>
         <p className="mt-0.5 text-xs text-slate-500">
-          Free tier covers 2 images, 1 video, and 2 documents (PDF/DOCX/PPTX) per UTC day.
-          Upgrade for $1/month via self-hosted YouPI-PG UPI for unlimited daily exports.
+          Free tier covers 2 images, 1 video, 2 audio tracks, and 2 documents (PDF/DOCX/PPTX) per
+          UTC day. Upgrade for $1/month via self-hosted YouPI-PG UPI for unlimited daily exports.
         </p>
       </div>
 
@@ -218,7 +221,7 @@ function BillingContent() {
       ) : (
         <>
           {/* Current Quota & Status */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 Current Plan
@@ -231,12 +234,12 @@ function BillingContent() {
                   </span>
                 ) : null}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">{me.user?.email}</p>
+              <p className="mt-1 truncate text-[11px] text-slate-500">{me.user?.email}</p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Today&apos;s Images ({billing.quota.dateKey} UTC)
+                Images ({billing.quota.dateKey})
               </p>
               <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
                 {billing.isPro
@@ -244,13 +247,13 @@ function BillingContent() {
                   : `${billing.quota.imageUsed} / ${billing.quota.imageLimit}`}
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
-                Includes exports &amp; metadata scrubs
+                Scrubs, conversions &amp; HD boost
               </p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Today&apos;s Videos ({billing.quota.dateKey} UTC)
+                Videos ({billing.quota.dateKey})
               </p>
               <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
                 {billing.isPro
@@ -258,13 +261,27 @@ function BillingContent() {
                   : `${billing.quota.videoUsed} / ${billing.quota.videoLimit}`}
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
-                FFmpeg renders &amp; SEI scrubs
+                FFmpeg SEI scrubs &amp; 4K 60fps
               </p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Today&apos;s Docs ({billing.quota.dateKey} UTC)
+                Audio ({billing.quota.dateKey})
+              </p>
+              <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
+                {billing.isPro
+                  ? `${billing.quota.audioUsed ?? 0} / Unlimited`
+                  : `${billing.quota.audioUsed ?? 0} / ${billing.quota.audioLimit ?? 2}`}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                MP3, WAV, M4A, OGG &amp; FLAC
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Docs ({billing.quota.dateKey})
               </p>
               <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
                 {billing.isPro
@@ -299,6 +316,10 @@ function BillingContent() {
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     Up to 1 video render/remux per UTC day
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    Up to 2 audio AI scrubs/exports per UTC day
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -362,7 +383,11 @@ function BillingContent() {
                   </li>
                   <li className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-[#2563EB]" />
-                    Unlimited daily image, video &amp; document/resume AI removals
+                    Unlimited daily image, video, audio &amp; document AI removals
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#2563EB]" />
+                    HD Image Enhance + 4K 60fps Video Boost quality restoration
                   </li>
                   <li className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-[#2563EB]" />
