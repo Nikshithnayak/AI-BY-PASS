@@ -3,8 +3,10 @@ import http from "node:http";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   activateProSubscription,
+  activateSubscriptionPlan,
   createYoupiCheckoutSession,
   fetchYoupiPaymentStatus,
+  inferPaidPlanFromPayment,
   isYoupiPaidOutcome,
   recordWebhookEventOnce,
   verifyYoupiWebhookSignature,
@@ -12,6 +14,7 @@ import {
 import {
   getBillingAndQuotaSummary,
   refundDailyQuota,
+  requirePaidFeature,
   reserveDailyQuota,
 } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
@@ -298,5 +301,56 @@ describe("YouPI-PG verification + Daily Free Quotas", () => {
       process.env.YOUPI_MERCHANT_KEY = prevMerchantKey;
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it("enforces Free lock on Watermark/Enhance, activates Starter ₹89 (20 IMG + 10 VID/mo) and infers plans", async () => {
+    const email = `starter-test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+    testEmails.push(email);
+    const user = await prisma.user.create({
+      data: { email, name: "Starter Plan Tester" },
+    });
+
+    const freeGate = await requirePaidFeature(user.id, "Visible Gemini Watermark Remover");
+    expect(freeGate.allowed).toBe(false);
+
+    expect(inferPaidPlanFromPayment({ amount: "89.00" })).toBe("STARTER");
+    expect(inferPaidPlanFromPayment({ amount: "249.00" })).toBe("PRO");
+
+    await activateSubscriptionPlan({
+      userId: user.id,
+      plan: "STARTER",
+      provider: "youpi-pg",
+      orderId: "AMB_STARTER_01",
+      paymentId: "pay_starter_01",
+    });
+
+    const starterSummary = await getBillingAndQuotaSummary(user.id);
+    expect(starterSummary.plan).toBe("STARTER");
+    expect(starterSummary.isPaid).toBe(true);
+    expect(starterSummary.isPro).toBe(false);
+    expect(starterSummary.capabilities.aiEnhance).toBe(true);
+    expect(starterSummary.capabilities.watermarkRemover).toBe(true);
+    expect(starterSummary.quota.periodType).toBe("MONTHLY");
+    expect(starterSummary.quota.imageLimit).toBe(20);
+    expect(starterSummary.quota.videoLimit).toBe(10);
+
+    const paidGate = await requirePaidFeature(user.id, "Visible Gemini Watermark Remover");
+    expect(paidGate.allowed).toBe(true);
+
+    const imgBatch = await reserveDailyQuota(user.id, "IMAGE", 20);
+    expect(imgBatch.allowed).toBe(true);
+    const img21 = await reserveDailyQuota(user.id, "IMAGE", 1);
+    expect(img21.allowed).toBe(false);
+
+    const vidBatch = await reserveDailyQuota(user.id, "VIDEO", 10);
+    expect(vidBatch.allowed).toBe(true);
+    const vid11 = await reserveDailyQuota(user.id, "VIDEO", 1);
+    expect(vid11.allowed).toBe(false);
+
+    if (vidBatch.allowed) {
+      await refundDailyQuota(user.id, "VIDEO", vidBatch.dateKey, 1);
+    }
+    const vidRefunded = await reserveDailyQuota(user.id, "VIDEO", 1);
+    expect(vidRefunded.allowed).toBe(true);
   });
 });

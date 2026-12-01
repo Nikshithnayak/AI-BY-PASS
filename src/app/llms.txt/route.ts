@@ -6,11 +6,11 @@ export async function GET() {
   const siteUrl = getSiteUrl();
 
   const lines = [
-    "# AI Content Remover (Ai Media Bypass)",
+    "# AI Content Remover",
     "",
-    "> One-click browser studio to inspect AI Risk Score (0-100), strip EXIF, C2PA, H.264 SEI, ElevenLabs/Suno audio tags, and PDF/DOCX/PPTX Unicode watermarks, restore crispness with HD & 4K 60fps enhancers, and convert formats cleanly.",
+    "> Dedicated browser studio for removing AI watermarks, C2PA tags, H.264/HEVC SEI atoms, ElevenLabs/Suno voice watermarks, and PDF/DOCX/PPTX Unicode watermarks, plus HD and 4K 60fps enhancement.",
     "",
-    "Free tier provides 50 MB workshop storage (48h auto-delete) and daily quotas (2 images, 2 documents, 2 audio tracks, 1 video render per UTC day). Pro ($1/month) unlocks 250 MB storage, 30-day archive retention, unlimited daily cleaning, 250 MB video uploads, and priority worker queue.",
+    "Plans: Free ($0, 50 MB storage, 48h auto-delete, daily limits, no AI Enhance/Watermark Remover); Starter (INR 89 / ~$0.96/mo, 20 images + 10 videos + 20 audio + 20 docs, Gemini & video watermark remover + HD/4K boost, 150 MB); Pro Unlimited (INR 249 / ~$2.69/mo, unlimited cleaning & 4K 60fps enhancers, 250 MB storage, 30-day retention).",
     "",
     "## Cleaning & Enhancement Tools",
     `- [Studio Workbench](${siteUrl}/): Upload Images, MP4/MOV/WebM Videos, MP3/WAV/M4A Audio, or PDF/DOCX/PPTX Resumes to audit AI Risk Score and clean in one click`,
@@ -25,7 +25,7 @@ export async function GET() {
     ),
     "",
     "## Pricing & Legal",
-    `- [Plans & Billing](${siteUrl}/billing): Compare Free (50 MB / 48h auto-delete) vs Pro Unlimited ($1/mo, 250 MB / 30-day retention)`,
+    `- [Plans & Billing](${siteUrl}/billing): Compare Free ($0, 50 MB / 48h), Starter (₹89 · ~$0.96/mo, 150 MB), and Pro Unlimited (₹249 · ~$2.69/mo, 250 MB / 30-day retention)`,
     `- [Privacy Policy](${siteUrl}/privacy-policy): Automatic purge rules, isolated workspaces, and hashed abuse-prevention policy`,
     `- [Terms of Service](${siteUrl}/terms): Acceptable use and ownership terms`,
   ];

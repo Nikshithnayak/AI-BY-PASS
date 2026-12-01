@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
 import {
-  activateProSubscription,
+  activateSubscriptionPlan,
   fetchYoupiPaymentStatus,
+  inferPaidPlanFromPayment,
   isYoupiPaidOutcome,
 } from "@/lib/billing/providers";
 import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
@@ -88,8 +89,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await activateProSubscription({
+    const resolvedPlan = inferPaidPlanFromPayment({
+      metaPlan: payment.metadata?.plan,
+      pendingPlan: subRecord?.pendingPlan,
+      amount: payment.amount,
+    });
+
+    await activateSubscriptionPlan({
       userId: auth.ctx.user.id,
+      plan: resolvedPlan,
       provider: "youpi-pg",
       orderId: payment.orderId,
       paymentId: payment.paymentId,

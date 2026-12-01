@@ -83,7 +83,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
         <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
             <Sparkles className="h-3 w-3" />
-            <span>Ai Media Bypass Studio</span>
+            <span>AI Content Remover Studio</span>
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             {hub.h1}

@@ -27,7 +27,7 @@ export default function GuidesHubPage() {
         "@type": "CollectionPage",
         name: "AI Content & Metadata Forensics Guides",
         description:
-          "Engineering guides by Ai Media Bypass explaining metadata stripping, C2PA provenance boxes, Unicode watermarks, and FFmpeg sanitization.",
+          "Engineering guides by AI Content Remover explaining metadata stripping, C2PA provenance boxes, Unicode watermarks, and FFmpeg sanitization.",
         url: `${siteUrl}/guides`,
         publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
       },
@@ -53,7 +53,7 @@ export default function GuidesHubPage() {
         <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
             <BookOpen className="h-3 w-3" />
-            <span>Ai Media Bypass Engineering Documentation</span>
+            <span>AI Content Remover Engineering Documentation</span>
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             How AI Metadata, C2PA Provenance &amp; Watermark Stripping Work

@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     return apiError(
       413,
       "FILE_TOO_LARGE",
-      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${kindLabel}${isPro ? "" : ". Upgrade to Pro ($1/mo) for up to 250 MB video & 100 MB file uploads."}`
+      `File exceeds ${Math.round(maxAllowed / (1024 * 1024))} MB limit for ${kindLabel}${isPro ? "" : ". Upgrade to Starter (₹89 · ~$0.96/mo) or Pro Unlimited (₹249 · ~$2.69/mo) for larger uploads."}`
     );
   }
 
@@ -69,9 +69,9 @@ export async function POST(req: NextRequest) {
     return apiError(
       507,
       "QUOTA_EXCEEDED",
-      isPro
+      auth.ctx.user.plan === "PRO"
         ? `Pro workspace storage quota (${quotaMb} MB max) exceeded. Delete unused media before uploading.`
-        : `Free workspace storage quota (${quotaMb} MB max) exceeded. Delete older media or upgrade to Pro ($1/mo) for 250 MB storage & 1-month retention.`
+        : `Workspace storage quota (${quotaMb} MB max) exceeded. Delete older media or upgrade to Starter (150 MB · ₹89) or Pro Unlimited (250 MB · ₹249).`
     );
   }
 

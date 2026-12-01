@@ -132,7 +132,7 @@ export function QueueView() {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
             <span>{error}</span>
             <Link href="/billing" className="font-semibold text-[#2563EB] underline">
-              Upgrade ($1/mo)
+              Upgrade (Starter ₹89 · Pro ₹249)
             </Link>
           </div>
         ) : null}

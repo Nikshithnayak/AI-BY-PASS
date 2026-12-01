@@ -1,6 +1,6 @@
-export const SITE_NAME = "Ai Media Bypass";
+export const SITE_NAME = "AI Content Remover";
 export const SITE_BRAND_TITLE =
-  "AI Content Remover — Clean Images, Video, Audio & PDFs";
+  "AI Content Remover — Clean Watermarks, Videos, Audio & PDFs";
 export const SITE_TAGLINE =
   "Remove AI metadata, C2PA tags, voice watermarks, and hidden Unicode tells from photos, MP4 videos, audio, resumes, PDFs, and PPTX in one click.";
 
@@ -164,7 +164,7 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     faqs: [
       {
         question: "How long are uploaded videos stored?",
-        answer: "Free workspace archives are deleted automatically after 48 hours. Pro subscribers ($1/mo) get 250 MB storage, 250 MB video uploads, and 1-month retention.",
+        answer: "Free workspace archives are deleted automatically after 48 hours. Starter (₹89 · ~$0.96/mo) includes 150 MB & Pro Unlimited (₹249 · ~$2.69/mo) includes 250 MB storage, 250 MB video uploads, and 1-month retention.",
       },
       {
         question: "Can I extract a thumbnail or image from my video?",
@@ -336,7 +336,7 @@ export const TOOL_HUBS: ToolHubConfig[] = [
       },
       {
         question: "What storage limits apply to conversions?",
-        answer: "Free accounts include 50 MB workspace storage; Pro ($1/mo) unlocks 250 MB storage, 1-month retention, and priority worker queue.",
+        answer: "Free accounts include 50 MB workspace storage (48h auto-delete); Starter (₹89 · ~$0.96/mo) includes 150 MB & Pro Unlimited (₹249 · ~$2.69/mo) unlocks 250 MB storage, 30-day retention & priority queue.",
       },
     ],
   },
@@ -344,29 +344,29 @@ export const TOOL_HUBS: ToolHubConfig[] = [
 
 export const LANDING_FAQS = [
   {
-    question: "How does the one-click AI Content Remover work?",
+    question: "How does AI Content Remover work across photos, Reels, audio, and resumes?",
     answer:
-      "Upload any image (PNG, JPG, WebP), video (MP4, MOV, WebM), audio file (MP3, WAV, M4A, OGG, FLAC), or document (PDF, DOCX resume, PPTX) and click Remove AI Content. It calculates an AI Risk Score (0–100), strips generator signatures, EXIF/GPS, SEI atoms, and Unicode watermarks, and encodes a clean export without modifying your source.",
+      "Pick a dedicated workspace category—Images, Videos & Reels, Music & Voice, or Docs & PPTX—upload your file, and click Remove AI Content. It removes C2PA manifests, EXIF/GPS, H.264/HEVC SEI atoms, ElevenLabs/Suno tags, and hidden Unicode watermarks while keeping originals intact.",
   },
   {
-    question: "Can it clean AI voice tags from ElevenLabs, Suno, or Udio audio?",
+    question: "Can it remove visible Gemini stars and video corner watermarks?",
     answer:
-      "Yes. Upload MP3, WAV, M4A, OGG, or FLAC tracks to inspect ID3, Vorbis, and iTunes atoms for AI voice/music generator tags. Removing AI content strips all container tags and attenuates high-frequency ultrasonic carrier bands via FFmpeg.",
+      "Yes. Starter (₹89 · ~$0.96/mo) and Pro Unlimited (₹249 · ~$2.69/mo) unlock the Visible Watermark Remover for Gemini star overlays and video corner badges via clean perimeter pixel reconstruction (images) and temporal delogo filtering (videos).",
   },
   {
     question: "How do HD Image Enhance and 4K 60fps Video Boost work?",
     answer:
-      "Cleaning or re-encoding can introduce slight softness. After stripping AI signals, you can run HD Image Enhance or HD / 4K 60fps Video Boost to restore edge sharpness, denoise grain, and balance contrast while keeping AI metadata stripped.",
+      "Paid Starter and Pro plans unlock HD Clarity Boost, 2× Image Upscale, and HD / 4K 60fps Video Boost directly after metadata or watermark removal while keeping AI tags stripped.",
   },
   {
     question: "Can I remove AI detection signals from resumes, PDFs, and PPTX files?",
     answer:
-      "Yes. Ai Media Bypass cleans PDF Info/XMP metadata, Word revision IDs (w:rsid), PowerPoint comments and PieceInfo tags, invisible zero-width Unicode watermarks, homoglyphs, and optional repetitive phrasing tells while reporting ATS score readiness.",
+      "Yes. AI Content Remover cleans PDF Info/XMP metadata, Word revision IDs (w:rsid), PowerPoint comments and PieceInfo tags, invisible zero-width Unicode watermarks, homoglyphs, and optional repetitive phrasing tells while reporting ATS score readiness.",
   },
   {
-    question: "How much storage do I get and how long are files kept?",
+    question: "What do the Free, Starter (₹89), and Pro Unlimited (₹249) plans include?",
     answer:
-      "Free accounts include 50 MB workspace storage with automatic purge every 48 hours (plus 2 images, 2 documents, 2 audio tracks, and 1 video render per day). Pro ($1/mo) gives 250 MB storage, 1-month retention, priority queue, 250 MB uploads, and 50-file bulk ZIP exports.",
+      "Free gives 50 MB storage (48h auto-delete) plus daily trial limits (without AI Enhance or Visible Watermark Removal). Starter (₹89 / ~$0.96/mo) includes 20 images + 10 videos + 20 music/voice + 20 docs/mo with Watermark Removal & HD/4K Boost (150 MB). Pro Unlimited (₹249 / ~$2.69/mo) gives unlimited usage, 250 MB storage, 1-month retention, and bulk ZIP exports.",
   },
 ];
 
@@ -379,15 +379,16 @@ export function buildHomepageJsonLd() {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
         name: SITE_NAME,
-        alternateName: "AI Content Remover",
+        alternateName: "AiContentRemover",
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
-          url: `${siteUrl}/logo-icon.png`,
+          url: `${siteUrl}/icon-512.png`,
           width: 512,
           height: 512,
         },
         knowsAbout: [
+          "Gemini & Video Corner Watermark Removal",
           "C2PA Content Credentials Removal",
           "EXIF and XMP Metadata Scrubbing",
           "H.264 SEI NAL Unit Stripping",
@@ -419,25 +420,25 @@ export function buildHomepageJsonLd() {
       {
         "@type": "WebApplication",
         "@id": `${siteUrl}/#software`,
-        name: "AI Content Remover — Ai Media Bypass",
+        name: SITE_NAME,
         url: siteUrl,
         image: `${siteUrl}/opengraph-image`,
         screenshot: `${siteUrl}/opengraph-image`,
         applicationCategory: "MultimediaApplication",
         browserRequirements: "Requires JavaScript enabled modern browser",
         operatingSystem: "Any (Web Browser)",
-        softwareVersion: "2.0",
+        softwareVersion: "2.1",
         dateModified: "2026-12-01",
         provider: { "@id": `${siteUrl}/#organization` },
         description: SITE_TAGLINE,
         featureList: [
           "Real-time Before/After AI Risk Score (0-100) meter across Image, Video, Audio, and Document uploads",
+          "Visible Gemini corner & custom region watermark remover for images and MP4 reels",
           "One-click EXIF, GPS, IPTC, XMP, PNG workflow prompt, and C2PA manifest removal",
           "Video H.264/HEVC SEI bitstream, chapter, and QuickTime atom cleaning",
           "Audio AI & voice clone tag scrubbing for MP3, WAV, M4A, OGG, and FLAC",
           "PDF, DOCX resume, and PPTX hidden Unicode, homoglyph, and w:rsid history cleaning with ATS audit",
           "HD Image Enhance and HD / 4K 60fps Video Boost quality restoration",
-          "One-click media conversion across JPG, PNG, WebP, MP4, MP3, WAV, and M4A",
         ],
         offers: [
           {
@@ -445,14 +446,21 @@ export function buildHomepageJsonLd() {
             name: "Free Studio Account",
             price: "0",
             priceCurrency: "USD",
-            description: "50 MB storage, 48h auto-delete, 2 images, 2 documents, 2 audio files & 1 video/day",
+            description: "50 MB storage, 48h auto-delete, daily trial cleans (no AI Enhance)",
           },
           {
             "@type": "Offer",
-            name: "Pro Unlimited",
-            price: "1.00",
+            name: "Starter Plan (INR 89/mo)",
+            price: "0.96",
             priceCurrency: "USD",
-            description: "250 MB storage, 1-month retention, unlimited daily scrubs, 250 MB uploads & priority queue",
+            description: "20 images + 10 videos + 20 music/voice + 20 docs/mo, Watermark Remover & HD/4K Boost, 150 MB",
+          },
+          {
+            "@type": "Offer",
+            name: "Pro Unlimited (INR 249/mo)",
+            price: "2.69",
+            priceCurrency: "USD",
+            description: "Unlimited cleaning, watermark removal & 4K 60fps Boost, 250 MB storage, 30-day retention & priority queue",
           },
         ],
       },

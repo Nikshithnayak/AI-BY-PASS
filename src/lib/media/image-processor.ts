@@ -1,5 +1,9 @@
 import sharp from "sharp";
 import { z } from "zod";
+import {
+  resolveWatermarkPixelRect,
+  WatermarkPresetSchema,
+} from "./watermark-region";
 
 export const ImageProcessParamsSchema = z.object({
   format: z.enum(["jpeg", "png", "webp", "avif"]).default("webp"),
@@ -414,4 +418,176 @@ export async function generateImageThumbnail(inputBuffer: Buffer): Promise<Buffe
     .toColorspace("srgb")
     .webp({ quality: 78 })
     .toBuffer();
+}
+
+export const ImageWatermarkParamsSchema = z.object({
+  preset: WatermarkPresetSchema.refine((p) => p !== "none", {
+    message: "Select a corner preset or custom watermark box",
+  }).default("gemini_br"),
+  xPct: z.number().min(0).max(96).optional(),
+  yPct: z.number().min(0).max(96).optional(),
+  wPct: z.number().min(2).max(60).optional(),
+  hPct: z.number().min(2).max(60).optional(),
+  versionId: z.string().optional(),
+  label: z.string().max(120).optional(),
+});
+
+export type ImageWatermarkParams = z.input<typeof ImageWatermarkParamsSchema>;
+
+/**
+ * Removes visible corner / Gemini star / custom rectangular watermarks from RGBA pixel buffers
+ * via boundary-guided Laplace harmonic reconstruction + perimeter variance micro-texture synthesis,
+ * then strips all ancestor metadata chunks cleanly.
+ */
+export async function removeImageWatermarkBuffer(
+  inputBuffer: Buffer,
+  sourceFormat: string,
+  rawParams: ImageWatermarkParams
+): Promise<ImageProcessResult> {
+  const params = ImageWatermarkParamsSchema.parse(rawParams);
+  const { data, info } = await sharp(inputBuffer, { failOn: "error" })
+    .rotate()
+    .toColorspace("srgb")
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const width = info.width;
+  const height = info.height;
+  const channels = info.channels; // 4 (RGBA)
+  const rect = resolveWatermarkPixelRect({
+    preset: params.preset,
+    xPct: params.xPct,
+    yPct: params.yPct,
+    wPct: params.wPct,
+    hPct: params.hPct,
+    width,
+    height,
+  });
+
+  if (!rect) {
+    throw new Error("Could not resolve a valid watermark removal region");
+  }
+
+  // Work on float32 RGBA copy for smooth harmonic convergence across boundary gradients
+  const buf = new Float32Array(data.length);
+  for (let i = 0; i < data.length; i++) {
+    buf[i] = data[i];
+  }
+
+  const x0 = rect.x;
+  const y0 = rect.y;
+  const x1 = Math.min(width - 2, rect.x + rect.w - 1);
+  const y1 = Math.min(height - 2, rect.y + rect.h - 1);
+
+  // Measure outer perimeter luminance noise to preserve organic texture instead of flat smudge
+  let sumDiff = 0;
+  let sampleCount = 0;
+  for (let x = x0; x <= x1; x++) {
+    const topIdx = ((y0 - 1) * width + x) * channels;
+    const prevIdx = ((y0 - 1) * width + Math.max(0, x - 1)) * channels;
+    sumDiff += Math.abs(buf[topIdx] - buf[prevIdx]);
+    sampleCount++;
+  }
+  const avgBorderGrain = sampleCount > 0 ? Math.min(6.5, sumDiff / sampleCount) : 1.5;
+
+  // Initialize interior cleanly via bilinear edge interpolation between top/bottom & left/right borders
+  for (let y = y0; y <= y1; y++) {
+    const ty = (y - y0 + 1) / (y1 - y0 + 2);
+    const leftIdx = (y * width + (x0 - 1)) * channels;
+    const rightIdx = (y * width + (x1 + 1)) * channels;
+    for (let x = x0; x <= x1; x++) {
+      const tx = (x - x0 + 1) / (x1 - x0 + 2);
+      const topIdx = ((y0 - 1) * width + x) * channels;
+      const botIdx = ((y1 + 1) * width + x) * channels;
+      const dst = (y * width + x) * channels;
+      for (let c = 0; c < 3; c++) {
+        const horiz = buf[leftIdx + c] * (1 - tx) + buf[rightIdx + c] * tx;
+        const vert = buf[topIdx + c] * (1 - ty) + buf[botIdx + c] * ty;
+        buf[dst + c] = 0.5 * (horiz + vert);
+      }
+      buf[dst + 3] = 255;
+    }
+  }
+
+  // Iterative Gauss-Seidel Laplace diffusion sweeps (forward + backward)
+  for (let iter = 0; iter < 36; iter++) {
+    const reverse = iter % 2 === 1;
+    const yStart = reverse ? y1 : y0;
+    const yEnd = reverse ? y0 - 1 : y1 + 1;
+    const yStep = reverse ? -1 : 1;
+    const xStart = reverse ? x1 : x0;
+    const xEnd = reverse ? x0 - 1 : x1 + 1;
+    const xStep = reverse ? -1 : 1;
+
+    for (let y = yStart; y !== yEnd; y += yStep) {
+      for (let x = xStart; x !== xEnd; x += xStep) {
+        const idx = (y * width + x) * channels;
+        const up = ((y - 1) * width + x) * channels;
+        const down = ((y + 1) * width + x) * channels;
+        const left = (y * width + (x - 1)) * channels;
+        const right = (y * width + (x + 1)) * channels;
+        for (let c = 0; c < 3; c++) {
+          buf[idx + c] =
+            0.25 * (buf[up + c] + buf[down + c] + buf[left + c] + buf[right + c]);
+        }
+      }
+    }
+  }
+
+  // Deterministic micro-grain blend near texture regions & soft 2px feather on perimeter
+  const outBytes = Buffer.allocUnsafe(data.length);
+  for (let i = 0; i < data.length; i++) {
+    outBytes[i] = data[i];
+  }
+
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const idx = (y * width + x) * channels;
+      const hash = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000;
+      const dither = ((hash / 1000) - 0.5) * avgBorderGrain * 1.1;
+      for (let c = 0; c < 3; c++) {
+        outBytes[idx + c] = Math.min(255, Math.max(0, Math.round(buf[idx + c] + dither)));
+      }
+      outBytes[idx + 3] = 255;
+    }
+  }
+
+  const outFormat: ImageProcessResult["format"] =
+    sourceFormat === "jpeg" || sourceFormat === "webp" || sourceFormat === "avif"
+      ? sourceFormat
+      : "png";
+
+  let outPipeline = sharp(outBytes, {
+    raw: { width, height, channels },
+  }).toColorspace("srgb");
+
+  if (outFormat === "jpeg") {
+    outPipeline = outPipeline.jpeg({
+      quality: 96,
+      mozjpeg: true,
+      progressive: true,
+      chromaSubsampling: "4:4:4",
+    });
+  } else if (outFormat === "png") {
+    outPipeline = outPipeline.png({ compressionLevel: 9, adaptiveFiltering: true });
+  } else if (outFormat === "webp") {
+    outPipeline = outPipeline.webp({ quality: 96, effort: 5 });
+  } else {
+    outPipeline = outPipeline.avif({ quality: 92, effort: 4 });
+  }
+
+  const { data: encoded, info: outInfo } = await outPipeline.toBuffer({
+    resolveWithObject: true,
+  });
+
+  return {
+    buffer: encoded,
+    mimeType: MIME_BY_FORMAT[outFormat],
+    format: outFormat,
+    width: outInfo.width,
+    height: outInfo.height,
+    sizeBytes: encoded.length,
+    losslessApplied: false,
+  };
 }

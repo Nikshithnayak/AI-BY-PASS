@@ -30,7 +30,7 @@ export default function OpenGraphImage() {
             color: "#93C5FD",
           }}
         >
-          <span>Ai Media Bypass · aicontentremover.in</span>
+          <span>AI Content Remover · aicontentremover.in</span>
           <span
             style={{
               background: "rgba(37, 99, 235, 0.35)",
@@ -41,17 +41,17 @@ export default function OpenGraphImage() {
               color: "#E0F2FE",
             }}
           >
-            AI Risk Score 94 → 0
+            Watermark &amp; AI Scrub
           </span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div style={{ fontSize: "58px", fontWeight: 800, lineHeight: 1.08 }}>
-            One-Click AI Content Remover
+            AI Content Remover
           </div>
           <div style={{ fontSize: "27px", color: "#E2E8F0", lineHeight: 1.35 }}>
-            Clean Images, MP4 Videos, ElevenLabs/Suno Audio, PDFs &amp; Resumes ·
-            Restore Sharpness with HD &amp; 4K 60fps Boost
+            Remove Gemini &amp; Video Watermarks, C2PA, SEI, Voice Tags &amp; Resume Tells ·
+            HD &amp; 4K 60fps Enhancer
           </div>
         </div>
 
@@ -64,9 +64,9 @@ export default function OpenGraphImage() {
             color: "#BFDBFE",
           }}
         >
-          <span>• C2PA / EXIF / SEI Scrub</span>
-          <span>• Audio &amp; Unicode Clean</span>
-          <span>• 50 MB Free · 250 MB Pro ($1/mo)</span>
+          <span>• Free 50 MB</span>
+          <span>• Starter ₹89 (~$0.96)</span>
+          <span>• Pro Unlimited ₹249 (~$2.69)</span>
         </div>
       </div>
     ),

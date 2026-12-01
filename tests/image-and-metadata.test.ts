@@ -4,6 +4,7 @@ import {
   crc32,
   enhanceImageBuffer,
   processImageBuffer,
+  removeImageWatermarkBuffer,
 } from "@/lib/media/image-processor";
 import {
   diffMetadataInspections,
@@ -187,5 +188,42 @@ describe("Real image processing & metadata inspection", () => {
     expect(upscaled.width).toBe(240);
     expect(upscaled.height).toBe(160);
     expect((await inspectImageBuffer(upscaled.buffer, "png")).summary.totalFields).toBe(0);
+  });
+
+  it("removes visible bottom-right Gemini corner watermark and strips PNG metadata cleanly", async () => {
+    const width = 160;
+    const height = 160;
+    const raw = Buffer.alloc(width * height * 3);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = (y * width + x) * 3;
+        const isStar = x >= 142 && x <= 156 && y >= 143 && y <= 157;
+        raw[idx] = isStar ? 250 : 20;
+        raw[idx + 1] = isStar ? 250 : 48;
+        raw[idx + 2] = isStar ? 250 : 96;
+      }
+    }
+
+    const basePng = await sharp(raw, { raw: { width, height, channels: 3 } })
+      .png()
+      .toBuffer();
+    const aiTagChunk = makePngChunk("tEXt", Buffer.from("Software\0Gemini 2.0 Flash", "latin1"));
+    const dirtyPng = injectPngChunks(basePng, [aiTagChunk]);
+
+    const cleaned = await removeImageWatermarkBuffer(dirtyPng, "png", {
+      preset: "gemini_br",
+    });
+    expect(cleaned.width).toBe(width);
+    expect(cleaned.height).toBe(height);
+
+    const afterInspection = await inspectImageBuffer(cleaned.buffer, "png");
+    expect(afterInspection.summary.totalFields).toBe(0);
+
+    const { data: outRaw, info } = await sharp(cleaned.buffer)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const sampleIdx = (150 * info.width + 149) * info.channels;
+    const avgRgb = (outRaw[sampleIdx] + outRaw[sampleIdx + 1] + outRaw[sampleIdx + 2]) / 3;
+    expect(avgRgb).toBeLessThan(110);
   });
 });

@@ -16,30 +16,30 @@ import { LANDING_FAQS, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
 const CAPABILITY_ROWS = [
   {
     category: "Images (PNG, JPG, WebP)",
-    signalsRemoved: "PNG workflow JSON (ComfyUI/A1111), OpenAI C2PA, EXIF, GPS, IPTC/XMP",
-    bonusTools: "HD Image Enhance + IMG → H.264 MP4",
-    quota: "2/day Free · Unlimited Pro",
+    signalsRemoved: "Gemini corner stars, PNG prompts (ComfyUI/A1111), OpenAI C2PA, EXIF & GPS",
+    bonusTools: "Watermark Remover + HD Image Enhance + IMG → MP4 (Paid)",
+    quota: "2/day Free · 20/mo ₹89 · Unlimited ₹249",
     href: "/ai-image-remover",
   },
   {
-    category: "Videos (MP4, MOV, WebM)",
-    signalsRemoved: "H.264/HEVC SEI NAL units, chapters, QuickTime GPS atoms, Lavf tags",
-    bonusTools: "HD Boost & 4K 60fps Video Enhancer + Frame → JPG",
-    quota: "1/day Free · Unlimited Pro",
+    category: "Videos & Reels (MP4, MOV, WebM)",
+    signalsRemoved: "Corner logos (Veo/Sora/Kling), H.264/HEVC SEI NALs, QuickTime GPS atoms",
+    bonusTools: "Corner Delogo + HD & 4K 60fps Video Boost (Paid)",
+    quota: "1/day Free · 10/mo ₹89 · Unlimited ₹249",
     href: "/ai-video-cleaner",
   },
   {
-    category: "Audio & Voice (MP3, WAV, M4A, OGG, FLAC)",
+    category: "Music & Voice (MP3, WAV, M4A, OGG, FLAC)",
     signalsRemoved: "ID3/Vorbis/MP4 generator tags (ElevenLabs, Suno, Udio) + >18.5 kHz band",
     bonusTools: "Lossy/Lossless export (MP3, WAV, M4A, OGG, FLAC)",
-    quota: "2/day Free · Unlimited Pro",
+    quota: "2/day Free · 20/mo ₹89 · Unlimited ₹249",
     href: "/ai-audio-cleaner",
   },
   {
-    category: "Documents & Resumes (PDF, DOCX, PPTX)",
+    category: "Documents & PPTX (PDF, DOCX, PPTX)",
     signalsRemoved: "Zero-width Unicode (U+200B/TAG), homoglyphs, w:rsid trails, PPTX notes",
     bonusTools: "Real ATS Resume Readiness Audit + AI Cliché Check",
-    quota: "2/day Free · Unlimited Pro",
+    quota: "2/day Free · 20/mo ₹89 · Unlimited ₹249",
     href: "/resume-pdf-ai-remover",
   },
 ];
@@ -53,7 +53,7 @@ export function SeoLandingSection() {
       <div className="mx-auto max-w-5xl space-y-12">
         <div className="max-w-2xl space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
-            Ai Media Bypass · Forensics &amp; Sanitization Engine
+            AI Content Remover · Forensics &amp; Sanitization Engine
           </p>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
             Inspect Every Hidden Tag, Clean in One Click, and Enhance Output Quality
@@ -179,13 +179,13 @@ export function SeoLandingSection() {
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
             <h2 className="font-display flex items-center gap-2 text-base font-bold text-slate-900">
               <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
-              Free 50 MB Workspace vs. Pro 250 MB (30-Day Retention)
+              Free 50 MB · Starter ₹89 (~$0.96) · Pro ₹249 (~$2.69)
             </h2>
             <p className="text-pretty-body mt-2 text-xs leading-relaxed text-slate-600">
-              Free accounts include 50 MB workshop storage with automatic archive deletion every 48
-              hours (plus 2 images, 2 documents, 2 audio files, and 1 video render per UTC day). Pro
-              ($1/month via 0%-fee UPI) unlocks 250 MB storage, 1-month data retention, priority
-              worker queue, 250 MB uploads, and 50-file bulk ZIP exports.
+              Free accounts include 50 MB workshop storage with 48h auto-delete (no AI Enhance or
+              Visible Watermark Removal). Starter (₹89 / ~$0.96/mo) gives 20 images + 10 videos +
+              20 audio + 20 docs, Watermark Remover &amp; HD/4K Boost (150 MB). Pro Unlimited (₹249 /
+              ~$2.69/mo) unlocks unlimited runs, 250 MB storage, and 30-day retention.
             </p>
             <div className="mt-4">
               <Link
@@ -266,7 +266,7 @@ export function SeoLandingSection() {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>Ai Media Bypass · aicontentremover.in</span>
+            <span>AI Content Remover · aicontentremover.in</span>
             <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
               <Link href="/guides" className="hover:text-slate-900 hover:underline">
                 Technical Guides

@@ -6,7 +6,7 @@ import { StudioBar } from "@/components/StudioBar";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Ai Media Bypass handles media files, automatic 48h/30d cleanup, 1-account IP/device hashing, and UPI payments.",
+    "How AI Content Remover handles media files, automatic 48h/30d cleanup, 1-account IP/device hashing, and UPI payments.",
   alternates: { canonical: "/privacy-policy" },
 };
 
@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
                 1. Information We Collect
               </h2>
               <p>
-                When you create an account on <strong>Ai Media Bypass</strong>, we store your name,
+                When you create an account on <strong>AI Content Remover</strong>, we store your name,
                 email address, salted password hash (via scrypt), and session records. Session
                 cookies (<code className="font-mono-tabular">amb_session</code>) are HTTP-only and
                 used solely to keep you signed in to your workspace.
@@ -65,7 +65,7 @@ export default function PrivacyPolicyPage() {
               <p>
                 Free accounts track daily UTC image and video usage counts to enforce the daily free
                 quota. When upgrading to Pro Unlimited via <strong>YouPI-PG</strong>, checkout is
-                handled on the YouPI-PG UPI payment portal. Ai Media Bypass never collects or stores
+                handled on the YouPI-PG UPI payment portal. AI Content Remover never collects or stores
                 credit card numbers, bank passwords, or UPI PINs—we store only the merchant order
                 ID, payment session ID, and subscription status verified via signed YouPI-PG API
                 responses and HMAC-SHA256 webhooks.
@@ -79,8 +79,9 @@ export default function PrivacyPolicyPage() {
                 <p>
                 We do not sell or share your uploaded media or account records with third-party
                 advertisers. Free accounts receive 50 MB of workspace storage and archived media is
-                automatically deleted every 48 hours. Pro subscribers receive 250 MB of workspace
-                storage and 1-month (30-day) automatic retention. Only one account is allowed per
+                automatically deleted every 48 hours. Starter subscribers (₹89/mo · ~$0.96) receive
+                150 MB and Pro subscribers (₹249/mo · ~$2.69) receive 250 MB of workspace storage
+                with 1-month (30-day) automatic retention. Only one account is allowed per
                 IP address or device (verified using salted cryptographic hashes), and you may
                 manually clear your files at any time from Settings.
               </p>

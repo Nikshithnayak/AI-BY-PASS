@@ -146,6 +146,10 @@ export const env = {
     const mb = Number(process.env.MAX_WORKSPACE_STORAGE_MB || "50");
     return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
   },
+  get starterWorkspaceStorageBytes(): number {
+    const mb = Number(process.env.STARTER_WORKSPACE_STORAGE_MB || "150");
+    return (Number.isFinite(mb) && mb > 0 ? mb : 150) * 1024 * 1024;
+  },
   get proWorkspaceStorageBytes(): number {
     const mb = Number(process.env.PRO_WORKSPACE_STORAGE_MB || "250");
     return (Number.isFinite(mb) && mb > 0 ? mb : 250) * 1024 * 1024;
@@ -178,7 +182,7 @@ export const env = {
     return process.env.RESEND_API_KEY?.trim() || "";
   },
   get emailFrom(): string {
-    return process.env.EMAIL_FROM?.trim() || "no-reply@aimediabypass.local";
+    return process.env.EMAIL_FROM?.trim() || "no-reply@aicontentremover.in";
   },
   get freeDailyImageLimit(): number {
     const n = Number(process.env.FREE_DAILY_IMAGE_LIMIT || "2");
@@ -195,6 +199,22 @@ export const env = {
   get freeDailyAudioLimit(): number {
     const n = Number(process.env.FREE_DAILY_AUDIO_LIMIT || "2");
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
+  },
+  get starterMonthlyImageLimit(): number {
+    const n = Number(process.env.STARTER_MONTHLY_IMAGE_LIMIT || "20");
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 20;
+  },
+  get starterMonthlyVideoLimit(): number {
+    const n = Number(process.env.STARTER_MONTHLY_VIDEO_LIMIT || "10");
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 10;
+  },
+  get starterMonthlyDocumentLimit(): number {
+    const n = Number(process.env.STARTER_MONTHLY_DOCUMENT_LIMIT || "20");
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 20;
+  },
+  get starterMonthlyAudioLimit(): number {
+    const n = Number(process.env.STARTER_MONTHLY_AUDIO_LIMIT || "20");
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 20;
   },
   get youpiApiUrl(): string {
     const raw =
@@ -231,9 +251,17 @@ export const env = {
   get youpiCurrency(): string {
     return (process.env.YOUPI_CURRENCY?.trim() || "INR").toUpperCase();
   },
+  get youpiStarterAmount(): string {
+    const raw = process.env.YOUPI_STARTER_AMOUNT?.trim() || "89.00";
+    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "89.00";
+  },
+  get youpiProAmount(): string {
+    const raw = process.env.YOUPI_PRO_AMOUNT?.trim() || "249.00";
+    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "249.00";
+  },
   get youpiAmount(): string {
-    const raw = process.env.YOUPI_AMOUNT?.trim() || "85.00";
-    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "85.00";
+    const raw = process.env.YOUPI_AMOUNT?.trim() || this.youpiProAmount;
+    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "249.00";
   },
   get youpiAcceptObservedSuccess(): boolean {
     return (

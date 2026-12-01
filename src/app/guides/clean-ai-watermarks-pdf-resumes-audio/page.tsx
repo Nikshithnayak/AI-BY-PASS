@@ -65,7 +65,7 @@ export default function CleanWatermarksDocsAudioGuidePage() {
         <article className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
           <header className="space-y-3 border-b border-slate-200 pb-6">
             <p className="font-mono-tabular text-[11px] font-medium text-slate-400">
-              By Ai Media Bypass Engineering · Updated December 1, 2026
+              By AI Content Remover Engineering · Updated December 1, 2026
             </p>
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {TITLE}

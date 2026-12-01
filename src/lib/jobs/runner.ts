@@ -38,7 +38,9 @@ import {
   generateImageThumbnail,
   ImageEnhanceParamsSchema,
   ImageProcessParamsSchema,
+  ImageWatermarkParamsSchema,
   processImageBuffer,
+  removeImageWatermarkBuffer,
 } from "@/lib/media/image-processor";
 import {
   diffMetadataInspections,
@@ -53,6 +55,7 @@ import {
   processVideoFile,
   VideoEnhanceParamsSchema,
   VideoProcessParamsSchema,
+  VideoWatermarkParamsSchema,
 } from "@/lib/media/video-processor";
 
 const cancelledJobIds = new Set<string>();
@@ -123,7 +126,9 @@ export async function enqueueProcessingJob(input: {
     | "MEDIA_CONVERT"
     | "IMAGE_ENHANCE"
     | "AUDIO_PROCESS"
-    | "VIDEO_ENHANCE";
+    | "VIDEO_ENHANCE"
+    | "IMAGE_WATERMARK"
+    | "VIDEO_WATERMARK";
   params: Record<string, unknown>;
   batchId?: string | null;
   priority?: boolean;
@@ -168,7 +173,9 @@ export async function enqueueQuotaCheckedJob(input: {
     | "MEDIA_CONVERT"
     | "IMAGE_ENHANCE"
     | "AUDIO_PROCESS"
-    | "VIDEO_ENHANCE";
+    | "VIDEO_ENHANCE"
+    | "IMAGE_WATERMARK"
+    | "VIDEO_WATERMARK";
   mediaKind: QuotaMediaKind;
   params: Record<string, unknown>;
   batchId?: string | null;
@@ -453,15 +460,20 @@ async function executeJob(jobId: string) {
 
     if (job.asset.mediaType === "IMAGE") {
       const isEnhance = job.jobType === "IMAGE_ENHANCE";
+      const isWatermark = job.jobType === "IMAGE_WATERMARK";
       const enhanceParams = isEnhance
         ? ImageEnhanceParamsSchema.parse(parsedParams)
+        : null;
+      const watermarkParams = isWatermark
+        ? ImageWatermarkParamsSchema.parse(parsedParams)
         : null;
 
       let sourceKey = job.asset.storageKey;
       let sourceFormat = job.asset.format;
-      if (enhanceParams?.versionId) {
+      const requestedVersionId = enhanceParams?.versionId ?? watermarkParams?.versionId;
+      if (requestedVersionId) {
         const ver = await prisma.mediaVersion.findFirst({
-          where: { id: enhanceParams.versionId, assetId: job.assetId },
+          where: { id: requestedVersionId, assetId: job.assetId },
         });
         if (ver && ver.mimeType.startsWith("image/")) {
           sourceKey = ver.storageKey;
@@ -478,6 +490,7 @@ async function executeJob(jobId: string) {
 
       if (
         !isEnhance &&
+        !isWatermark &&
         beforeInspection.provenance.manifestPresent &&
         parsedParams.stripMetadata !== false &&
         !parsedParams.consentToDropProvenance
@@ -491,11 +504,13 @@ async function executeJob(jobId: string) {
         where: { id: jobId },
         data: {
           progress: 35,
-          statusDetail: isEnhance
-            ? enhanceParams?.mode === "upscale2x"
-              ? "Upscaling 2× HD & enhancing clarity"
-              : "Enhancing image clarity & micro-contrast"
-            : "Processing image pixels & metadata",
+          statusDetail: isWatermark
+            ? "Removing visible corner / Gemini watermark & AI tags"
+            : isEnhance
+              ? enhanceParams?.mode === "upscale2x"
+                ? "Upscaling 2× HD & enhancing clarity"
+                : "Enhancing image clarity & micro-contrast"
+              : "Processing image pixels & metadata",
         },
       });
 
@@ -507,9 +522,11 @@ async function executeJob(jobId: string) {
             : sourceFormat,
         stripMetadata: parsedParams.stripMetadata !== false,
       });
-      const processed = enhanceParams
-        ? await enhanceImageBuffer(srcBuf, sourceFormat, enhanceParams)
-        : await processImageBuffer(srcBuf, job.asset.format, imgParams);
+      const processed = watermarkParams
+        ? await removeImageWatermarkBuffer(srcBuf, sourceFormat, watermarkParams)
+        : enhanceParams
+          ? await enhanceImageBuffer(srcBuf, sourceFormat, enhanceParams)
+          : await processImageBuffer(srcBuf, job.asset.format, imgParams);
 
       if (cancelledJobIds.has(jobId)) return;
 
@@ -874,15 +891,20 @@ async function executeJob(jobId: string) {
 
     // VIDEO processing branch
     const isVideoEnhance = job.jobType === "VIDEO_ENHANCE";
+    const isVideoWatermark = job.jobType === "VIDEO_WATERMARK";
     const videoEnhanceParams = isVideoEnhance
       ? VideoEnhanceParamsSchema.parse(parsedParams)
+      : null;
+    const videoWatermarkParams = isVideoWatermark
+      ? VideoWatermarkParamsSchema.parse(parsedParams)
       : null;
 
     let videoSourceKey = job.asset.storageKey;
     let videoSourceFormat = job.asset.format;
-    if (videoEnhanceParams?.versionId) {
+    const videoVersionId = videoEnhanceParams?.versionId ?? videoWatermarkParams?.versionId;
+    if (videoVersionId) {
       const ver = await prisma.mediaVersion.findFirst({
-        where: { id: videoEnhanceParams.versionId, assetId: job.assetId },
+        where: { id: videoVersionId, assetId: job.assetId },
       });
       if (ver && ver.mimeType.startsWith("video/")) {
         videoSourceKey = ver.storageKey;
@@ -903,6 +925,7 @@ async function executeJob(jobId: string) {
 
     if (
       !isVideoEnhance &&
+      !isVideoWatermark &&
       beforeInspection.provenance.manifestPresent &&
       parsedParams.stripMetadata !== false &&
       !parsedParams.consentToDropProvenance
@@ -912,7 +935,7 @@ async function executeJob(jobId: string) {
       );
     }
 
-    const vidParams = videoEnhanceParams
+    const vidParams = videoWatermarkParams
       ? VideoProcessParamsSchema.parse({
           format: "mp4",
           codec: "h264",
@@ -920,12 +943,29 @@ async function executeJob(jobId: string) {
           audioMode: "aac",
           stripMetadata: true,
           losslessRemux: false,
-          aiDeepClean: false,
-          enhanceMode: videoEnhanceParams.mode,
+          aiDeepClean: true,
+          watermarkPreset: videoWatermarkParams.preset,
+          watermarkX: videoWatermarkParams.xPct,
+          watermarkY: videoWatermarkParams.yPct,
+          watermarkW: videoWatermarkParams.wPct,
+          watermarkH: videoWatermarkParams.hPct,
           consentToDropProvenance: true,
-          label: videoEnhanceParams.label,
+          label: videoWatermarkParams.label || "Video Watermark & AI Wash",
         })
-      : VideoProcessParamsSchema.parse(parsedParams);
+      : videoEnhanceParams
+        ? VideoProcessParamsSchema.parse({
+            format: "mp4",
+            codec: "h264",
+            crf: 18,
+            audioMode: "aac",
+            stripMetadata: true,
+            losslessRemux: false,
+            aiDeepClean: false,
+            enhanceMode: videoEnhanceParams.mode,
+            consentToDropProvenance: true,
+            label: videoEnhanceParams.label,
+          })
+        : VideoProcessParamsSchema.parse(parsedParams);
     const outputPath = path.join(tempDir, `output.${vidParams.format}`);
     const thumbPath = path.join(tempDir, `thumb.webp`);
 

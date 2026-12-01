@@ -6,6 +6,31 @@ import { getWorkspaceStorageUsedBytes } from "@/lib/workspace-usage";
 
 export async function GET() {
   const ctx = await getOptionalAuthContext();
+  const publicTiers = {
+    starter: {
+      plan: "STARTER",
+      name: "Starter Creator",
+      inr: env.youpiStarterAmount,
+      usdApprox: "0.96",
+      storageMb: Math.round(env.starterWorkspaceStorageBytes / (1024 * 1024)),
+      retentionDays: Math.round(env.proArchiveRetentionHours / 24),
+      limits: {
+        images: env.starterMonthlyImageLimit,
+        videos: env.starterMonthlyVideoLimit,
+        documents: env.starterMonthlyDocumentLimit,
+        audio: env.starterMonthlyAudioLimit,
+      },
+    },
+    pro: {
+      plan: "PRO",
+      name: "Pro Unlimited",
+      inr: env.youpiProAmount,
+      usdApprox: "2.69",
+      storageMb: Math.round(env.proWorkspaceStorageBytes / (1024 * 1024)),
+      retentionDays: Math.round(env.proArchiveRetentionHours / 24),
+    },
+  };
+
   if (!ctx) {
     return NextResponse.json({
       authenticated: false,
@@ -13,10 +38,12 @@ export async function GET() {
       workspace: null,
       billing: null,
       googleOAuthConfigured: env.googleOAuthEnabled,
+      tiers: publicTiers,
       freeLimits: {
         images: env.freeDailyImageLimit,
         videos: env.freeDailyVideoLimit,
         documents: env.freeDailyDocumentLimit,
+        audio: env.freeDailyAudioLimit,
       },
     });
   }
@@ -35,10 +62,12 @@ export async function GET() {
     },
     billing,
     googleOAuthConfigured: env.googleOAuthEnabled,
+    tiers: billing.tiers,
     freeLimits: {
       images: env.freeDailyImageLimit,
       videos: env.freeDailyVideoLimit,
       documents: env.freeDailyDocumentLimit,
+      audio: env.freeDailyAudioLimit,
     },
   });
 }

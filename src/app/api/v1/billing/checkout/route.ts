@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 
 const CheckoutSchema = z.object({
   provider: z.enum(["youpi-pg"]).optional().default("youpi-pg"),
+  plan: z.enum(["STARTER", "PRO"]).optional().default("PRO"),
   method: z.enum(["UPI", "MANUAL_UPI"]).optional(),
 });
 
@@ -28,10 +29,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const session = await createYoupiCheckoutSession(
-      auth.ctx.user,
-      parsed.data.method
-    );
+    const session = await createYoupiCheckoutSession(auth.ctx.user, {
+      plan: parsed.data.plan,
+      method: parsed.data.method,
+    });
     return NextResponse.json(session);
   } catch (err) {
     return apiError(

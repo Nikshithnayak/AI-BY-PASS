@@ -6,7 +6,7 @@ import { StudioBar } from "@/components/StudioBar";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms for Ai Media Bypass covering Free 50 MB (48h delete) and Pro 250 MB (1-month) accounts and acceptable use.",
+    "Terms for AI Content Remover covering Free 50 MB (48h delete), Starter ₹89 (~$0.96), and Pro Unlimited ₹249 (~$2.69) accounts.",
   alternates: { canonical: "/terms" },
 };
 
@@ -36,7 +36,7 @@ export default function TermsOfServicePage() {
                 1. Service Scope &amp; Honest Disclosures
               </h2>
               <p>
-                <strong>Ai Media Bypass</strong> provides digital image and video inspection,
+                <strong>AI Content Remover</strong> provides digital image and video inspection,
                 metadata stripping, resizing, format conversion, and encoding utilities. Modifying or
                 stripping metadata can invalidate existing C2PA Content Credentials; the workbench
                 explicitly discloses provenance changes before export. We do not fabricate hardware
@@ -49,23 +49,26 @@ export default function TermsOfServicePage() {
                 2. Accounts &amp; Usage Quotas
               </h2>
               <p>
-                Free accounts include up to 2 image scrubs/exports, 2 document cleans, and 1 video
-                render per UTC day, 50 MB of workspace storage, and automatic deletion of archived
-                media every 48 hours. Pro subscribers ($1/mo via YouPI-PG) receive 250 MB of
-                workspace storage, 1-month (30-day) retention, priority queue processing, and
-                unlimited daily usage. Only one account may be created per IP address or device.
+                Free accounts include up to 2 image scrubs/exports, 2 document cleans, 2 audio
+                cleans, and 1 video render per UTC day, 50 MB of workspace storage, and automatic
+                deletion every 48 hours (excluding AI Enhance &amp; Visible Watermark Removal).
+                Starter subscribers (₹89/mo · ~$0.96) receive 20 images, 10 videos, 20 docs, 20 audio
+                tracks/mo, 150 MB storage &amp; AI enhancers. Pro subscribers (₹249/mo · ~$2.69)
+                receive 250 MB of workspace storage, 1-month (30-day) retention, priority queue
+                processing, and unlimited usage. Only one account may be created per IP address or
+                device.
               </p>
             </section>
 
             <section className="space-y-1.5">
               <h2 className="font-display text-sm font-bold text-slate-900">
-                3. Pro Subscriptions &amp; UPI Payments (YouPI-PG)
+                3. Subscriptions &amp; UPI Payments (YouPI-PG)
               </h2>
               <p>
-                Pro Unlimited access removes daily image and video limits for a 30-day period upon
-                confirmed payment through <strong>YouPI-PG</strong> (priced at $1/month USD or the
-                configured INR equivalent shown at checkout). Pro access activates once payment is
-                reconciled/confirmed by the payment gateway webhook or server-side verification on{" "}
+                Starter (₹89/mo · ~$0.96) and Pro Unlimited (₹249/mo · ~$2.69) activate for a 30-day
+                period upon confirmed payment through <strong>YouPI-PG</strong>. Access activates once
+                payment is reconciled/confirmed by the payment gateway webhook or server-side
+                verification on{" "}
                 <Link href="/billing" className="font-semibold text-[#2563EB] hover:underline">
                   Plans &amp; Billing
                 </Link>

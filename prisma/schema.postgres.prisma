@@ -31,6 +31,7 @@ model User {
   settings            UserSetting?
   subscription        Subscription?
   dailyQuotas         DailyQuotaUsage[]
+  monthlyQuotas       MonthlyQuotaUsage[]
   auditLogs           AuditLog[]
 
   @@index([signupIpHash])
@@ -284,14 +285,15 @@ model AuditLog {
 model Subscription {
   id                     String    @id @default(cuid())
   userId                 String    @unique
-  plan                   String    @default("FREE") // FREE | PRO
+  plan                   String    @default("FREE") // FREE | STARTER | PRO
+  pendingPlan            String?   // STARTER | PRO (most recent initiated checkout)
   status                 String    @default("INACTIVE") // INACTIVE | ACTIVE | PAST_DUE | CANCELED
   provider               String?   // youpi-pg
   providerCustomerId     String?
   providerSubscriptionId String?
   providerOrderId        String?
   providerPaymentId      String?
-  amountUsdCents         Int       @default(100)
+  amountUsdCents         Int       @default(96)
   currentPeriodEnd       DateTime?
   cancelAtPeriodEnd      Boolean   @default(false)
   createdAt              DateTime  @default(now())
@@ -319,6 +321,23 @@ model DailyQuotaUsage {
 
   @@unique([userId, dateKey])
   @@index([dateKey])
+}
+
+model MonthlyQuotaUsage {
+  id            String   @id @default(cuid())
+  userId        String
+  monthKey      String   // YYYY-MM (UTC)
+  imageCount    Int      @default(0)
+  videoCount    Int      @default(0)
+  documentCount Int      @default(0)
+  audioCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, monthKey])
+  @@index([monthKey])
 }
 
 model PaymentWebhookEvent {

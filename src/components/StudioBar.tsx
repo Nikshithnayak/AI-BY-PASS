@@ -27,7 +27,8 @@ interface AuthSnapshot {
     storageUsedBytes?: number;
   } | null;
   billing: {
-    plan: "FREE" | "PRO";
+    plan: "FREE" | "STARTER" | "PRO";
+    isPaid?: boolean;
     isPro: boolean;
     quota: {
       imageUsed: number;
@@ -154,20 +155,18 @@ export function StudioBar({
 
         <span
           title={ffmpegOk ? "FFmpeg & Sharp online" : "Checking engine status"}
-          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${
-            ffmpegOk === false
-              ? "border-rose-200 bg-rose-50 text-rose-700"
-              : "border-emerald-200 bg-emerald-50 text-emerald-700"
-          }`}
+          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium xl:inline-flex ${ffmpegOk === false
+            ? "border-rose-200 bg-rose-50 text-rose-700"
+            : "border-emerald-200 bg-emerald-50 text-emerald-700"
+            }`}
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              ffmpegOk === true
-                ? "bg-emerald-500"
-                : ffmpegOk === false
-                  ? "bg-rose-500"
-                  : "bg-slate-400"
-            }`}
+            className={`h-1.5 w-1.5 rounded-full ${ffmpegOk === true
+              ? "bg-emerald-500"
+              : ffmpegOk === false
+                ? "bg-rose-500"
+                : "bg-slate-400"
+              }`}
           />
           {ffmpegOk === false ? "FFmpeg missing" : "Engine Ready"}
         </span>
@@ -185,11 +184,10 @@ export function StudioBar({
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-[28px] flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-2.5 ${
-                active
-                  ? "font-semibold text-slate-900"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`relative flex min-h-[28px] flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-2.5 ${active
+                ? "font-semibold text-slate-900"
+                : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               {active ? (
                 <motion.span
@@ -230,16 +228,23 @@ export function StudioBar({
 
             <Link
               href="/billing"
-              title="Daily Free Quota & $1/mo Pro Plan"
+              title="Quota & Plans (Starter ₹89 · Pro ₹249)"
               className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold transition-colors md:inline-flex ${
                 authInfo.billing.isPro
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  : authInfo.billing.plan === "STARTER"
+                    ? "border-blue-200 bg-blue-50 text-[#2563EB] hover:bg-blue-100"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
               }`}
             >
               <Sparkles className="h-3 w-3 text-[#2563EB]" />
               {authInfo.billing.isPro ? (
                 <span>PRO</span>
+              ) : authInfo.billing.plan === "STARTER" ? (
+                <span>
+                  STARTER · {authInfo.billing.quota.imageUsed}/{authInfo.billing.quota.imageLimit} IMG ·{" "}
+                  {authInfo.billing.quota.videoUsed}/{authInfo.billing.quota.videoLimit} VID
+                </span>
               ) : (
                 <span>
                   {authInfo.billing.quota.imageUsed}/{authInfo.billing.quota.imageLimit} IMG ·{" "}

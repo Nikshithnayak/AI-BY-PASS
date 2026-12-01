@@ -177,6 +177,9 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
       "/robots.txt",
       "/sitemap.xml",
       "/manifest.webmanifest",
+      "/favicon.ico",
+      "/icon-192.png",
+      "/logo-icon.png",
     ]) {
       const pageRes = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
       expect(pageRes.status).toBe(200);
@@ -337,6 +340,21 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
       headers: { Cookie: cookieB },
     });
     expect(isolatedCheck.status).toBe(404);
+
+    // Free plan locks AI Enhance & Visible Watermark Remover (402 SUBSCRIPTION_REQUIRED)
+    const freeEnhanceGate = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/enhance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({ mode: "clarity" }),
+    });
+    expect(freeEnhanceGate.status).toBe(402);
+
+    const freeWatermarkGate = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/watermark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({ preset: "gemini_br" }),
+    });
+    expect(freeWatermarkGate.status).toBe(402);
 
     // Image #1/2 (lossless scrub)
     const scrubRes = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/metadata/scrub`, {

@@ -3,6 +3,10 @@ import fsp from "node:fs/promises";
 import { z } from "zod";
 import { env } from "@/lib/env";
 import { inspectVideoFile } from "./metadata";
+import {
+  resolveWatermarkPixelRect,
+  WatermarkPresetSchema,
+} from "./watermark-region";
 
 export const VideoProcessParamsSchema = z.object({
   format: z.enum(["mp4", "mov", "webm"]).default("mp4"),
@@ -16,6 +20,11 @@ export const VideoProcessParamsSchema = z.object({
   losslessRemux: z.boolean().default(false),
   aiDeepClean: z.boolean().default(false),
   enhanceMode: z.enum(["none", "hd", "4k60"]).default("none"),
+  watermarkPreset: WatermarkPresetSchema.default("none"),
+  watermarkX: z.number().min(0).max(96).optional(),
+  watermarkY: z.number().min(0).max(96).optional(),
+  watermarkW: z.number().min(2).max(60).optional(),
+  watermarkH: z.number().min(2).max(60).optional(),
   customSoftware: z.string().max(120).optional(),
   consentToDropProvenance: z.boolean().default(false),
   label: z.string().max(120).optional(),
@@ -23,6 +32,18 @@ export const VideoProcessParamsSchema = z.object({
 
 export const VideoEnhanceParamsSchema = z.object({
   mode: z.enum(["hd", "4k60"]).default("hd"),
+  versionId: z.string().optional(),
+  label: z.string().max(120).optional(),
+});
+
+export const VideoWatermarkParamsSchema = z.object({
+  preset: WatermarkPresetSchema.refine((p) => p !== "none", {
+    message: "Select a watermark corner or custom region",
+  }).default("br"),
+  xPct: z.number().min(0).max(96).optional(),
+  yPct: z.number().min(0).max(96).optional(),
+  wPct: z.number().min(2).max(60).optional(),
+  hPct: z.number().min(2).max(60).optional(),
   versionId: z.string().optional(),
   label: z.string().max(120).optional(),
 });
@@ -106,6 +127,7 @@ export function buildFfmpegArgs(
   const canRemux =
     params.losslessRemux &&
     !params.aiDeepClean &&
+    params.watermarkPreset === "none" &&
     !params.width &&
     !params.height &&
     params.format !== "webm";
@@ -136,6 +158,28 @@ export function buildFfmpegArgs(
 
   // Video filter construction using validated integers only
   const vfParts: string[] = [];
+
+  if (
+    params.watermarkPreset !== "none" &&
+    sourceInfo?.width &&
+    sourceInfo?.height
+  ) {
+    const delogoRect = resolveWatermarkPixelRect({
+      preset: params.watermarkPreset,
+      xPct: params.watermarkX,
+      yPct: params.watermarkY,
+      wPct: params.watermarkW,
+      hPct: params.watermarkH,
+      width: sourceInfo.width,
+      height: sourceInfo.height,
+    });
+    if (delogoRect) {
+      vfParts.push(
+        `delogo=x=${delogoRect.x}:y=${delogoRect.y}:w=${delogoRect.w}:h=${delogoRect.h}:show=0`
+      );
+    }
+  }
+
   if (params.width && params.height) {
     const w = params.width - (params.width % 2);
     const h = params.height - (params.height % 2);
@@ -161,7 +205,10 @@ export function buildFfmpegArgs(
     (sourceInfo?.width ?? 0) >= 256 &&
     (sourceInfo?.height ?? 0) >= 256
   ) {
-    vfParts.push("crop=iw-4:ih-4:2:2", "scale=trunc(iw/2)*2:trunc(ih/2)*2");
+    vfParts.push(
+      "crop=iw-4:ih-4:2:2",
+      "scale=trunc(iw*1.01/2)*2:trunc(ih*1.01/2)*2:flags=lanczos"
+    );
   } else {
     vfParts.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");
   }
@@ -170,7 +217,6 @@ export function buildFfmpegArgs(
     const srcW = sourceInfo?.width ?? 1280;
     const targetW = Math.min(3840, Math.max(1920, srcW * 2));
     const evenW = targetW - (targetW % 2);
-    vfParts.length = 0;
     vfParts.push(
       `scale=${evenW}:-2:flags=lanczos`,
       "fps=60",
@@ -185,7 +231,11 @@ export function buildFfmpegArgs(
       "eq=contrast=1.04:saturation=1.06"
     );
   } else if (params.aiDeepClean) {
-    vfParts.push("hqdn3d=1.2:1.0:2:2", "eq=contrast=1.01:saturation=1.01");
+    vfParts.push(
+      "hqdn3d=1.2:1.0:2:2",
+      "noise=alls=1.4:allf=t",
+      "eq=contrast=1.015:saturation=1.02:gamma=1.01"
+    );
   }
 
   args.push("-vf", vfParts.join(","));
@@ -209,6 +259,9 @@ export function buildFfmpegArgs(
       "-pix_fmt",
       "yuv420p"
     );
+    if (params.stripMetadata && (params.format === "mp4" || params.format === "mov")) {
+      args.push("-bsf:v", "filter_units=remove_types=6");
+    }
   } else if (effectiveCodec === "h265") {
     args.push(
       "-c:v",
@@ -222,6 +275,9 @@ export function buildFfmpegArgs(
       "-tag:v",
       "hvc1"
     );
+    if (params.stripMetadata && (params.format === "mp4" || params.format === "mov")) {
+      args.push("-bsf:v", "filter_units=remove_types=39|40");
+    }
   } else {
     args.push(
       "-c:v",
@@ -239,14 +295,20 @@ export function buildFfmpegArgs(
     );
   }
 
-  // Audio stream handling
+  // Audio stream handling — sanitize ultrasonic bands when AI deep-cleaning Reels
   if (params.audioMode === "strip" || !hasAudio) {
     args.push("-an");
   } else if (params.format === "webm" || params.audioMode === "opus") {
+    if (params.aiDeepClean) {
+      args.push("-af", "highpass=f=30,lowpass=f=18500,asetrate=44100*1.0007,aresample=44100,atempo=0.9993");
+    }
     args.push("-c:a", "libopus", "-b:a", "128k");
   } else if (params.audioMode === "keep" && !params.aiDeepClean) {
     args.push("-c:a", "copy");
   } else {
+    if (params.aiDeepClean) {
+      args.push("-af", "highpass=f=30,lowpass=f=18500,asetrate=44100*1.0007,aresample=44100,atempo=0.9993");
+    }
     args.push("-c:a", "aac", "-b:a", "160k", "-ar", "48000");
   }
 

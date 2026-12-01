@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
-  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -16,11 +14,13 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eraser,
   FileText,
   Film,
   Image as ImageIcon,
   Layers,
   Loader2,
+  Lock,
   LogIn,
   Music,
   Plus,
@@ -38,9 +38,74 @@ import {
   SYSTEM_IMAGE_PRESETS,
   SYSTEM_VIDEO_PRESETS,
 } from "@/lib/presets";
-import { CanvasCompare, sizeDeltaLabel } from "@/components/CanvasCompare";
-import { InteractiveSampleDemo } from "@/components/InteractiveSampleDemo";
+import {
+  CanvasCompare,
+  sizeDeltaLabel,
+  type WatermarkOverlayBox,
+} from "@/components/CanvasCompare";
 import { StudioBar } from "@/components/StudioBar";
+
+type HeroCategory = "image" | "video" | "audio" | "document";
+
+const ALL_ACCEPTED_TYPES =
+  "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/*,.mp3,.wav,.m4a,.ogg,.flac,application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+const HERO_CATEGORIES: Array<{
+  id: HeroCategory;
+  label: string;
+  badge: string;
+  headline: string;
+  subcopy: string;
+  formats: string[];
+  accept: string;
+  ctaLabel: string;
+}> = [
+  {
+    id: "image",
+    label: "Images",
+    badge: "AI Photos · Logos · Gemini Marks",
+    headline: "Remove AI Metadata, Gemini Watermarks & Restore HD Clarity",
+    subcopy:
+      "Strip C2PA Content Credentials, Stable Diffusion / OpenAI / Flux prompt chunks, EXIF GPS tags, and visible corner watermarks cleanly.",
+    formats: ["JPEG", "PNG", "WebP"],
+    accept: "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
+    ctaLabel: "Select Images",
+  },
+  {
+    id: "video",
+    label: "Videos & Reels",
+    badge: "Reels · Shorts · AI Clips",
+    headline: "Deep-Clean Reels & Videos: SEI Stripping, Delogo & 4K Boost",
+    subcopy:
+      "Remove H.264/HEVC encoder SEI atoms, strip C2PA boxes, erase corner watermarks with delogo reconstruction, and add subtle organic grain & audio wash.",
+    formats: ["MP4", "MOV", "WebM"],
+    accept: "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm",
+    ctaLabel: "Select Videos & Reels",
+  },
+  {
+    id: "audio",
+    label: "Music & Voice",
+    badge: "ElevenLabs · Suno · Voiceovers",
+    headline: "Clean AI Voice & Music Tags Without Fidelity Loss",
+    subcopy:
+      "Strip ID3/BEXT generator headers and attenuate 20kHz+ synthetic carrier signatures while keeping vocals and music punchy.",
+    formats: ["MP3", "WAV", "M4A", "OGG", "FLAC"],
+    accept: "audio/*,.mp3,.wav,.m4a,.ogg,.flac",
+    ctaLabel: "Select Music or Voice",
+  },
+  {
+    id: "document",
+    label: "Docs & PPTX",
+    badge: "Resumes · PDF · Word · Slides",
+    headline: "Scrub PDF, DOCX & PPTX Watermarks & Creator Fingerprints",
+    subcopy:
+      "Remove invisible zero-width Unicode tokens, homoglyphs, w:rsid trails, and PieceInfo generator markers while keeping ATS formatting intact.",
+    formats: ["PDF", "DOCX", "PPTX"],
+    accept:
+      "application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ctaLabel: "Select PDF, DOCX or PPTX",
+  },
+];
 
 interface MediaVersionItem {
   id: string;
@@ -217,22 +282,14 @@ function resolveMime(file: File): string {
   return "image/jpeg";
 }
 
-function AssetQueryBridge({
-  onAssetId,
-}: {
-  onAssetId: (assetId: string | null) => void;
-}) {
-  const searchParams = useSearchParams();
-  const assetId = searchParams.get("assetId");
-  useEffect(() => {
-    onAssetId(assetId);
-  }, [assetId, onAssetId]);
-  return null;
-}
-
 export function Workbench() {
   const [requestedId, setRequestedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("assetId");
+    if (id) setRequestedId(id);
+  }, []);
 
   const [assets, setAssets] = useState<MediaAssetItem[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
@@ -297,6 +354,15 @@ export function Workbench() {
   } | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [userPlan, setUserPlan] = useState<"FREE" | "STARTER" | "PRO">("FREE");
+  const [canUsePaidTools, setCanUsePaidTools] = useState(false);
+  const [heroCategory, setHeroCategory] = useState<HeroCategory>("image");
+  const [wmPreset, setWmPreset] = useState<"gemini_br" | "br" | "bl" | "tr" | "tl" | "custom">("gemini_br");
+  const [wmXPct, setWmXPct] = useState("78");
+  const [wmYPct, setWmYPct] = useState("86");
+  const [wmWPct, setWmWPct] = useState("20");
+  const [wmHPct, setWmHPct] = useState("12");
+  const [showWmPreview, setShowWmPreview] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
 
@@ -307,11 +373,16 @@ export function Workbench() {
         const me = await meRes.json().catch(() => null);
         if (!me?.authenticated) {
           setAuthenticated(false);
+          setUserPlan("FREE");
+          setCanUsePaidTools(false);
           setAssets([]);
           setSelectedId("");
           return;
         }
         setAuthenticated(true);
+        const plan = (me?.billing?.plan as "FREE" | "STARTER" | "PRO" | undefined) ?? "FREE";
+        setUserPlan(plan);
+        setCanUsePaidTools(Boolean(me?.billing?.isPaid || plan === "STARTER" || plan === "PRO"));
 
         const res = await fetch("/api/v1/media?limit=60");
         if (res.status === 401) {
@@ -488,12 +559,16 @@ export function Workbench() {
     }
   }
 
-  function triggerFilePicker() {
+  function triggerFilePicker(customAccept?: string) {
     if (authenticated === false) {
       setAuthModalOpen(true);
       return;
     }
-    fileInputRef.current?.click();
+    if (fileInputRef.current) {
+      fileInputRef.current.accept =
+        typeof customAccept === "string" ? customAccept : ALL_ACCEPTED_TYPES;
+      fileInputRef.current.click();
+    }
   }
 
   function handleFileList(list: FileList | null) {
@@ -542,6 +617,40 @@ export function Workbench() {
     const json = await res.json();
     if (!res.ok) {
       handleProcessFailure(res.status, json, "Image enhancement failed");
+      return;
+    }
+    window.dispatchEvent(new Event("amb:refresh-bar"));
+    setActiveJob(json.job);
+  }
+
+  async function runWatermarkRemover() {
+    if (!currentAsset) return;
+    setError(null);
+    const effectivePreset =
+      currentAsset.mediaType === "VIDEO" && wmPreset === "gemini_br"
+        ? "br"
+        : wmPreset;
+    const sourceVersionId =
+      activeVersion &&
+      ((currentAsset.mediaType === "IMAGE" && activeVersion.mimeType.startsWith("image/")) ||
+        (currentAsset.mediaType === "VIDEO" && activeVersion.mimeType.startsWith("video/")))
+        ? activeVersion.id
+        : undefined;
+    const res = await fetch(`/api/v1/media/${currentAsset.id}/watermark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        preset: effectivePreset,
+        xPct: effectivePreset === "custom" ? Number(wmXPct) : undefined,
+        yPct: effectivePreset === "custom" ? Number(wmYPct) : undefined,
+        wPct: effectivePreset === "custom" ? Number(wmWPct) : undefined,
+        hPct: effectivePreset === "custom" ? Number(wmHPct) : undefined,
+        versionId: sourceVersionId,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      handleProcessFailure(res.status, json, "Watermark removal failed");
       return;
     }
     window.dispatchEvent(new Event("amb:refresh-bar"));
@@ -785,6 +894,24 @@ export function Workbench() {
   const signalsDetected =
     (meta?.before?.summary?.totalFields ?? 0) + (hasC2pa ? 1 : 0);
 
+  const currentHero =
+    HERO_CATEGORIES.find((c) => c.id === heroCategory) ?? HERO_CATEGORIES[0];
+
+  const activeWatermarkBox: WatermarkOverlayBox | null = useMemo(() => {
+    if (!showWmPreview || currentAsset?.mediaType !== "IMAGE") return null;
+    if (wmPreset === "gemini_br") return { xPct: 86.7, yPct: 87.7, wPct: 12.5, hPct: 11.5 };
+    if (wmPreset === "br") return { xPct: 78.5, yPct: 86.5, wPct: 20, hPct: 12 };
+    if (wmPreset === "bl") return { xPct: 1.5, yPct: 86.5, wPct: 20, hPct: 12 };
+    if (wmPreset === "tr") return { xPct: 78.5, yPct: 1.5, wPct: 20, hPct: 12 };
+    if (wmPreset === "tl") return { xPct: 1.5, yPct: 1.5, wPct: 20, hPct: 12 };
+    return {
+      xPct: Math.max(0, Math.min(96, Number(wmXPct) || 78)),
+      yPct: Math.max(0, Math.min(96, Number(wmYPct) || 86)),
+      wPct: Math.max(2, Math.min(60, Number(wmWPct) || 18)),
+      hPct: Math.max(2, Math.min(60, Number(wmHPct) || 12)),
+    };
+  }, [showWmPreview, currentAsset?.mediaType, wmPreset, wmXPct, wmYPct, wmWPct, wmHPct]);
+
   return (
     <div
       onDragOver={(e) => {
@@ -795,18 +922,14 @@ export function Workbench() {
         if (e.currentTarget === e.target) setDragActive(false);
       }}
       onDrop={onDrop}
-      className={`flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900 ${
-        currentAsset ? "lg:h-screen lg:overflow-hidden" : ""
-      }`}
+      className={`flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900 ${currentAsset ? "lg:h-screen lg:overflow-hidden" : ""
+        }`}
     >
-      <Suspense fallback={null}>
-        <AssetQueryBridge onAssetId={setRequestedId} />
-      </Suspense>
       <input
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/*,.mp3,.wav,.m4a,.ogg,.flac,application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        accept={ALL_ACCEPTED_TYPES}
         className="hidden"
         onChange={(e) => {
           handleFileList(e.target.files);
@@ -815,7 +938,7 @@ export function Workbench() {
       />
 
       <StudioBar
-        onAddMedia={triggerFilePicker}
+        onAddMedia={() => triggerFilePicker()}
         rightSlot={
           currentAsset ? (
             <a
@@ -903,35 +1026,72 @@ export function Workbench() {
           />
 
           <div className="relative z-10 w-full max-w-5xl space-y-6">
-            <div className="mx-auto max-w-2xl text-center">
+            <div className="mx-auto max-w-3xl text-center">
               <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#2563EB] shadow-2xs backdrop-blur-xs">
                 <Sparkles className="h-3 w-3" />
-                <span>Images · Videos · Audio · PDF / DOCX / PPTX</span>
+                <span>AI Content Remover · Private Creator Studio</span>
               </p>
               <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                Clean AI Watermarks, Metadata &amp; Voice Tags in One Click
+                {currentHero.headline}
               </h1>
-              <p className="text-pretty-body mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                Inspect hidden C2PA credentials, PNG prompts, H.264 SEI atoms, ElevenLabs/Suno
-                audio headers, and Unicode text watermarks—strip them cleanly and boost output
-                clarity.
+              <p className="text-pretty-body mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+                {currentHero.subcopy}
               </p>
+
+              {/* 4 Dedicated Workspace Category Tabs */}
+              <div
+                role="tablist"
+                aria-label="Choose media category"
+                className="mx-auto mt-5 grid max-w-2xl grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/90 bg-white/85 p-1.5 shadow-xs backdrop-blur-xs sm:grid-cols-4"
+              >
+                {HERO_CATEGORIES.map((cat) => {
+                  const selected = cat.id === heroCategory;
+                  const Icon =
+                    cat.id === "image"
+                      ? ImageIcon
+                      : cat.id === "video"
+                        ? Film
+                        : cat.id === "audio"
+                          ? Music
+                          : FileText;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setHeroCategory(cat.id)}
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                        selected
+                          ? "bg-[#2563EB] text-white shadow-xs"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-[1.06fr_0.94fr] lg:items-stretch">
-              {/* Interactive Dropzone */}
+              {/* Category-Specific Dropzone */}
               <div className="liquid-glass-card flex flex-col justify-between rounded-2xl border border-white/80 p-5 sm:p-7">
                 <div className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white/75 px-5 py-8 text-center transition hover:border-[#2563EB]">
                   <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-100">
                     <UploadCloud className="h-6 w-6" />
                   </div>
 
-                  <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
-                    Drop files to audit AI Risk Score &amp; clean
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                    {currentHero.badge}
+                  </p>
+                  <h2 className="font-display mt-1 text-lg font-bold tracking-tight text-slate-900">
+                    Drop {currentHero.label} to inspect &amp; clean
                   </h2>
                   <p className="text-pretty-body mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
-                    Keeps originals safe in your private workspace while creating clean JPG, PNG,
-                    WebP, MP4, MP3, WAV, M4A, PDF, DOCX, or PPTX exports.
+                    Keeps your original safe in private storage while creating a clean export ready
+                    for direct download.
                   </p>
 
                   {authenticated === false ? (
@@ -954,30 +1114,107 @@ export function Workbench() {
                   ) : (
                     <button
                       type="button"
-                      onClick={triggerFilePicker}
+                      onClick={() => triggerFilePicker(currentHero.accept)}
                       className="mt-5 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
                     >
                       <Plus className="h-4 w-4" />
-                      Select Media, Audio or Documents
+                      {currentHero.ctaLabel}
                     </button>
                   )}
 
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium text-slate-600">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5">JPEG · PNG · WebP</span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5">MP4 · MOV · WebM</span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5">MP3 · WAV · M4A · FLAC</span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5">PDF · DOCX · PPTX</span>
+                    {currentHero.formats.map((fmt) => (
+                      <span key={fmt} className="rounded-md bg-slate-100 px-2 py-0.5">
+                        {fmt}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
                 <p className="mt-3 text-center text-[11px] font-medium text-slate-500">
-                  Free: 50 MB storage (48h auto-delete) · Pro ($1/mo): 250 MB storage, 1-month
-                  retention &amp; 4K 60fps Enhancer
+                  Free: 50 MB (48h) · Starter ₹89 (~$0.96/mo): 20 IMG + 10 VID + Watermark &amp;
+                  4K · Pro ₹249 (~$2.69/mo): Unlimited &amp; 250 MB
                 </p>
               </div>
 
-              {/* Interactive Before/After Sample Inspector */}
-              <InteractiveSampleDemo />
+              {/* Before / After Showcase Slot */}
+              <div className="liquid-glass-card flex flex-col justify-between rounded-2xl border border-white/80 p-5 sm:p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                      <Eraser className="h-4 w-4 text-[#2563EB]" />
+                      Before &amp; After Preview Stage
+                    </span>
+                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-semibold text-[#2563EB]">
+                      {currentHero.label}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                    Upload your own file to unlock the live draggable before/after split canvas and
+                    byte-by-byte AI tag removal report.
+                  </p>
+                </div>
+
+                <div className="my-4 grid grid-cols-2 gap-3">
+                  <div className="flex flex-col justify-between rounded-xl border border-rose-200/80 bg-rose-50/50 p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                        Before
+                      </span>
+                      <span className="text-[10px] font-medium text-rose-700">Original Upload</span>
+                    </div>
+                    <div className="my-4 flex h-24 items-center justify-center rounded-lg border border-dashed border-rose-200 bg-white/80 p-2 text-center">
+                      <p className="text-[11px] font-medium text-slate-600">
+                        {heroCategory === "image"
+                          ? "Visible Gemini / Corner Star + C2PA & Prompt EXIF"
+                          : heroCategory === "video"
+                            ? "Reels AI Container + Encoder SEI + Corner Logo"
+                            : heroCategory === "audio"
+                              ? "AI Generator ID3 / BEXT Headers & Carrier Tone"
+                              : "Hidden Zero-Width Tokens, w:rsid & PieceInfo"}
+                      </p>
+                    </div>
+                    <p className="text-[10px] font-medium text-rose-700">
+                      Flagged metadata &amp; watermark present
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                        After
+                      </span>
+                      <span className="text-[10px] font-medium text-emerald-700">Clean Export</span>
+                    </div>
+                    <div className="my-4 flex h-24 items-center justify-center rounded-lg border border-dashed border-emerald-200 bg-white/80 p-2 text-center">
+                      <p className="text-[11px] font-medium text-slate-700">
+                        {heroCategory === "image"
+                          ? "Erased Watermark + Stripped Metadata + 2× HD Clarity"
+                          : heroCategory === "video"
+                            ? "SEI Stripped + Delogo Corner Clean + Organic Grain / 4K"
+                            : heroCategory === "audio"
+                              ? "Zero Generator Tags + Clean Stereo Export"
+                              : "Normalized UTF-8 Text + Clean Author & ATS Structure"}
+                      </p>
+                    </div>
+                    <p className="text-[10px] font-medium text-emerald-700">
+                      Ready to download or verify on canvas
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-[11px]">
+                  <span className="text-slate-600">
+                    Need Gemini Watermark Removal or 4K Boost?
+                  </span>
+                  <Link
+                    href="/billing"
+                    className="font-semibold text-[#2563EB] hover:underline"
+                  >
+                    Starter ₹89 · Pro ₹249 →
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </main>
@@ -1072,8 +1309,8 @@ export function Workbench() {
             <div className="relative min-h-0 flex-1 overflow-hidden">
               {currentAsset.mediaType === "IMAGE" ? (
                 activeVersion &&
-                activeVersion.mimeType.startsWith("video/") &&
-                viewMode === "processed" ? (
+                  activeVersion.mimeType.startsWith("video/") &&
+                  viewMode === "processed" ? (
                   <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
                     <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
                       <video
@@ -1100,6 +1337,7 @@ export function Workbench() {
                         : null
                     }
                     mode={viewMode}
+                    watermarkOverlay={activeWatermarkBox}
                   />
                 )
               ) : currentAsset.mediaType === "DOCUMENT" ? (
@@ -1153,13 +1391,12 @@ export function Workbench() {
                                   AI &amp; Watermark Signals
                                 </h3>
                                 <span
-                                  className={`rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${
-                                    activeDoc.aiAudit.aiRiskScore >= 50
-                                      ? "bg-rose-50 text-rose-700"
-                                      : activeDoc.aiAudit.aiRiskScore >= 20
-                                        ? "bg-amber-50 text-amber-800"
-                                        : "bg-emerald-50 text-emerald-700"
-                                  }`}
+                                  className={`rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${activeDoc.aiAudit.aiRiskScore >= 50
+                                    ? "bg-rose-50 text-rose-700"
+                                    : activeDoc.aiAudit.aiRiskScore >= 20
+                                      ? "bg-amber-50 text-amber-800"
+                                      : "bg-emerald-50 text-emerald-700"
+                                    }`}
                                 >
                                   Risk {activeDoc.aiAudit.aiRiskScore}/100
                                 </span>
@@ -1203,13 +1440,12 @@ export function Workbench() {
                                   Resume ATS Readiness
                                 </h3>
                                 <span
-                                  className={`rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${
-                                    activeDoc.atsAudit.atsScore >= 75
-                                      ? "bg-emerald-50 text-emerald-700"
-                                      : activeDoc.atsAudit.atsScore >= 45
-                                        ? "bg-amber-50 text-amber-800"
-                                        : "bg-slate-100 text-slate-700"
-                                  }`}
+                                  className={`rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${activeDoc.atsAudit.atsScore >= 75
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : activeDoc.atsAudit.atsScore >= 45
+                                      ? "bg-amber-50 text-amber-800"
+                                      : "bg-slate-100 text-slate-700"
+                                    }`}
                                 >
                                   ATS {activeDoc.atsAudit.atsScore}/100
                                 </span>
@@ -1297,8 +1533,8 @@ export function Workbench() {
                 <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
                   <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
                     {viewMode !== "original" &&
-                    activeVersion &&
-                    activeVersion.mimeType.startsWith("image/") ? (
+                      activeVersion &&
+                      activeVersion.mimeType.startsWith("image/") ? (
                       <img
                         src={`/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`}
                         alt={currentAsset.originalName}
@@ -1487,11 +1723,10 @@ export function Workbench() {
                         Status
                       </p>
                       <p
-                        className={`font-display mt-1 text-sm font-bold ${
-                          meta?.after || currentAsset.versions.length > 0
-                            ? "text-emerald-600"
-                            : "text-[#2563EB]"
-                        }`}
+                        className={`font-display mt-1 text-sm font-bold ${meta?.after || currentAsset.versions.length > 0
+                          ? "text-emerald-600"
+                          : "text-[#2563EB]"
+                          }`}
                       >
                         {meta?.after || currentAsset.versions.length > 0
                           ? "Clean & Ready"
@@ -1536,13 +1771,12 @@ export function Workbench() {
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                               <div
-                                className={`h-full transition-all ${
-                                  beforeScore >= 50
-                                    ? "bg-rose-500"
-                                    : beforeScore >= 20
-                                      ? "bg-amber-500"
-                                      : "bg-slate-400"
-                                }`}
+                                className={`h-full transition-all ${beforeScore >= 50
+                                  ? "bg-rose-500"
+                                  : beforeScore >= 20
+                                    ? "bg-amber-500"
+                                    : "bg-slate-400"
+                                  }`}
                                 style={{ width: `${Math.max(4, beforeScore)}%` }}
                               />
                             </div>
@@ -1592,6 +1826,156 @@ export function Workbench() {
                     </button>
                   </div>
 
+                  {/* Visible Gemini & Watermark Remover (Images & Videos) */}
+                  {currentAsset.mediaType === "IMAGE" || currentAsset.mediaType === "VIDEO" ? (
+                    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                          <Eraser className="h-3.5 w-3.5 text-[#2563EB]" />
+                          Visible Watermark Remover
+                        </span>
+                        {!canUsePaidTools ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                            <Lock className="h-2.5 w-2.5" />
+                            Starter / Pro
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-emerald-700">
+                            {currentAsset.mediaType === "IMAGE" ? "Gemini Star + Box" : "Delogo + AI Wash"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        {currentAsset.mediaType === "IMAGE"
+                          ? "Erases visible Gemini corner stars & watermarks via harmonic texture fill and strips metadata."
+                          : "Removes corner video watermarks with FFmpeg delogo, strips encoder SEI atoms & adds subtle grain."}
+                      </p>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          currentAsset.mediaType === "IMAGE"
+                            ? ([
+                                { id: "gemini_br", label: "Gemini ★" },
+                                { id: "br", label: "Bottom-R" },
+                                { id: "bl", label: "Bottom-L" },
+                                { id: "tr", label: "Top-R" },
+                                { id: "tl", label: "Top-L" },
+                                { id: "custom", label: "Custom" },
+                              ] as const)
+                            : ([
+                                { id: "br", label: "Bottom-R" },
+                                { id: "bl", label: "Bottom-L" },
+                                { id: "tr", label: "Top-R" },
+                                { id: "tl", label: "Top-L" },
+                                { id: "custom", label: "Custom" },
+                              ] as const)
+                        ).map((opt) => {
+                          const selected =
+                            wmPreset === opt.id ||
+                            (currentAsset.mediaType === "VIDEO" &&
+                              wmPreset === "gemini_br" &&
+                              opt.id === "br");
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                setWmPreset(opt.id);
+                                if (currentAsset.mediaType === "IMAGE") setShowWmPreview(true);
+                              }}
+                              className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
+                                selected
+                                  ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {wmPreset === "custom" ? (
+                        <div className="grid grid-cols-4 gap-1.5 pt-1">
+                          <div>
+                            <label className="block text-[9px] font-semibold text-slate-500">
+                              X %
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={96}
+                              value={wmXPct}
+                              onChange={(e) => setWmXPct(e.target.value)}
+                              className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono-tabular text-[11px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] font-semibold text-slate-500">
+                              Y %
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={96}
+                              value={wmYPct}
+                              onChange={(e) => setWmYPct(e.target.value)}
+                              className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono-tabular text-[11px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] font-semibold text-slate-500">
+                              W %
+                            </label>
+                            <input
+                              type="number"
+                              min={2}
+                              max={60}
+                              value={wmWPct}
+                              onChange={(e) => setWmWPct(e.target.value)}
+                              className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono-tabular text-[11px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] font-semibold text-slate-500">
+                              H %
+                            </label>
+                            <input
+                              type="number"
+                              min={2}
+                              max={60}
+                              value={wmHPct}
+                              onChange={(e) => setWmHPct(e.target.value)}
+                              className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono-tabular text-[11px]"
+                            />
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {currentAsset.mediaType === "IMAGE" ? (
+                        <label className="flex items-center gap-2 text-[11px] text-slate-600">
+                          <input
+                            type="checkbox"
+                            checked={showWmPreview}
+                            onChange={(e) => setShowWmPreview(e.target.checked)}
+                            className="accent-[#2563EB]"
+                          />
+                          Highlight erase area on canvas
+                        </label>
+                      ) : null}
+
+                      <button
+                        type="button"
+                        disabled={jobRunning}
+                        onClick={() => void runWatermarkRemover()}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/80 px-3 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:opacity-45"
+                      >
+                        {!canUsePaidTools ? <Lock className="h-3 w-3" /> : <Eraser className="h-3 w-3" />}
+                        Remove Visible Watermark
+                      </button>
+                    </div>
+                  ) : null}
+
                   {/* HD Image Quality Enhancer */}
                   {currentAsset.mediaType === "IMAGE" ? (
                     <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
@@ -1600,9 +1984,16 @@ export function Workbench() {
                           <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
                           HD Image Enhancer
                         </span>
-                        <span className="text-[10px] font-medium text-slate-400">
-                          Restore Clarity
-                        </span>
+                        {!canUsePaidTools ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                            <Lock className="h-2.5 w-2.5" />
+                            Starter / Pro
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-slate-400">
+                            Restore Clarity
+                          </span>
+                        )}
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-500">
                         Sharpens details, restores contrast &amp; vibrance, or upscales 2× cleanly after removing AI content.
@@ -1636,9 +2027,16 @@ export function Workbench() {
                           <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
                           Video Quality Enhancer
                         </span>
-                        <span className="text-[10px] font-medium text-slate-400">
-                          HD / 4K 60fps
-                        </span>
+                        {!canUsePaidTools ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                            <Lock className="h-2.5 w-2.5" />
+                            Starter / Pro
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-slate-400">
+                            HD / 4K 60fps
+                          </span>
+                        )}
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-500">
                         Sharpens edges, reduces grain, and boosts clarity or upscales up to 4K 60fps cleanly.
@@ -2390,9 +2788,10 @@ export function Workbench() {
               Sign in required to process media
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Free accounts include 2 image scrubs, 2 documents, and 1 video
-              render per day with 50 MB workspace storage (auto-deleted every 48h).
-              Pro ($1/mo) gives 250 MB storage, 1-month retention, and unlimited scrubs.
+              Free accounts include 2 images, 1 video, 2 audio, and 2 docs per day with 50 MB
+              storage (48h auto-delete). Starter (₹89 / ~$0.96/mo) unlocks 20 images, 10 videos,
+              Watermark Remover &amp; 4K Boost. Pro (₹249 / ~$2.69/mo) gives 250 MB storage &amp;
+              unlimited scrubs.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <Link
@@ -2427,7 +2826,7 @@ export function Workbench() {
             <div className="flex items-center gap-2 text-[#2563EB]">
               <Sparkles className="h-5 w-5" />
               <h2 className="font-display text-base font-bold text-slate-900">
-                Daily Free Limit Reached
+                {userPlan === "FREE" ? "Upgrade Required" : "Monthly Quota Reached"}
               </h2>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
@@ -2439,15 +2838,19 @@ export function Workbench() {
                 className="flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#1D4ED8]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Upgrade to Pro ($1/month via YouPI-PG UPI)
+                {userPlan === "STARTER"
+                  ? "Upgrade to Pro Unlimited (₹249 / ~$2.69)"
+                  : "See Starter (₹89 / ~$0.96) & Pro (₹249 / ~$2.69)"}
               </Link>
-              <Link
-                href="/register?next=/"
-                className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                Create Another Free Account
-              </Link>
+              {userPlan === "FREE" ? (
+                <Link
+                  href="/register?next=/"
+                  className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  Create Another Free Account
+                </Link>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setUpgradeMessage(null)}

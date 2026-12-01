@@ -1,8 +1,15 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { formatBytes } from "@/lib/format";
+
+export interface WatermarkOverlayBox {
+  xPct: number;
+  yPct: number;
+  wPct: number;
+  hPct: number;
+}
 
 export function CanvasCompare({
   originalSrc,
@@ -10,16 +17,49 @@ export function CanvasCompare({
   originalMeta,
   processedMeta,
   mode,
+  watermarkOverlay,
 }: {
   originalSrc: string;
   processedSrc: string | null;
   originalMeta: string;
   processedMeta: string | null;
   mode: "split" | "original" | "processed";
+  watermarkOverlay?: WatermarkOverlayBox | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [splitPct, setSplitPct] = useState(50);
   const [dragging, setDragging] = useState(false);
+  const [imgBox, setImgBox] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  function syncImageBox() {
+    const cont = containerRef.current;
+    const img = imgRef.current;
+    if (!cont || !img) return;
+    const contRect = cont.getBoundingClientRect();
+    const imgRect = img.getBoundingClientRect();
+    if (imgRect.width <= 0 || imgRect.height <= 0) return;
+    setImgBox({
+      left: imgRect.left - contRect.left,
+      top: imgRect.top - contRect.top,
+      width: imgRect.width,
+      height: imgRect.height,
+    });
+  }
+
+  useEffect(() => {
+    syncImageBox();
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const obs = new ResizeObserver(() => syncImageBox());
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [originalSrc, processedSrc, mode]);
 
   function updateFromClientX(clientX: number) {
     const el = containerRef.current;
@@ -70,6 +110,8 @@ export function CanvasCompare({
       >
         {effectiveMode === "original" ? (
           <img
+            ref={imgRef}
+            onLoad={syncImageBox}
             src={originalSrc}
             alt="Original asset"
             draggable={false}
@@ -77,6 +119,8 @@ export function CanvasCompare({
           />
         ) : effectiveMode === "processed" && processedSrc ? (
           <img
+            ref={imgRef}
+            onLoad={syncImageBox}
             src={processedSrc}
             alt="Clean exported asset"
             draggable={false}
@@ -85,6 +129,8 @@ export function CanvasCompare({
         ) : (
           <div className="relative flex h-full w-full items-center justify-center">
             <img
+              ref={imgRef}
+              onLoad={syncImageBox}
               src={processedSrc!}
               alt="Processed export"
               draggable={false}
@@ -113,6 +159,23 @@ export function CanvasCompare({
             </div>
           </div>
         )}
+
+        {watermarkOverlay && imgBox ? (
+          <div
+            aria-label="Selected watermark removal area"
+            className="pointer-events-none absolute rounded border-2 border-dashed border-amber-400 bg-amber-400/20 shadow-[0_0_0_1px_rgba(15,23,42,0.45)]"
+            style={{
+              left: `${imgBox.left + (imgBox.width * watermarkOverlay.xPct) / 100}px`,
+              top: `${imgBox.top + (imgBox.height * watermarkOverlay.yPct) / 100}px`,
+              width: `${(imgBox.width * watermarkOverlay.wPct) / 100}px`,
+              height: `${(imgBox.height * watermarkOverlay.hPct) / 100}px`,
+            }}
+          >
+            <span className="absolute -top-5 left-0 rounded bg-amber-500 px-1.5 py-0.5 font-mono-tabular text-[9px] font-bold whitespace-nowrap text-slate-950 shadow-xs">
+              Erase Area
+            </span>
+          </div>
+        ) : null}
 
         <div className="pointer-events-none absolute top-3 left-3">
           <span className="rounded-md bg-slate-900/85 px-2.5 py-1 font-mono-tabular text-[11px] font-medium text-white shadow-sm backdrop-blur-xs">

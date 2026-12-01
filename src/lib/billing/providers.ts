@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
 export type YoupiPaymentMethod = "UPI" | "MANUAL_UPI";
+export type PaidPlanChoice = "STARTER" | "PRO";
 
 export interface YoupiWebhookPayload {
   event?: string;
@@ -52,6 +53,33 @@ function timingSafeHexEqual(a: string, b: string): boolean {
 
 function computeHmacHex(data: string, secret: string): string {
   return crypto.createHmac("sha256", secret).update(data, "utf8").digest("hex");
+}
+
+export function resolvePlanAmountInr(plan: PaidPlanChoice): string {
+  return plan === "STARTER" ? env.youpiStarterAmount : env.youpiProAmount;
+}
+
+export function inferPaidPlanFromPayment(input: {
+  metaPlan?: unknown;
+  pendingPlan?: string | null;
+  amount?: string | number | null;
+}): PaidPlanChoice {
+  const metaRaw =
+    typeof input.metaPlan === "string" ? input.metaPlan.trim().toUpperCase() : "";
+  if (metaRaw === "STARTER" || metaRaw === "STARTER_MONTHLY") return "STARTER";
+  if (metaRaw === "PRO" || metaRaw === "PRO_MONTHLY") return "PRO";
+
+  const amountNum = Number(input.amount);
+  const starterNum = Number(env.youpiStarterAmount);
+  const proNum = Number(env.youpiProAmount);
+  if (Number.isFinite(amountNum) && amountNum > 0) {
+    if (Math.abs(amountNum - starterNum) < Math.abs(amountNum - proNum)) {
+      return "STARTER";
+    }
+    return "PRO";
+  }
+
+  return input.pendingPlan === "STARTER" ? "STARTER" : "PRO";
 }
 
 /**
@@ -144,11 +172,6 @@ export function verifyYoupiWebhookSignature(input: {
   return { valid: true, payload: parsed };
 }
 
-/**
- * Determines whether a YouPI-PG webhook event or payment status unlocks Pro.
- * Strictly requires `RECONCILED` (with `settlementState === "RECONCILED"`) or `SUCCESS`
- * unless `acceptObservedSuccess` is explicitly enabled for automated observer flows.
- */
 export function isYoupiPaidOutcome(input: {
   eventOrStatus?: string | null;
   settlementState?: string | null;
@@ -183,9 +206,12 @@ export async function createYoupiCheckoutSession(
     email: string;
     name: string;
   },
-  methodOverride?: YoupiPaymentMethod
+  methodOrOpts?:
+    | YoupiPaymentMethod
+    | { plan?: PaidPlanChoice; method?: YoupiPaymentMethod }
 ): Promise<{
   provider: "youpi-pg";
+  plan: PaidPlanChoice;
   paymentId: string;
   orderId: string;
   amount: string;
@@ -195,9 +221,19 @@ export async function createYoupiCheckoutSession(
   method: YoupiPaymentMethod;
   checkoutUrl: string;
 }> {
+  const opts =
+    typeof methodOrOpts === "string"
+      ? { method: methodOrOpts, plan: "PRO" as PaidPlanChoice }
+      : {
+          plan: methodOrOpts?.plan ?? "PRO",
+          method: methodOrOpts?.method,
+        };
+
+  const plan: PaidPlanChoice = opts.plan === "STARTER" ? "STARTER" : "PRO";
+  const amount = resolvePlanAmountInr(plan);
   const merchantKey = env.youpiMerchantKey || env.youpiWebhookSecret;
-  const orderId = `AMB_${user.id.slice(-8)}_${Date.now()}`;
-  const method = methodOverride || env.youpiPaymentMethod;
+  const orderId = `ACR_${plan === "STARTER" ? "STR" : "PRO"}_${user.id.slice(-8)}_${Date.now()}`;
+  const method = opts.method || env.youpiPaymentMethod;
 
   const res = await fetch(`${env.youpiApiUrl}/api/v1/payments`, {
     method: "POST",
@@ -209,7 +245,7 @@ export async function createYoupiCheckoutSession(
     },
     body: JSON.stringify({
       orderId,
-      amount: env.youpiAmount,
+      amount,
       currency: env.youpiCurrency,
       method,
       returnUrl: `${env.appUrl}/billing?checkout=return&provider=youpi-pg`,
@@ -220,7 +256,7 @@ export async function createYoupiCheckoutSession(
       metadata: {
         userId: user.id,
         email: user.email,
-        plan: "PRO_MONTHLY",
+        plan: plan === "STARTER" ? "STARTER_MONTHLY" : "PRO_MONTHLY",
       },
     }),
   });
@@ -241,6 +277,7 @@ export async function createYoupiCheckoutSession(
   await prisma.subscription.upsert({
     where: { userId: user.id },
     update: {
+      pendingPlan: plan,
       provider: "youpi-pg",
       providerOrderId: json.orderId || orderId,
       providerPaymentId: json.paymentId,
@@ -248,18 +285,21 @@ export async function createYoupiCheckoutSession(
     create: {
       userId: user.id,
       plan: "FREE",
+      pendingPlan: plan,
       status: "INACTIVE",
       provider: "youpi-pg",
       providerOrderId: json.orderId || orderId,
       providerPaymentId: json.paymentId,
+      amountUsdCents: plan === "STARTER" ? 96 : 269,
     },
   });
 
   return {
     provider: "youpi-pg",
+    plan,
     paymentId: json.paymentId,
     orderId: json.orderId || orderId,
-    amount: json.amount || env.youpiAmount,
+    amount: json.amount || amount,
     amountPaise: String(json.amountPaise || ""),
     currency: json.currency || env.youpiCurrency,
     status: json.status || "INITIATED",
@@ -292,8 +332,9 @@ export async function fetchYoupiPaymentStatus(
   return json as YoupiPaymentRecord;
 }
 
-export async function activateProSubscription(input: {
+export async function activateSubscriptionPlan(input: {
   userId: string;
+  plan?: PaidPlanChoice;
   provider?: "youpi-pg";
   customerId?: string | null;
   subscriptionId?: string | null;
@@ -302,15 +343,24 @@ export async function activateProSubscription(input: {
   currentPeriodEnd?: Date | null;
   cancelAtPeriodEnd?: boolean;
 }) {
+  const targetPlan: PaidPlanChoice = input.plan === "STARTER" ? "STARTER" : "PRO";
   const periodEnd =
     input.currentPeriodEnd ?? new Date(Date.now() + 31 * 24 * 60 * 60 * 1000);
   const provider = input.provider ?? "youpi-pg";
+  const amountUsdCents = targetPlan === "STARTER" ? 96 : 269;
+  const targetStorage =
+    targetPlan === "STARTER"
+      ? env.starterWorkspaceStorageBytes
+      : env.proWorkspaceStorageBytes;
+
   const subscription = await prisma.subscription.upsert({
     where: { userId: input.userId },
     update: {
-      plan: "PRO",
+      plan: targetPlan,
+      pendingPlan: null,
       status: "ACTIVE",
       provider,
+      amountUsdCents,
       ...(input.customerId !== undefined ? { providerCustomerId: input.customerId } : {}),
       ...(input.subscriptionId !== undefined
         ? { providerSubscriptionId: input.subscriptionId }
@@ -322,14 +372,15 @@ export async function activateProSubscription(input: {
     },
     create: {
       userId: input.userId,
-      plan: "PRO",
+      plan: targetPlan,
+      pendingPlan: null,
       status: "ACTIVE",
       provider,
       providerCustomerId: input.customerId ?? null,
       providerSubscriptionId: input.subscriptionId ?? null,
       providerOrderId: input.orderId ?? null,
       providerPaymentId: input.paymentId ?? null,
-      amountUsdCents: 100,
+      amountUsdCents,
       currentPeriodEnd: periodEnd,
       cancelAtPeriodEnd: Boolean(input.cancelAtPeriodEnd),
     },
@@ -338,11 +389,24 @@ export async function activateProSubscription(input: {
   await prisma.workspace
     .updateMany({
       where: { ownerId: input.userId },
-      data: { storageQuotaBytes: env.proWorkspaceStorageBytes },
+      data: { storageQuotaBytes: targetStorage },
     })
     .catch(() => {});
 
   return subscription;
+}
+
+export async function activateProSubscription(input: {
+  userId: string;
+  provider?: "youpi-pg";
+  customerId?: string | null;
+  subscriptionId?: string | null;
+  orderId?: string | null;
+  paymentId?: string | null;
+  currentPeriodEnd?: Date | null;
+  cancelAtPeriodEnd?: boolean;
+}) {
+  return activateSubscriptionPlan({ ...input, plan: "PRO" });
 }
 
 export async function recordWebhookEventOnce(

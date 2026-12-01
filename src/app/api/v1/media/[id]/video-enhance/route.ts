@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, requireApiAuth } from "@/lib/auth/api-guard";
+import { requirePaidFeature } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { enqueueQuotaCheckedJob } from "@/lib/jobs/runner";
 import { VideoEnhanceParamsSchema } from "@/lib/media/video-processor";
@@ -10,6 +11,12 @@ export async function POST(
 ) {
   const auth = await requireApiAuth();
   if (!auth.ok) return auth.response;
+
+  const gate = await requirePaidFeature(
+    auth.ctx.user.id,
+    "HD & 4K 60fps Video Enhancer"
+  );
+  if (!gate.allowed) return gate.response;
 
   const { id } = await context.params;
   const body = await req.json().catch(() => null);

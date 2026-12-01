@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
-  activateProSubscription,
+  activateSubscriptionPlan,
+  inferPaidPlanFromPayment,
   isYoupiPaidOutcome,
   recordWebhookEventOnce,
   verifyYoupiWebhookSignature,
@@ -56,17 +57,23 @@ export async function POST(req: NextRequest) {
     typeof payload.metadata?.userId === "string" ? payload.metadata.userId : "";
   let targetUserId = metaUserId;
 
-  if (!targetUserId && (payload.paymentId || payload.orderId)) {
+  let existingPendingPlan: string | null = null;
+  if (payload.paymentId || payload.orderId || targetUserId) {
     const existing = await prisma.subscription.findFirst({
-      where: {
-        OR: [
-          ...(payload.paymentId ? [{ providerPaymentId: payload.paymentId }] : []),
-          ...(payload.orderId ? [{ providerOrderId: payload.orderId }] : []),
-        ],
-      },
-      select: { userId: true },
+      where: targetUserId
+        ? { userId: targetUserId }
+        : {
+            OR: [
+              ...(payload.paymentId ? [{ providerPaymentId: payload.paymentId }] : []),
+              ...(payload.orderId ? [{ providerOrderId: payload.orderId }] : []),
+            ],
+          },
+      select: { userId: true, pendingPlan: true },
     });
-    targetUserId = existing?.userId || "";
+    if (!targetUserId) {
+      targetUserId = existing?.userId || "";
+    }
+    existingPendingPlan = existing?.pendingPlan ?? null;
   }
 
   if (
@@ -77,8 +84,14 @@ export async function POST(req: NextRequest) {
       acceptObservedSuccess: env.youpiAcceptObservedSuccess,
     })
   ) {
-    await activateProSubscription({
+    const resolvedPlan = inferPaidPlanFromPayment({
+      metaPlan: payload.metadata?.plan,
+      pendingPlan: existingPendingPlan,
+      amount: payload.amount,
+    });
+    await activateSubscriptionPlan({
       userId: targetUserId,
+      plan: resolvedPlan,
       provider: "youpi-pg",
       orderId: payload.orderId ?? undefined,
       paymentId: payload.paymentId ?? undefined,

@@ -22,11 +22,15 @@ export async function POST(req: NextRequest) {
     return apiError(400, "VALIDATION_ERROR", "Select at least 1 asset to export");
   }
 
-  if (!auth.ctx.user.isPro && parsed.data.assetIds.length > 3) {
+  const maxZip =
+    auth.ctx.user.plan === "PRO" ? 50 : auth.ctx.user.plan === "STARTER" ? 15 : 3;
+  if (parsed.data.assetIds.length > maxZip) {
     return apiError(
       402,
       "SUBSCRIPTION_REQUIRED",
-      "Free accounts can ZIP-export up to 3 files at once. Upgrade to Pro ($1/mo) for bulk 50-file ZIP exports."
+      auth.ctx.user.plan === "STARTER"
+        ? "Starter accounts can ZIP-export up to 15 files at once. Upgrade to Pro Unlimited (₹249 · ~$2.69/mo) for 50-file ZIP exports."
+        : "Free accounts can ZIP-export up to 3 files at once. Upgrade to Starter (₹89 · ~$0.96/mo) or Pro Unlimited (₹249 · ~$2.69/mo)."
     );
   }
 

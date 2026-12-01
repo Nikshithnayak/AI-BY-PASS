@@ -38,7 +38,7 @@ export async function deleteStorageObjectsForAssets(
 
   const storage = getStorageProvider();
   await Promise.all(
-    Array.from(keys).map((key) => storage.deleteObject(key).catch(() => {}))
+    Array.from(keys).map((key) => storage.deleteObject(key).catch(() => { }))
   );
 }
 
@@ -147,7 +147,7 @@ export async function cleanupExpiredMediaAssets(options?: {
 export async function maybeRunArchiveCleanup(): Promise<void> {
   const nowMs = Date.now();
   if (inflightCleanup) {
-    await inflightCleanup.catch(() => {});
+    await inflightCleanup.catch(() => { });
     return;
   }
   if (nowMs - lastCleanupAtMs < CLEANUP_THROTTLE_MS) {
