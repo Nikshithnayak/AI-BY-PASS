@@ -33,13 +33,17 @@ export default function PrivacyPolicyPage() {
           <div className="mt-6 space-y-5 text-xs leading-relaxed text-slate-600 sm:text-sm">
             <section className="space-y-1.5">
               <h2 className="font-display text-sm font-bold text-slate-900">
-                1. Information We Collect
+                1. Information We Collect &amp; Google Sign-In Data
               </h2>
               <p>
-                When you create an account on <strong>AI Content Remover</strong>, we store your name,
-                email address, salted password hash (via scrypt), and session records. Session
-                cookies (<code className="font-mono-tabular">amb_session</code>) are HTTP-only and
-                used solely to keep you signed in to your workspace.
+                When you create an account on <strong>AI Content Remover</strong> (via email or
+                optional Google Sign-In using <code className="font-mono-tabular">openid email profile</code>{" "}
+                scopes), we collect only your name, email address, optional profile picture URL, and
+                account authentication records. Passwords are stored as salted scrypt hashes, and
+                HTTP-only session cookies (<code className="font-mono-tabular">amb_session</code>)
+                are used solely to keep your private workspace signed in. We never request Google
+                Fit, Gmail, Drive, or contact permissions, and Google user data is never sold,
+                shared with advertisers, or used to train external AI models.
               </p>
             </section>
 
@@ -60,15 +64,16 @@ export default function PrivacyPolicyPage() {
 
             <section className="space-y-1.5">
               <h2 className="font-display text-sm font-bold text-slate-900">
-                3. Quotas &amp; UPI Payments (YouPI-PG)
+                3. Quotas &amp; Billing (YouPI-PG, Razorpay &amp; Stripe)
               </h2>
               <p>
-                Free accounts track daily UTC image and video usage counts to enforce the daily free
-                quota. When upgrading to Pro Unlimited via <strong>YouPI-PG</strong>, checkout is
-                handled on the YouPI-PG UPI payment portal. AI Content Remover never collects or stores
-                credit card numbers, bank passwords, or UPI PINs—we store only the merchant order
-                ID, payment session ID, and subscription status verified via signed YouPI-PG API
-                responses and HMAC-SHA256 webhooks.
+                Free accounts track daily UTC usage counts and optional Guest Sandbox sessions track
+                per-IP trial limits cleanly. When upgrading to Starter or Pro Unlimited via{" "}
+                <strong>YouPI-PG</strong>, <strong>Razorpay</strong>, or <strong>Stripe</strong>,
+                payment checkout is handled directly by those gateways. AI Content Remover never
+                collects or stores credit card numbers, bank passwords, or UPI PINs—we store only
+                order IDs, payment session IDs, and subscription status verified via signed webhook
+                signatures.
               </p>
             </section>
 
@@ -89,10 +94,17 @@ export default function PrivacyPolicyPage() {
 
             <section className="space-y-1.5">
               <h2 className="font-display text-sm font-bold text-slate-900">
-                5. Contact &amp; Legal Links
+                5. Contact, Data Deletion &amp; Legal Links
               </h2>
               <p>
-                Review our{" "}
+                For account deletion or privacy questions, contact{" "}
+                <a
+                  href="mailto:nikshithnayak6@gmail.com"
+                  className="font-semibold text-[#2563EB] hover:underline"
+                >
+                  nikshithnayak6@gmail.com
+                </a>
+                . Review our{" "}
                 <Link href="/terms" className="font-semibold text-[#2563EB] hover:underline">
                   Terms of Service
                 </Link>{" "}
