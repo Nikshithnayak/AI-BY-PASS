@@ -186,6 +186,9 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
       if (route === "/") {
         const html = await pageRes.text();
         expect(html).toContain("<h1");
+        expect(html).toContain("<title>AI CONTENT REMOVER</title>");
+        expect(html).toContain('property="og:title" content="AI CONTENT REMOVER"');
+        expect(html).toContain('property="og:site_name" content="AI CONTENT REMOVER"');
         expect(html).toContain("application/ld+json");
         expect(html).toContain("FAQPage");
         expect(html).toContain("Organization");

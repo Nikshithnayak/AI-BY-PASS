@@ -17,6 +17,15 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(types).toContain("ItemList");
     expect(types).not.toContain("HowTo");
 
+    const websiteNode = graphDoc["@graph"].find((n) => n["@type"] === "WebSite") as {
+      name: string;
+      url: string;
+      alternateName?: string[];
+    };
+    expect(websiteNode.name).toBe("AI CONTENT REMOVER");
+    expect(websiteNode.url).toBe("https://www.aicontentremover.in/");
+    expect(websiteNode.alternateName).toContain("aicontentremover");
+
     const listNode = graphDoc["@graph"].find((n) => n["@type"] === "ItemList") as {
       itemListElement: Array<{ url: string }>;
     };

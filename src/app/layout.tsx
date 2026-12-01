@@ -31,6 +31,14 @@ const jetbrainsMono = JetBrains_Mono({
 
 const siteUrl = getSiteUrl();
 
+const headWebsiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "AI CONTENT REMOVER",
+  alternateName: ["AI Content Remover", "aicontentremover", "aicontentremover.in"],
+  url: `${siteUrl}/`,
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -64,22 +72,22 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteUrl,
-    siteName: SITE_NAME,
-    title: SITE_BRAND_TITLE,
+    url: `${siteUrl}/`,
+    siteName: "AI CONTENT REMOVER",
+    title: "AI CONTENT REMOVER",
     description: SITE_TAGLINE,
     images: [
       {
         url: `${siteUrl}/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: "AI Content Remover — Clean Images, Videos, Audio & Resumes in One Click",
+        alt: "AI CONTENT REMOVER — Clean Images, Videos, Audio & Resumes in One Click",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_BRAND_TITLE,
+    title: "AI CONTENT REMOVER",
     description: SITE_TAGLINE,
     images: [`${siteUrl}/twitter-image`],
   },
@@ -106,6 +114,12 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(headWebsiteJsonLd) }}
+        />
+      </head>
       <body className="min-h-screen bg-[#F4F6F9] text-[#0F172A] antialiased selection:bg-[#2563EB]/15 selection:text-[#0F172A]">
         {children}
       </body>

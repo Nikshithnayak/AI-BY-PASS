@@ -1,6 +1,5 @@
-export const SITE_NAME = "AI Content Remover";
-export const SITE_BRAND_TITLE =
-  "AI Content Remover — Clean Watermarks, Videos, Audio & PDFs";
+export const SITE_NAME = "AI CONTENT REMOVER";
+export const SITE_BRAND_TITLE = "AI CONTENT REMOVER";
 export const SITE_TAGLINE =
   "Remove AI metadata, C2PA tags, voice watermarks, and hidden Unicode tells from photos, MP4 videos, audio, resumes, PDFs, and PPTX in one click.";
 
@@ -399,8 +398,9 @@ export function buildHomepageJsonLd() {
       {
         "@type": "WebSite",
         "@id": `${siteUrl}/#website`,
-        url: siteUrl,
-        name: SITE_BRAND_TITLE,
+        url: `${siteUrl}/`,
+        name: "AI CONTENT REMOVER",
+        alternateName: ["AI Content Remover", "aicontentremover", "aicontentremover.in"],
         description: SITE_TAGLINE,
         publisher: { "@id": `${siteUrl}/#organization` },
         inLanguage: "en",
