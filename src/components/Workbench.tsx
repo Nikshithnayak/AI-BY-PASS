@@ -947,9 +947,9 @@ export function Workbench() {
                   ? `/api/v1/media/${currentAsset.id}/download?versionId=${activeVersion.id}`
                   : `/api/v1/media/${currentAsset.id}/download`
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-slate-700 shadow-xs transition hover:bg-slate-50 sm:text-sm"
             >
-              <Download className="h-3.5 w-3.5 text-slate-500" />
+              <Download className="h-4 w-4 text-slate-500" />
               <span className="hidden sm:inline">
                 {activeVersion ? `Download v${activeVersion.versionNumber}` : "Download Source"}
               </span>

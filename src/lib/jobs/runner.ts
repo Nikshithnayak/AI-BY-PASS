@@ -119,16 +119,16 @@ export async function enqueueProcessingJob(input: {
   assetId: string;
   createdById: string;
   jobType:
-    | "IMAGE_PROCESS"
-    | "VIDEO_PROCESS"
-    | "DOCUMENT_PROCESS"
-    | "METADATA_SCRUB"
-    | "MEDIA_CONVERT"
-    | "IMAGE_ENHANCE"
-    | "AUDIO_PROCESS"
-    | "VIDEO_ENHANCE"
-    | "IMAGE_WATERMARK"
-    | "VIDEO_WATERMARK";
+  | "IMAGE_PROCESS"
+  | "VIDEO_PROCESS"
+  | "DOCUMENT_PROCESS"
+  | "METADATA_SCRUB"
+  | "MEDIA_CONVERT"
+  | "IMAGE_ENHANCE"
+  | "AUDIO_PROCESS"
+  | "VIDEO_ENHANCE"
+  | "IMAGE_WATERMARK"
+  | "VIDEO_WATERMARK";
   params: Record<string, unknown>;
   batchId?: string | null;
   priority?: boolean;
@@ -166,16 +166,16 @@ export async function enqueueQuotaCheckedJob(input: {
   assetId: string;
   createdById: string;
   jobType:
-    | "IMAGE_PROCESS"
-    | "VIDEO_PROCESS"
-    | "DOCUMENT_PROCESS"
-    | "METADATA_SCRUB"
-    | "MEDIA_CONVERT"
-    | "IMAGE_ENHANCE"
-    | "AUDIO_PROCESS"
-    | "VIDEO_ENHANCE"
-    | "IMAGE_WATERMARK"
-    | "VIDEO_WATERMARK";
+  | "IMAGE_PROCESS"
+  | "VIDEO_PROCESS"
+  | "DOCUMENT_PROCESS"
+  | "METADATA_SCRUB"
+  | "MEDIA_CONVERT"
+  | "IMAGE_ENHANCE"
+  | "AUDIO_PROCESS"
+  | "VIDEO_ENHANCE"
+  | "IMAGE_WATERMARK"
+  | "VIDEO_WATERMARK";
   mediaKind: QuotaMediaKind;
   params: Record<string, unknown>;
   batchId?: string | null;
@@ -937,34 +937,34 @@ async function executeJob(jobId: string) {
 
     const vidParams = videoWatermarkParams
       ? VideoProcessParamsSchema.parse({
+        format: "mp4",
+        codec: "h264",
+        crf: 18,
+        audioMode: "aac",
+        stripMetadata: true,
+        losslessRemux: false,
+        aiDeepClean: true,
+        watermarkPreset: videoWatermarkParams.preset,
+        watermarkX: videoWatermarkParams.xPct,
+        watermarkY: videoWatermarkParams.yPct,
+        watermarkW: videoWatermarkParams.wPct,
+        watermarkH: videoWatermarkParams.hPct,
+        consentToDropProvenance: true,
+        label: videoWatermarkParams.label || "Video Watermark & AI Wash",
+      })
+      : videoEnhanceParams
+        ? VideoProcessParamsSchema.parse({
           format: "mp4",
           codec: "h264",
           crf: 18,
           audioMode: "aac",
           stripMetadata: true,
           losslessRemux: false,
-          aiDeepClean: true,
-          watermarkPreset: videoWatermarkParams.preset,
-          watermarkX: videoWatermarkParams.xPct,
-          watermarkY: videoWatermarkParams.yPct,
-          watermarkW: videoWatermarkParams.wPct,
-          watermarkH: videoWatermarkParams.hPct,
+          aiDeepClean: false,
+          enhanceMode: videoEnhanceParams.mode,
           consentToDropProvenance: true,
-          label: videoWatermarkParams.label || "Video Watermark & AI Wash",
+          label: videoEnhanceParams.label,
         })
-      : videoEnhanceParams
-        ? VideoProcessParamsSchema.parse({
-            format: "mp4",
-            codec: "h264",
-            crf: 18,
-            audioMode: "aac",
-            stripMetadata: true,
-            losslessRemux: false,
-            aiDeepClean: false,
-            enhanceMode: videoEnhanceParams.mode,
-            consentToDropProvenance: true,
-            label: videoEnhanceParams.label,
-          })
         : VideoProcessParamsSchema.parse(parsedParams);
     const outputPath = path.join(tempDir, `output.${vidParams.format}`);
     const thumbPath = path.join(tempDir, `thumb.webp`);

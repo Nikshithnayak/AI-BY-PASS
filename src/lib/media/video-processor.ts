@@ -524,7 +524,7 @@ export async function generateVideoThumbnail(
         reject(
           new Error(
             Buffer.concat(errChunks).toString("utf8").trim() ||
-              `Thumbnail ffmpeg failed (${code})`
+            `Thumbnail ffmpeg failed (${code})`
           )
         );
     });
