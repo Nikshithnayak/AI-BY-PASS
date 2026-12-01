@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOptionalAuthContext } from "@/lib/auth/session";
-import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
+import { getBillingAndQuotaSummary, isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { env } from "@/lib/env";
 import { getWorkspaceStorageUsedBytes } from "@/lib/workspace-usage";
 
@@ -34,10 +34,13 @@ export async function GET() {
   if (!ctx) {
     return NextResponse.json({
       authenticated: false,
+      isGuest: false,
+      isAdmin: false,
       user: null,
       workspace: null,
       billing: null,
       googleOAuthConfigured: env.googleOAuthEnabled,
+      neuralInpaintEnabled: env.neuralInpaintEnabled,
       tiers: publicTiers,
       freeLimits: {
         images: env.freeDailyImageLimit,
@@ -55,6 +58,8 @@ export async function GET() {
 
   return NextResponse.json({
     authenticated: true,
+    isGuest: ctx.user.isGuest,
+    isAdmin: !ctx.user.isGuest && isUnlimitedAdminEmail(ctx.user.email),
     user: ctx.user,
     workspace: {
       ...ctx.workspace,
@@ -62,6 +67,7 @@ export async function GET() {
     },
     billing,
     googleOAuthConfigured: env.googleOAuthEnabled,
+    neuralInpaintEnabled: env.neuralInpaintEnabled,
     tiers: billing.tiers,
     freeLimits: {
       images: env.freeDailyImageLimit,

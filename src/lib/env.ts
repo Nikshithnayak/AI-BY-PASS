@@ -175,14 +175,38 @@ export const env = {
   get ffprobePath(): string {
     return process.env.FFPROBE_PATH?.trim() || "ffprobe";
   },
-  get emailProvider(): "console" | "resend" {
-    return process.env.EMAIL_PROVIDER === "resend" ? "resend" : "console";
+  get emailProvider(): "console" | "resend" | "smtp" {
+    const raw = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+    if (raw === "resend" && this.resendApiKey) return "resend";
+    if (raw === "smtp" && this.smtpEnabled) return "smtp";
+    if (this.resendApiKey) return "resend";
+    if (this.smtpEnabled) return "smtp";
+    return "console";
   },
   get resendApiKey(): string {
     return process.env.RESEND_API_KEY?.trim() || "";
   },
+  get smtpHost(): string {
+    return process.env.SMTP_HOST?.trim() || "";
+  },
+  get smtpPort(): number {
+    const n = Number(process.env.SMTP_PORT || "587");
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 587;
+  },
+  get smtpSecure(): boolean {
+    return process.env.SMTP_SECURE?.trim() === "true" || this.smtpPort === 465;
+  },
+  get smtpUser(): string {
+    return process.env.SMTP_USER?.trim() || "";
+  },
+  get smtpPass(): string {
+    return process.env.SMTP_PASS?.trim() || "";
+  },
+  get smtpEnabled(): boolean {
+    return Boolean(this.smtpHost && this.smtpUser && this.smtpPass);
+  },
   get emailFrom(): string {
-    return process.env.EMAIL_FROM?.trim() || "no-reply@aicontentremover.in";
+    return process.env.EMAIL_FROM?.trim() || this.smtpUser || "no-reply@aicontentremover.in";
   },
   get freeDailyImageLimit(): number {
     const n = Number(process.env.FREE_DAILY_IMAGE_LIMIT || "2");
@@ -274,6 +298,55 @@ export const env = {
       this.youpiMerchantId &&
       (this.youpiMerchantKey || this.youpiWebhookSecret)
     );
+  },
+  get stripeSecretKey(): string {
+    return process.env.STRIPE_SECRET_KEY?.trim() || "";
+  },
+  get stripePublishableKey(): string {
+    return process.env.STRIPE_PUBLISHABLE_KEY?.trim() || "";
+  },
+  get stripeWebhookSecret(): string {
+    return process.env.STRIPE_WEBHOOK_SECRET?.trim() || "";
+  },
+  get stripeStarterAmountCents(): number {
+    const n = Number(process.env.STRIPE_STARTER_AMOUNT_CENTS || "96");
+    return Number.isFinite(n) && n >= 50 ? Math.floor(n) : 96;
+  },
+  get stripeProAmountCents(): number {
+    const n = Number(process.env.STRIPE_PRO_AMOUNT_CENTS || "269");
+    return Number.isFinite(n) && n >= 50 ? Math.floor(n) : 269;
+  },
+  get stripeEnabled(): boolean {
+    return Boolean(this.stripeSecretKey);
+  },
+  get razorpayKeyId(): string {
+    return process.env.RAZORPAY_KEY_ID?.trim() || "";
+  },
+  get razorpayKeySecret(): string {
+    return process.env.RAZORPAY_KEY_SECRET?.trim() || "";
+  },
+  get razorpayWebhookSecret(): string {
+    return process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
+  },
+  get razorpayStarterPaise(): number {
+    const n = Number(process.env.RAZORPAY_STARTER_PAISE || "8900");
+    return Number.isFinite(n) && n >= 100 ? Math.floor(n) : 8900;
+  },
+  get razorpayProPaise(): number {
+    const n = Number(process.env.RAZORPAY_PRO_PAISE || "24900");
+    return Number.isFinite(n) && n >= 100 ? Math.floor(n) : 24900;
+  },
+  get razorpayEnabled(): boolean {
+    return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
+  },
+  get falKey(): string {
+    return process.env.FAL_KEY?.trim() || "";
+  },
+  get replicateApiToken(): string {
+    return process.env.REPLICATE_API_TOKEN?.trim() || "";
+  },
+  get neuralInpaintEnabled(): boolean {
+    return Boolean(this.falKey || this.replicateApiToken);
   },
   get adminUnlimitedEmails(): Set<string> {
     const raw = process.env.UNLIMITED_ADMIN_EMAILS?.trim() || "";

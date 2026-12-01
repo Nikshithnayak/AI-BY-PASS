@@ -79,7 +79,34 @@ interface BillingSummary {
     youpiStarterAmount?: string;
     youpiProAmount?: string;
     youpiCurrency: string;
+    stripeEnabled?: boolean;
+    stripeStarterUsd?: string;
+    stripeProUsd?: string;
+    razorpayEnabled?: boolean;
+    razorpayKeyId?: string | null;
+    razorpayStarterAmount?: string;
+    razorpayProAmount?: string;
   };
+}
+
+function loadRazorpaySdk(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    const w = window as unknown as { Razorpay?: unknown };
+    if (w.Razorpay) return resolve(true);
+    const existing = document.querySelector<HTMLScriptElement>('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 interface AuthMeResponse {
@@ -104,6 +131,7 @@ function BillingContent() {
   const providerParam = searchParams.get("provider");
   const paymentIdParam =
     searchParams.get("payment_id") || searchParams.get("paymentId");
+  const stripeSessionParam = searchParams.get("session_id");
 
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -166,6 +194,27 @@ function BillingContent() {
   }, [loadStatus]);
 
   useEffect(() => {
+    if (providerParam === "stripe" && stripeSessionParam) {
+      setBusyAction("verify");
+      fetch("/api/v1/billing/stripe/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: stripeSessionParam }),
+      })
+        .then(async (r) => {
+          const j = await r.json();
+          if (r.ok && j.activated) {
+            setNotice(`Stripe payment verified! ${j.plan} plan is now active.`);
+            window.dispatchEvent(new Event("amb:refresh-bar"));
+            await loadStatus();
+          } else {
+            setNotice(j?.error?.message || "Stripe payment verification pending.");
+          }
+        })
+        .catch(() => setError("Failed to confirm Stripe checkout session."))
+        .finally(() => setBusyAction(null));
+      return;
+    }
     if (
       checkoutState === "return" ||
       (providerParam === "youpi-pg" && paymentIdParam)
@@ -174,9 +223,12 @@ function BillingContent() {
     } else if (checkoutState === "canceled") {
       setNotice("Checkout was canceled. Your current plan remains active.");
     }
-  }, [checkoutState, providerParam, paymentIdParam, verifyPayment]);
+  }, [checkoutState, providerParam, paymentIdParam, stripeSessionParam, verifyPayment, loadStatus]);
 
-  async function startYoupiCheckout(plan: "STARTER" | "PRO") {
+  async function startCheckout(
+    plan: "STARTER" | "PRO",
+    provider: "youpi-pg" | "stripe" | "razorpay"
+  ) {
     setBusyAction(plan);
     setError(null);
     setNotice(null);
@@ -184,18 +236,76 @@ function BillingContent() {
       const res = await fetch("/api/v1/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider: "youpi-pg", plan }),
+        body: JSON.stringify({ provider, plan }),
       });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error?.message || "Could not start YouPI-PG checkout");
+        throw new Error(json?.error?.message || `Could not start ${provider} checkout`);
       }
-      setPendingSession(json as PendingCheckout);
+
+      if (provider === "razorpay") {
+        const sdkReady = await loadRazorpaySdk();
+        const Rzp = (window as unknown as {
+          Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
+        }).Razorpay;
+        if (!sdkReady || !Rzp) {
+          throw new Error("Could not load Razorpay checkout popup script.");
+        }
+        const rz = new Rzp({
+          key: json.razorpayKeyId,
+          amount: Number(json.amountPaise),
+          currency: json.currency || "INR",
+          name: "AI Content Remover",
+          description: `${plan} Monthly Plan`,
+          order_id: json.orderId,
+          prefill: {
+            name: json.userName || "",
+            email: json.userEmail || "",
+          },
+          handler: async (rsp: {
+            razorpay_payment_id: string;
+            razorpay_order_id: string;
+            razorpay_signature: string;
+          }) => {
+            setBusyAction("verify");
+            try {
+              const confirmRes = await fetch("/api/v1/billing/razorpay/confirm", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  paymentId: json.paymentId,
+                  razorpayPaymentId: rsp.razorpay_payment_id,
+                  razorpayOrderId: rsp.razorpay_order_id,
+                  razorpaySignature: rsp.razorpay_signature,
+                }),
+              });
+              const confirmJson = await confirmRes.json();
+              if (!confirmRes.ok) {
+                throw new Error(confirmJson?.error?.message || "Razorpay verification failed");
+              }
+              setNotice(`Razorpay payment confirmed! ${confirmJson.plan} plan is now active.`);
+              window.dispatchEvent(new Event("amb:refresh-bar"));
+              await loadStatus();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Razorpay confirmation error");
+            } finally {
+              setBusyAction(null);
+            }
+          },
+        });
+        rz.open();
+        setBusyAction(null);
+        return;
+      }
+
+      if (provider === "youpi-pg") {
+        setPendingSession(json as PendingCheckout);
+      }
       if (json.checkoutUrl) {
         window.location.href = json.checkoutUrl;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "YouPI-PG checkout error");
+      setError(err instanceof Error ? err.message : "Checkout error");
     } finally {
       setBusyAction(null);
     }
@@ -499,23 +609,50 @@ function BillingContent() {
                   All Starter perks included in Pro
                 </div>
               ) : (
-                <button
-                  type="button"
-                  disabled={busyAction !== null || !billing.gateways.youpiEnabled}
-                  onClick={() => void startYoupiCheckout("STARTER")}
-                  className="mt-6 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busyAction === "STARTER" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <QrCode className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {billing.gateways.youpiEnabled
-                      ? `Pay ₹${Math.round(Number(starterAmount))} (~$${starterUsd}) via UPI`
-                      : "YouPI-PG Not Configured"}
-                  </span>
-                </button>
+                <div className="mt-6 space-y-2">
+                  <button
+                    type="button"
+                    disabled={busyAction !== null || !billing.gateways.youpiEnabled}
+                    onClick={() => void startCheckout("STARTER", "youpi-pg")}
+                    className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busyAction === "STARTER" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <QrCode className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {billing.gateways.youpiEnabled
+                        ? `Pay ₹${Math.round(Number(starterAmount))} (~$${starterUsd}) via YouPI UPI`
+                        : "YouPI-PG Not Configured"}
+                    </span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={busyAction !== null || !billing.gateways.razorpayEnabled}
+                      onClick={() => void startCheckout("STARTER", "razorpay")}
+                      className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <Zap className="h-3.5 w-3.5 text-[#2563EB]" />
+                      {billing.gateways.razorpayEnabled
+                        ? `Razorpay ₹${Math.round(Number(billing.gateways.razorpayStarterAmount ?? starterAmount))}`
+                        : "Razorpay Off"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction !== null || !billing.gateways.stripeEnabled}
+                      onClick={() => void startCheckout("STARTER", "stripe")}
+                      className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#2563EB]" />
+                      {billing.gateways.stripeEnabled
+                        ? `Stripe $${billing.gateways.stripeStarterUsd ?? starterUsd}`
+                        : "Stripe Off"}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
 
@@ -581,7 +718,7 @@ function BillingContent() {
                   <button
                     type="button"
                     disabled={busyAction !== null || !billing.gateways.youpiEnabled}
-                    onClick={() => void startYoupiCheckout("PRO")}
+                    onClick={() => void startCheckout("PRO", "youpi-pg")}
                     className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busyAction === "PRO" ? (
@@ -591,10 +728,35 @@ function BillingContent() {
                     )}
                     <span>
                       {billing.gateways.youpiEnabled
-                        ? `Pay ₹${Math.round(Number(proAmount))} (~$${proUsd}) via UPI`
+                        ? `Pay ₹${Math.round(Number(proAmount))} (~$${proUsd}) via YouPI UPI`
                         : "YouPI-PG Not Configured"}
                     </span>
                   </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={busyAction !== null || !billing.gateways.razorpayEnabled}
+                      onClick={() => void startCheckout("PRO", "razorpay")}
+                      className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <Zap className="h-3.5 w-3.5" />
+                      {billing.gateways.razorpayEnabled
+                        ? `Razorpay ₹${Math.round(Number(billing.gateways.razorpayProAmount ?? proAmount))}`
+                        : "Razorpay Off"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction !== null || !billing.gateways.stripeEnabled}
+                      onClick={() => void startCheckout("PRO", "stripe")}
+                      className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {billing.gateways.stripeEnabled
+                        ? `Stripe $${billing.gateways.stripeProUsd ?? proUsd}`
+                        : "Stripe Off"}
+                    </button>
+                  </div>
 
                   {billing.gateways.youpiEnabled ? (
                     <button
@@ -616,13 +778,28 @@ function BillingContent() {
             </div>
           </div>
 
-          {!billing.gateways.youpiEnabled ? (
+          {!billing.gateways.youpiEnabled ||
+          !billing.gateways.razorpayEnabled ||
+          !billing.gateways.stripeEnabled ? (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-800">
-              Set <code className="font-mono-tabular">YOUPI_API_URL</code>,{" "}
-              <code className="font-mono-tabular">YOUPI_MERCHANT_ID</code>,{" "}
-              <code className="font-mono-tabular">YOUPI_MERCHANT_KEY</code>, and{" "}
-              <code className="font-mono-tabular">YOUPI_WEBHOOK_SECRET</code> in server environment
-              variables to enable live YouPI-PG UPI checkout.
+              Gateway Setup Status:{" "}
+              {!billing.gateways.youpiEnabled ? (
+                <>YouPI-PG requires <code className="font-mono-tabular">YOUPI_*</code>. </>
+              ) : null}
+              {!billing.gateways.razorpayEnabled ? (
+                <>
+                  Razorpay IN UPI/Cards requires{" "}
+                  <code className="font-mono-tabular">RAZORPAY_KEY_ID</code> &amp;{" "}
+                  <code className="font-mono-tabular">RAZORPAY_KEY_SECRET</code>.{" "}
+                </>
+              ) : null}
+              {!billing.gateways.stripeEnabled ? (
+                <>
+                  Stripe Global Cards requires{" "}
+                  <code className="font-mono-tabular">STRIPE_SECRET_KEY</code> &amp;{" "}
+                  <code className="font-mono-tabular">STRIPE_WEBHOOK_SECRET</code>.
+                </>
+              ) : null}
             </p>
           ) : null}
         </>

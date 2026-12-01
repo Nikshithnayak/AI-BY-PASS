@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { cleanupExpiredMediaAssets } from "@/lib/archive-cleanup";
 import { getBillingAndQuotaSummary, isUnlimitedAdminEmail, reserveDailyQuota } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
+import { checkPersistentRateLimit } from "@/lib/security/rate-limit";
 import { checkSlidingRateLimit, inspectWafTarget, isValidCsrfOrigin } from "@/lib/security/waf";
 
 describe("SafeLine-style WAF, OWASP headers/CSRF & Unlimited Admin Access", () => {
@@ -127,5 +130,23 @@ describe("SafeLine-style WAF, OWASP headers/CSRF & Unlimited Admin Access", () =
     });
     expect(stillThere).not.toBeNull();
     await prisma.workspace.delete({ where: { id: ws.id } });
+  });
+
+  it("serves security.txt and enforces DB-backed persistent rate limits", async () => {
+    const secTxt = fs.readFileSync(
+      path.resolve("public/.well-known/security.txt"),
+      "utf8"
+    );
+    expect(secTxt).toContain("Contact:");
+
+    const bucketKey = `test-db-rl-${Date.now()}`;
+    const first = await checkPersistentRateLimit(bucketKey, 2, 60_000);
+    const second = await checkPersistentRateLimit(bucketKey, 2, 60_000);
+    const third = await checkPersistentRateLimit(bucketKey, 2, 60_000);
+    expect(first.allowed).toBe(true);
+    expect(second.allowed).toBe(true);
+    expect(third.allowed).toBe(false);
+    expect(third.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+    await prisma.rateLimitBucket.delete({ where: { key: bucketKey } });
   });
 });

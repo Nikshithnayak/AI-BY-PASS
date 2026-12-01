@@ -9,6 +9,9 @@ import {
   inferPaidPlanFromPayment,
   isYoupiPaidOutcome,
   recordWebhookEventOnce,
+  verifyRazorpayPaymentSignature,
+  verifyRazorpayWebhookSignature,
+  verifyStripeWebhookSignature,
   verifyYoupiWebhookSignature,
 } from "@/lib/billing/providers";
 import {
@@ -352,5 +355,70 @@ describe("YouPI-PG verification + Daily Free Quotas", () => {
     }
     const vidRefunded = await reserveDailyQuota(user.id, "VIDEO", 1);
     expect(vidRefunded.allowed).toBe(true);
+  });
+
+  it("verifies Stripe and Razorpay webhook and checkout HMAC signatures", () => {
+    const stripeSecret = "whsec_stripe_test_123";
+    const stripeBody = JSON.stringify({ id: "evt_1", type: "checkout.session.completed" });
+    const ts = Math.floor(Date.now() / 1000);
+    const v1 = crypto
+      .createHmac("sha256", stripeSecret)
+      .update(`${ts}.${stripeBody}`, "utf8")
+      .digest("hex");
+
+    expect(
+      verifyStripeWebhookSignature({
+        rawBody: stripeBody,
+        signatureHeader: `t=${ts},v1=${v1}`,
+        secret: stripeSecret,
+        nowSeconds: ts + 5,
+      }).valid
+    ).toBe(true);
+    expect(
+      verifyStripeWebhookSignature({
+        rawBody: stripeBody + "tamper",
+        signatureHeader: `t=${ts},v1=${v1}`,
+        secret: stripeSecret,
+        nowSeconds: ts + 5,
+      }).valid
+    ).toBe(false);
+
+    const rzpSecret = "rzp_secret_test_abc";
+    const orderId = "order_Test123";
+    const payId = "pay_Test999";
+    const rzpSig = crypto
+      .createHmac("sha256", rzpSecret)
+      .update(`${orderId}|${payId}`, "utf8")
+      .digest("hex");
+
+    expect(
+      verifyRazorpayPaymentSignature({
+        orderId,
+        paymentId: payId,
+        signature: rzpSig,
+        secret: rzpSecret,
+      })
+    ).toBe(true);
+    expect(
+      verifyRazorpayPaymentSignature({
+        orderId,
+        paymentId: payId,
+        signature: "0".repeat(64),
+        secret: rzpSecret,
+      })
+    ).toBe(false);
+
+    const rzpBody = JSON.stringify({ event: "payment.captured" });
+    const rzpWhSig = crypto
+      .createHmac("sha256", rzpSecret)
+      .update(rzpBody, "utf8")
+      .digest("hex");
+    expect(
+      verifyRazorpayWebhookSignature({
+        rawBody: rzpBody,
+        signatureHeader: rzpWhSig,
+        secret: rzpSecret,
+      })
+    ).toBe(true);
   });
 });

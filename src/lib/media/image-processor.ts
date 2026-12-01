@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { z } from "zod";
+import { env } from "@/lib/env";
 import {
   resolveWatermarkPixelRect,
   WatermarkPresetSchema,
@@ -340,9 +341,9 @@ export async function enhanceImageBuffer(
 
   const outFormat: ImageProcessResult["format"] =
     sourceFormat === "png" ||
-    sourceFormat === "jpeg" ||
-    sourceFormat === "webp" ||
-    sourceFormat === "avif"
+      sourceFormat === "jpeg" ||
+      sourceFormat === "webp" ||
+      sourceFormat === "avif"
       ? sourceFormat
       : "png";
 
@@ -428,16 +429,53 @@ export const ImageWatermarkParamsSchema = z.object({
   yPct: z.number().min(0).max(96).optional(),
   wPct: z.number().min(2).max(60).optional(),
   hPct: z.number().min(2).max(60).optional(),
+  engine: z.enum(["smart", "neural"]).default("smart"),
   versionId: z.string().optional(),
   label: z.string().max(120).optional(),
 });
 
 export type ImageWatermarkParams = z.input<typeof ImageWatermarkParamsSchema>;
 
+async function tryNeuralWatermarkInpaint(
+  cleanRgbPng: Buffer,
+  maskPng: Buffer
+): Promise<Buffer | null> {
+  if (env.falKey) {
+    try {
+      const imageUri = `data:image/png;base64,${cleanRgbPng.toString("base64")}`;
+      const maskUri = `data:image/png;base64,${maskPng.toString("base64")}`;
+      const res = await fetch("https://fal.run/fal-ai/bria/eraser", {
+        method: "POST",
+        headers: {
+          Authorization: `Key ${env.falKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          image_url: imageUri,
+          mask_url: maskUri,
+        }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { image?: { url?: string } };
+        const outUrl = json?.image?.url;
+        if (outUrl && outUrl.startsWith("https://")) {
+          const outRes = await fetch(outUrl);
+          if (outRes.ok) {
+            return Buffer.from(await outRes.arrayBuffer());
+          }
+        }
+      }
+    } catch {
+      // Fall back cleanly to local onion-peel synthesis
+    }
+  }
+  return null;
+}
+
 /**
  * Removes visible corner / Gemini star / custom rectangular watermarks from RGBA pixel buffers
- * via boundary-guided Laplace harmonic reconstruction + perimeter variance micro-texture synthesis,
- * then strips all ancestor metadata chunks cleanly.
+ * via multi-ring onion-peel neighbor extrapolation + Laplace harmonic stabilization + perimeter
+ * texture noise (or optional cloud Neural Inpaint when FAL_KEY is configured), then strips metadata.
  */
 export async function removeImageWatermarkBuffer(
   inputBuffer: Buffer,
@@ -469,7 +507,47 @@ export async function removeImageWatermarkBuffer(
     throw new Error("Could not resolve a valid watermark removal region");
   }
 
-  // Work on float32 RGBA copy for smooth harmonic convergence across boundary gradients
+  const outFormat: ImageProcessResult["format"] =
+    sourceFormat === "jpeg" || sourceFormat === "webp" || sourceFormat === "avif"
+      ? sourceFormat
+      : "png";
+
+  // Optional Neural AI Inpaint pass when explicitly chosen and configured
+  if (params.engine === "neural" && env.neuralInpaintEnabled) {
+    const cleanPng = await sharp(data, { raw: { width, height, channels } })
+      .removeAlpha()
+      .png()
+      .toBuffer();
+    const maskRaw = Buffer.alloc(width * height, 0);
+    for (let y = rect.y; y < Math.min(height, rect.y + rect.h); y++) {
+      for (let x = rect.x; x < Math.min(width, rect.x + rect.w); x++) {
+        maskRaw[y * width + x] = 255;
+      }
+    }
+    const maskPng = await sharp(maskRaw, { raw: { width, height, channels: 1 } })
+      .png()
+      .toBuffer();
+    const neuralBuf = await tryNeuralWatermarkInpaint(cleanPng, maskPng);
+    if (neuralBuf) {
+      let neuralPipe = sharp(neuralBuf).toColorspace("srgb");
+      if (outFormat === "jpeg") neuralPipe = neuralPipe.jpeg({ quality: 96, mozjpeg: true });
+      else if (outFormat === "png") neuralPipe = neuralPipe.png({ compressionLevel: 9 });
+      else if (outFormat === "webp") neuralPipe = neuralPipe.webp({ quality: 96 });
+      else neuralPipe = neuralPipe.avif({ quality: 92 });
+      const { data: encoded, info: outInfo } = await neuralPipe.toBuffer({ resolveWithObject: true });
+      return {
+        buffer: encoded,
+        mimeType: MIME_BY_FORMAT[outFormat],
+        format: outFormat,
+        width: outInfo.width,
+        height: outInfo.height,
+        sizeBytes: encoded.length,
+        losslessApplied: false,
+      };
+    }
+  }
+
+  // Float32 RGBA working buffer for Onion-Peel + Gauss-Seidel Laplace convergence
   const buf = new Float32Array(data.length);
   for (let i = 0; i < data.length; i++) {
     buf[i] = data[i];
@@ -489,29 +567,44 @@ export async function removeImageWatermarkBuffer(
     sumDiff += Math.abs(buf[topIdx] - buf[prevIdx]);
     sampleCount++;
   }
-  const avgBorderGrain = sampleCount > 0 ? Math.min(6.5, sumDiff / sampleCount) : 1.5;
+  const avgBorderGrain = sampleCount > 0 ? Math.min(7.5, sumDiff / sampleCount) : 1.5;
 
-  // Initialize interior cleanly via bilinear edge interpolation between top/bottom & left/right borders
-  for (let y = y0; y <= y1; y++) {
-    const ty = (y - y0 + 1) / (y1 - y0 + 2);
-    const leftIdx = (y * width + (x0 - 1)) * channels;
-    const rightIdx = (y * width + (x1 + 1)) * channels;
-    for (let x = x0; x <= x1; x++) {
-      const tx = (x - x0 + 1) / (x1 - x0 + 2);
-      const topIdx = ((y0 - 1) * width + x) * channels;
-      const botIdx = ((y1 + 1) * width + x) * channels;
-      const dst = (y * width + x) * channels;
-      for (let c = 0; c < 3; c++) {
-        const horiz = buf[leftIdx + c] * (1 - tx) + buf[rightIdx + c] * tx;
-        const vert = buf[topIdx + c] * (1 - ty) + buf[botIdx + c] * ty;
-        buf[dst + c] = 0.5 * (horiz + vert);
+  // Step 1: Inward onion-peel directional mirror extrapolation from outer ring gradients
+  const ringDepthMax = Math.ceil(Math.min(x1 - x0 + 1, y1 - y0 + 1) / 2);
+  for (let ring = 0; ring <= ringDepthMax; ring++) {
+    const rx0 = x0 + ring;
+    const ry0 = y0 + ring;
+    const rx1 = x1 - ring;
+    const ry1 = y1 - ring;
+    if (rx0 > rx1 || ry0 > ry1) break;
+
+    for (let y = ry0; y <= ry1; y++) {
+      for (let x = rx0; x <= rx1; x++) {
+        if (ring > 0 && x > rx0 && x < rx1 && y > ry0 && y < ry1) continue;
+        const dst = (y * width + x) * channels;
+        const mirrorX =
+          x - rx0 < rx1 - x
+            ? Math.max(0, x0 - (x - x0) - 2)
+            : Math.min(width - 1, x1 + (x1 - x) + 2);
+        const mirrorY =
+          y - ry0 < ry1 - y
+            ? Math.max(0, y0 - (y - y0) - 2)
+            : Math.min(height - 1, y1 + (y1 - y) + 2);
+        const srcA = (mirrorY * width + x) * channels;
+        const srcB = (y * width + mirrorX) * channels;
+        const wx = 1 / Math.max(1, Math.min(x - x0 + 1, x1 - x + 1));
+        const wy = 1 / Math.max(1, Math.min(y - y0 + 1, y1 - y + 1));
+        const denom = wx + wy;
+        for (let c = 0; c < 3; c++) {
+          buf[dst + c] = (buf[srcA + c] * wy + buf[srcB + c] * wx) / denom;
+        }
+        buf[dst + 3] = 255;
       }
-      buf[dst + 3] = 255;
     }
   }
 
-  // Iterative Gauss-Seidel Laplace diffusion sweeps (forward + backward)
-  for (let iter = 0; iter < 36; iter++) {
+  // Step 2: Iterative Gauss-Seidel Laplace diffusion sweeps to smooth seams seamlessly
+  for (let iter = 0; iter < 30; iter++) {
     const reverse = iter % 2 === 1;
     const yStart = reverse ? y1 : y0;
     const yEnd = reverse ? y0 - 1 : y1 + 1;
@@ -535,7 +628,7 @@ export async function removeImageWatermarkBuffer(
     }
   }
 
-  // Deterministic micro-grain blend near texture regions & soft 2px feather on perimeter
+  // Step 3: Blend perimeter variance texture + subtle feather into output bytes
   const outBytes = Buffer.allocUnsafe(data.length);
   for (let i = 0; i < data.length; i++) {
     outBytes[i] = data[i];
@@ -545,18 +638,13 @@ export async function removeImageWatermarkBuffer(
     for (let x = x0; x <= x1; x++) {
       const idx = (y * width + x) * channels;
       const hash = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000;
-      const dither = ((hash / 1000) - 0.5) * avgBorderGrain * 1.1;
+      const dither = ((hash / 1000) - 0.5) * avgBorderGrain * 1.15;
       for (let c = 0; c < 3; c++) {
         outBytes[idx + c] = Math.min(255, Math.max(0, Math.round(buf[idx + c] + dither)));
       }
       outBytes[idx + 3] = 255;
     }
   }
-
-  const outFormat: ImageProcessResult["format"] =
-    sourceFormat === "jpeg" || sourceFormat === "webp" || sourceFormat === "avif"
-      ? sourceFormat
-      : "png";
 
   let outPipeline = sharp(outBytes, {
     raw: { width, height, channels },

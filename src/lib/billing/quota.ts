@@ -64,6 +64,13 @@ export interface BillingQuotaSummary {
     youpiStarterAmount: string;
     youpiProAmount: string;
     youpiCurrency: string;
+    stripeEnabled: boolean;
+    stripeStarterUsd: string;
+    stripeProUsd: string;
+    razorpayEnabled: boolean;
+    razorpayKeyId: string;
+    razorpayStarterAmount: string;
+    razorpayProAmount: string;
   };
 }
 
@@ -222,6 +229,13 @@ export async function getBillingAndQuotaSummary(
       youpiStarterAmount: env.youpiStarterAmount,
       youpiProAmount: env.youpiProAmount,
       youpiCurrency: env.youpiCurrency,
+      stripeEnabled: env.stripeEnabled,
+      stripeStarterUsd: (env.stripeStarterAmountCents / 100).toFixed(2),
+      stripeProUsd: (env.stripeProAmountCents / 100).toFixed(2),
+      razorpayEnabled: env.razorpayEnabled,
+      razorpayKeyId: env.razorpayKeyId,
+      razorpayStarterAmount: (env.razorpayStarterPaise / 100).toFixed(2),
+      razorpayProAmount: (env.razorpayProPaise / 100).toFixed(2),
     },
   };
 }

@@ -402,6 +402,12 @@ export function SeoLandingSection() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>AI CONTENT REMOVER · aicontentremover.in</span>
             <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
+              <Link href="/compare" className="hover:text-slate-900 hover:underline">
+                Compare Approaches
+              </Link>
+              <Link href="/developers" className="hover:text-slate-900 hover:underline">
+                Developer API
+              </Link>
               <Link href="/guides" className="hover:text-slate-900 hover:underline">
                 Technical Guides
               </Link>

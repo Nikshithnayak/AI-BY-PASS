@@ -23,12 +23,15 @@ import {
   Lock,
   LogIn,
   Music,
+  Copy,
+  FileCheck2,
   Plus,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
+  Type,
   UploadCloud,
   UserPlus,
 } from "lucide-react";
@@ -45,7 +48,7 @@ import {
 } from "@/components/CanvasCompare";
 import { StudioBar } from "@/components/StudioBar";
 
-type HeroCategory = "image" | "video" | "audio" | "document";
+type HeroCategory = "image" | "video" | "audio" | "document" | "text";
 
 const ALL_ACCEPTED_TYPES =
   "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/*,.mp3,.wav,.m4a,.ogg,.flac,application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -60,52 +63,63 @@ const HERO_CATEGORIES: Array<{
   accept: string;
   ctaLabel: string;
 }> = [
-  {
-    id: "image",
-    label: "Images",
-    badge: "AI Photos · Logos · Gemini Marks",
-    headline: "Remove AI Metadata, Gemini Watermarks & Restore HD Clarity",
-    subcopy:
-      "Strip C2PA Content Credentials, Stable Diffusion / OpenAI / Flux prompt chunks, EXIF GPS tags, and visible corner watermarks cleanly.",
-    formats: ["JPEG", "PNG", "WebP"],
-    accept: "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
-    ctaLabel: "Select Images",
-  },
-  {
-    id: "video",
-    label: "Videos & Reels",
-    badge: "Reels · Shorts · AI Clips",
-    headline: "Deep-Clean Reels & Videos: SEI Stripping, Delogo & 4K Boost",
-    subcopy:
-      "Remove H.264/HEVC encoder SEI atoms, strip C2PA boxes, erase corner watermarks with delogo reconstruction, and add subtle organic grain & audio wash.",
-    formats: ["MP4", "MOV", "WebM"],
-    accept: "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm",
-    ctaLabel: "Select Videos & Reels",
-  },
-  {
-    id: "audio",
-    label: "Music & Voice",
-    badge: "ElevenLabs · Suno · Voiceovers",
-    headline: "Clean AI Voice & Music Tags Without Fidelity Loss",
-    subcopy:
-      "Strip ID3/BEXT generator headers and attenuate 20kHz+ synthetic carrier signatures while keeping vocals and music punchy.",
-    formats: ["MP3", "WAV", "M4A", "OGG", "FLAC"],
-    accept: "audio/*,.mp3,.wav,.m4a,.ogg,.flac",
-    ctaLabel: "Select Music or Voice",
-  },
-  {
-    id: "document",
-    label: "Docs & PPTX",
-    badge: "Resumes · PDF · Word · Slides",
-    headline: "Scrub PDF, DOCX & PPTX Watermarks & Creator Fingerprints",
-    subcopy:
-      "Remove invisible zero-width Unicode tokens, homoglyphs, w:rsid trails, and PieceInfo generator markers while keeping ATS formatting intact.",
-    formats: ["PDF", "DOCX", "PPTX"],
-    accept:
-      "application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    ctaLabel: "Select PDF, DOCX or PPTX",
-  },
-];
+    {
+      id: "image",
+      label: "Images",
+      badge: "AI Photos · Logos · Gemini Marks",
+      headline: "Remove AI Metadata, Gemini Watermarks & Restore HD Clarity",
+      subcopy:
+        "Strip C2PA Content Credentials, Stable Diffusion / OpenAI / Flux prompt chunks, EXIF GPS tags, and visible corner watermarks cleanly.",
+      formats: ["JPEG", "PNG", "WebP"],
+      accept: "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
+      ctaLabel: "Select Images",
+    },
+    {
+      id: "video",
+      label: "Videos & Reels",
+      badge: "Reels · Shorts · AI Clips",
+      headline: "Deep-Clean Reels & Videos: SEI Stripping, Delogo & 4K Boost",
+      subcopy:
+        "Remove H.264/HEVC encoder SEI atoms, strip C2PA boxes, erase corner watermarks with delogo reconstruction, and add subtle organic grain & audio wash.",
+      formats: ["MP4", "MOV", "WebM"],
+      accept: "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm",
+      ctaLabel: "Select Videos & Reels",
+    },
+    {
+      id: "audio",
+      label: "Music & Voice",
+      badge: "ElevenLabs · Suno · Voiceovers",
+      headline: "Clean AI Voice & Music Tags Without Fidelity Loss",
+      subcopy:
+        "Strip ID3/BEXT generator headers and attenuate 20kHz+ synthetic carrier signatures while keeping vocals and music punchy.",
+      formats: ["MP3", "WAV", "M4A", "OGG", "FLAC"],
+      accept: "audio/*,.mp3,.wav,.m4a,.ogg,.flac",
+      ctaLabel: "Select Music or Voice",
+    },
+    {
+      id: "document",
+      label: "Docs & PPTX",
+      badge: "Resumes · PDF · Word · Slides",
+      headline: "Scrub PDF, DOCX & PPTX Watermarks & Creator Fingerprints",
+      subcopy:
+        "Remove invisible zero-width Unicode tokens, homoglyphs, w:rsid trails, and PieceInfo generator markers while keeping ATS formatting intact.",
+      formats: ["PDF", "DOCX", "PPTX"],
+      accept:
+        "application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      ctaLabel: "Select PDF, DOCX or PPTX",
+    },
+    {
+      id: "text",
+      label: "Text & Prompts",
+      badge: "Zero-Width · Homoglyphs · ChatGPT/Claude",
+      headline: "Scrub Hidden AI Text Watermarks Instantly in Browser",
+      subcopy:
+        "Paste drafts, cover letters, or ChatGPT/Claude text to strip invisible zero-width tokens, mixed Cyrillic lookalikes, and robotic phrasing — no signup needed.",
+      formats: ["Plain Text", "Markdown", "Prompts", "Resumes"],
+      accept: "",
+      ctaLabel: "Paste Text Below",
+    },
+  ];
 
 interface MediaVersionItem {
   id: string;
@@ -354,17 +368,39 @@ export function Workbench() {
   } | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [isGuestUser, setIsGuestUser] = useState(false);
   const [userPlan, setUserPlan] = useState<"FREE" | "STARTER" | "PRO">("FREE");
   const [canUsePaidTools, setCanUsePaidTools] = useState(false);
+  const [neuralInpaintEnabled, setNeuralInpaintEnabled] = useState(false);
   const [heroCategory, setHeroCategory] = useState<HeroCategory>("image");
   const [wmPreset, setWmPreset] = useState<"gemini_br" | "br" | "bl" | "tr" | "tl" | "custom">("gemini_br");
+  const [wmEngine, setWmEngine] = useState<"smart" | "neural">("smart");
+  const [wmSecPreset, setWmSecPreset] = useState<"none" | "br" | "bl" | "tr" | "tl">("none");
   const [wmXPct, setWmXPct] = useState("78");
   const [wmYPct, setWmYPct] = useState("86");
   const [wmWPct, setWmWPct] = useState("20");
   const [wmHPct, setWmHPct] = useState("12");
   const [showWmPreview, setShowWmPreview] = useState(false);
+  const [videoFramePreview, setVideoFramePreview] = useState(false);
+  const [videoFramePct, setVideoFramePct] = useState<number>(15);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
+  const [textInput, setTextInput] = useState("");
+  const [textHumanize, setTextHumanize] = useState(true);
+  const [textBusy, setTextBusy] = useState(false);
+  const [textError, setTextError] = useState<string | null>(null);
+  const [textCopied, setTextCopied] = useState(false);
+  const [textResult, setTextResult] = useState<{
+    cleanedText: string;
+    removed: {
+      hiddenChars: number;
+      unicodeTagBlocks: number;
+      homoglyphs: number;
+      totalSignals: number;
+    };
+    before: { riskScore: number; wordCount: number; flags: string[] };
+    after: { riskScore: number; wordCount: number; flags: string[] };
+  } | null>(null);
 
   const loadAssets = useCallback(
     async (preferId?: string) => {
@@ -373,16 +409,20 @@ export function Workbench() {
         const me = await meRes.json().catch(() => null);
         if (!me?.authenticated) {
           setAuthenticated(false);
+          setIsGuestUser(false);
           setUserPlan("FREE");
           setCanUsePaidTools(false);
+          setNeuralInpaintEnabled(Boolean(me?.neuralInpaintEnabled));
           setAssets([]);
           setSelectedId("");
           return;
         }
         setAuthenticated(true);
+        setIsGuestUser(Boolean(me?.user?.isGuest));
         const plan = (me?.billing?.plan as "FREE" | "STARTER" | "PRO" | undefined) ?? "FREE";
         setUserPlan(plan);
         setCanUsePaidTools(Boolean(me?.billing?.isPaid || plan === "STARTER" || plan === "PRO"));
+        setNeuralInpaintEnabled(Boolean(me?.neuralInpaintEnabled));
 
         const res = await fetch("/api/v1/media?limit=60");
         if (res.status === 401) {
@@ -430,6 +470,7 @@ export function Workbench() {
   }, []);
 
   useEffect(() => {
+    setVideoFramePreview(false);
     if (!currentAsset) {
       setMeta(null);
       setActiveVersionId("");
@@ -476,6 +517,25 @@ export function Workbench() {
     return () => clearInterval(timer);
   }, [activeJob?.id, activeJob?.status, currentAsset?.id, loadAssets, loadMetadata]);
 
+  async function ensureGuestSession(): Promise<boolean> {
+    if (authenticated) return true;
+    try {
+      const gRes = await fetch("/api/v1/auth/guest", { method: "POST" });
+      const gJson = await gRes.json().catch(() => null);
+      if (!gRes.ok || !gJson?.authenticated) {
+        setAuthModalOpen(true);
+        return false;
+      }
+      setAuthenticated(true);
+      setIsGuestUser(true);
+      window.dispatchEvent(new Event("amb:refresh-bar"));
+      return true;
+    } catch {
+      setAuthModalOpen(true);
+      return false;
+    }
+  }
+
   async function uploadSingleFile(file: File) {
     const taskId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     setUploads((prev) => [
@@ -484,6 +544,11 @@ export function Workbench() {
     ]);
 
     try {
+      const okSession = await ensureGuestSession();
+      if (!okSession) {
+        setUploads((prev) => prev.filter((u) => u.id !== taskId));
+        return;
+      }
       const contentType = resolveMime(file);
       const presignRes = await fetch("/api/v1/uploads/presign", {
         method: "POST",
@@ -560,23 +625,17 @@ export function Workbench() {
   }
 
   function triggerFilePicker(customAccept?: string) {
-    if (authenticated === false) {
-      setAuthModalOpen(true);
-      return;
-    }
     if (fileInputRef.current) {
       fileInputRef.current.accept =
-        typeof customAccept === "string" ? customAccept : ALL_ACCEPTED_TYPES;
+        typeof customAccept === "string" && customAccept.length > 0
+          ? customAccept
+          : ALL_ACCEPTED_TYPES;
       fileInputRef.current.click();
     }
   }
 
   function handleFileList(list: FileList | null) {
     if (!list || list.length === 0) return;
-    if (authenticated === false) {
-      setAuthModalOpen(true);
-      return;
-    }
     setError(null);
     for (const file of Array.from(list)) {
       void uploadSingleFile(file);
@@ -632,8 +691,8 @@ export function Workbench() {
         : wmPreset;
     const sourceVersionId =
       activeVersion &&
-      ((currentAsset.mediaType === "IMAGE" && activeVersion.mimeType.startsWith("image/")) ||
-        (currentAsset.mediaType === "VIDEO" && activeVersion.mimeType.startsWith("video/")))
+        ((currentAsset.mediaType === "IMAGE" && activeVersion.mimeType.startsWith("image/")) ||
+          (currentAsset.mediaType === "VIDEO" && activeVersion.mimeType.startsWith("video/")))
         ? activeVersion.id
         : undefined;
     const res = await fetch(`/api/v1/media/${currentAsset.id}/watermark`, {
@@ -641,6 +700,11 @@ export function Workbench() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         preset: effectivePreset,
+        engine: currentAsset.mediaType === "IMAGE" ? wmEngine : undefined,
+        secondaryPreset:
+          currentAsset.mediaType === "VIDEO" && wmSecPreset !== "none"
+            ? wmSecPreset
+            : undefined,
         xPct: effectivePreset === "custom" ? Number(wmXPct) : undefined,
         yPct: effectivePreset === "custom" ? Number(wmYPct) : undefined,
         wPct: effectivePreset === "custom" ? Number(wmWPct) : undefined,
@@ -897,9 +961,79 @@ export function Workbench() {
   const currentHero =
     HERO_CATEGORIES.find((c) => c.id === heroCategory) ?? HERO_CATEGORIES[0];
 
+  async function runTextScrub() {
+    if (!textInput.trim()) return;
+    setTextBusy(true);
+    setTextError(null);
+    setTextCopied(false);
+    try {
+      const res = await fetch("/api/v1/text/clean", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: textInput,
+          humanizeText: textHumanize,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message || "Failed to clean text");
+      }
+      setTextResult(json);
+    } catch (err) {
+      setTextError(err instanceof Error ? err.message : "Text clean failed");
+    } finally {
+      setTextBusy(false);
+    }
+  }
+
+  function downloadProofCertificate() {
+    if (!currentAsset || !meta) return;
+    const report = {
+      generator: "AI Content Remover (https://www.aicontentremover.in/)",
+      exportedAt: new Date().toISOString(),
+      asset: {
+        id: currentAsset.id,
+        originalName: currentAsset.originalName,
+        mediaType: currentAsset.mediaType,
+        originalSizeBytes: currentAsset.sizeBytes,
+        activeVersionNumber: activeVersion?.versionNumber ?? null,
+        activeVersionSizeBytes: activeVersion?.sizeBytes ?? null,
+        activeVersionFormat: activeVersion?.format ?? null,
+      },
+      audit: {
+        beforeRiskScore: meta.before?.summary?.aiRiskScore ?? null,
+        afterRiskScore: meta.after?.summary?.aiRiskScore ?? null,
+        removedFieldsCount: meta.after?.removedFieldsCount ?? null,
+        beforeSignals: (meta.before?.summary?.fields || []).map((f: FieldEntry) => ({
+          category: f.category,
+          key: f.key,
+          sensitivity: f.sensitivity,
+        })),
+        afterRemainingFieldsCount: meta.after?.summary?.totalFields ?? null,
+      },
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `clean-proof-${currentAsset.originalName.replace(/\.[^.]+$/, "")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const activeWatermarkBox: WatermarkOverlayBox | null = useMemo(() => {
-    if (!showWmPreview || currentAsset?.mediaType !== "IMAGE") return null;
-    if (wmPreset === "gemini_br") return { xPct: 86.7, yPct: 87.7, wPct: 12.5, hPct: 11.5 };
+    const canShow =
+      (currentAsset?.mediaType === "IMAGE" && showWmPreview) ||
+      (currentAsset?.mediaType === "VIDEO" && (showWmPreview || videoFramePreview));
+    if (!canShow) return null;
+    if (wmPreset === "gemini_br") {
+      return currentAsset?.mediaType === "VIDEO"
+        ? { xPct: 78.5, yPct: 86.5, wPct: 20, hPct: 12 }
+        : { xPct: 86.7, yPct: 87.7, wPct: 12.5, hPct: 11.5 };
+    }
     if (wmPreset === "br") return { xPct: 78.5, yPct: 86.5, wPct: 20, hPct: 12 };
     if (wmPreset === "bl") return { xPct: 1.5, yPct: 86.5, wPct: 20, hPct: 12 };
     if (wmPreset === "tr") return { xPct: 78.5, yPct: 1.5, wPct: 20, hPct: 12 };
@@ -910,7 +1044,25 @@ export function Workbench() {
       wPct: Math.max(2, Math.min(60, Number(wmWPct) || 18)),
       hPct: Math.max(2, Math.min(60, Number(wmHPct) || 12)),
     };
-  }, [showWmPreview, currentAsset?.mediaType, wmPreset, wmXPct, wmYPct, wmWPct, wmHPct]);
+  }, [
+    showWmPreview,
+    videoFramePreview,
+    currentAsset?.mediaType,
+    wmPreset,
+    wmXPct,
+    wmYPct,
+    wmWPct,
+    wmHPct,
+  ]);
+
+  function handleWatermarkBoxDrag(next: WatermarkOverlayBox) {
+    setWmPreset("custom");
+    setShowWmPreview(true);
+    setWmXPct(String(next.xPct));
+    setWmYPct(String(next.yPct));
+    setWmWPct(String(next.wPct));
+    setWmHPct(String(next.hPct));
+  }
 
   return (
     <div
@@ -1038,11 +1190,11 @@ export function Workbench() {
                 {currentHero.subcopy}
               </p>
 
-              {/* 4 Dedicated Workspace Category Tabs */}
+              {/* 5 Dedicated Workspace Category Tabs */}
               <div
                 role="tablist"
                 aria-label="Choose media category"
-                className="mx-auto mt-5 grid max-w-2xl grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/90 bg-white/85 p-1.5 shadow-xs backdrop-blur-xs sm:grid-cols-4"
+                className="mx-auto mt-5 grid max-w-3xl grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/90 bg-white/85 p-1.5 shadow-xs backdrop-blur-xs sm:grid-cols-5"
               >
                 {HERO_CATEGORIES.map((cat) => {
                   const selected = cat.id === heroCategory;
@@ -1053,7 +1205,9 @@ export function Workbench() {
                         ? Film
                         : cat.id === "audio"
                           ? Music
-                          : FileText;
+                          : cat.id === "document"
+                            ? FileText
+                            : Type;
                   return (
                     <button
                       key={cat.id}
@@ -1061,11 +1215,10 @@ export function Workbench() {
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setHeroCategory(cat.id)}
-                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                        selected
-                          ? "bg-[#2563EB] text-white shadow-xs"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      }`}
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${selected
+                        ? "bg-[#2563EB] text-white shadow-xs"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span>{cat.label}</span>
@@ -1076,63 +1229,124 @@ export function Workbench() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-[1.06fr_0.94fr] lg:items-stretch">
-              {/* Category-Specific Dropzone */}
+              {/* Category-Specific Dropzone or Instant Text Cleaner */}
               <div className="liquid-glass-card flex flex-col justify-between rounded-2xl border border-white/80 p-5 sm:p-7">
-                <div className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white/75 px-5 py-8 text-center transition hover:border-[#2563EB]">
-                  <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-100">
-                    <UploadCloud className="h-6 w-6" />
+                {heroCategory === "text" ? (
+                  <div className="flex flex-1 flex-col justify-between gap-3">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                          {currentHero.badge}
+                        </span>
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          Instant · No Upload Needed
+                        </span>
+                      </div>
+                      <h2 className="font-display mt-1 text-lg font-bold tracking-tight text-slate-900">
+                        Paste Text to Strip Hidden AI Tokens
+                      </h2>
+                      <textarea
+                        rows={6}
+                        value={textInput}
+                        onChange={(e) => setTextInput(e.target.value)}
+                        placeholder="Paste ChatGPT, Claude, or Gemini text (zero-width chars, Cyrillic lookalikes, or cover letters)..."
+                        className="mt-2.5 w-full rounded-xl border border-slate-200 bg-white/95 p-3 font-sans text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+                      />
+                      <label className="mt-2 flex items-center gap-2 text-[11px] font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={textHumanize}
+                          onChange={(e) => setTextHumanize(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        Also normalize repetitive AI transitions (keeps meaning intact)
+                      </label>
+                      {textError ? (
+                        <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700">
+                          {textError}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={textBusy || !textInput.trim()}
+                        onClick={() => void runTextScrub()}
+                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:opacity-50"
+                      >
+                        {textBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                        {textBusy ? "Scrubbing..." : "Scrub Hidden Characters"}
+                      </button>
+                      {textResult ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(textResult.cleanedText);
+                            setTextCopied(true);
+                          }}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          {textCopied ? "Copied!" : "Copy Clean Text"}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
+                ) : (
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={onDrop}
+                    className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white/75 px-5 py-8 text-center transition hover:border-[#2563EB]"
+                  >
+                    <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-100">
+                      <UploadCloud className="h-6 w-6" />
+                    </div>
 
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-                    {currentHero.badge}
-                  </p>
-                  <h2 className="font-display mt-1 text-lg font-bold tracking-tight text-slate-900">
-                    Drop {currentHero.label} to inspect &amp; clean
-                  </h2>
-                  <p className="text-pretty-body mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
-                    Keeps your original safe in private storage while creating a clean export ready
-                    for direct download.
-                  </p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                      {currentHero.badge}
+                    </p>
+                    <h2 className="font-display mt-1 text-lg font-bold tracking-tight text-slate-900">
+                      Drop {currentHero.label} to inspect &amp; clean
+                    </h2>
+                    <p className="text-pretty-body mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+                      Keeps your original safe in private storage while creating a clean export ready
+                      for direct download.
+                    </p>
 
-                  {authenticated === false ? (
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                      <Link
-                        href="/login?next=/"
+                      <button
+                        type="button"
+                        onClick={() => triggerFilePicker(currentHero.accept)}
                         className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
                       >
-                        <LogIn className="h-4 w-4" />
-                        Sign In to Upload
-                      </Link>
-                      <Link
-                        href="/register?next=/"
-                        className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
-                      >
-                        <UserPlus className="h-4 w-4" />
-                        Create Free Account
-                      </Link>
+                        <Plus className="h-4 w-4" />
+                        {authenticated === false
+                          ? `Try 1 File Free — ${currentHero.ctaLabel}`
+                          : currentHero.ctaLabel}
+                      </button>
+                      {authenticated === false ? (
+                        <Link
+                          href="/login?next=/"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                        >
+                          <LogIn className="h-3.5 w-3.5" />
+                          Sign In
+                        </Link>
+                      ) : null}
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => triggerFilePicker(currentHero.accept)}
-                      className="mt-5 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
-                    >
-                      <Plus className="h-4 w-4" />
-                      {currentHero.ctaLabel}
-                    </button>
-                  )}
 
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium text-slate-600">
-                    {currentHero.formats.map((fmt) => (
-                      <span key={fmt} className="rounded-md bg-slate-100 px-2 py-0.5">
-                        {fmt}
-                      </span>
-                    ))}
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium text-slate-600">
+                      {currentHero.formats.map((fmt) => (
+                        <span key={fmt} className="rounded-md bg-slate-100 px-2 py-0.5">
+                          {fmt}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <p className="mt-3 text-center text-[11px] font-medium text-slate-500">
-                  Free: 50 MB (48h) · Starter ₹89 (~$0.96/mo): 20 IMG + 10 VID + Watermark &amp;
+                  Instant Guest Trial · Starter ₹89 (~$0.96/mo): 20 IMG + 10 VID + Watermark &amp;
                   4K · Pro ₹249 (~$2.69/mo): Unlimited &amp; 250 MB
                 </p>
               </div>
@@ -1150,58 +1364,102 @@ export function Workbench() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                    Upload your own file to unlock the live draggable before/after split canvas and
-                    byte-by-byte AI tag removal report.
+                    {heroCategory === "image"
+                      ? "Drag the slider across our real Gemini corner-star sample processed by our Onion-Peel engine."
+                      : heroCategory === "text"
+                        ? "See zero-width characters, Unicode tag blocks, and Cyrillic homoglyphs stripped in real time."
+                        : "Upload your own file to unlock the live draggable before/after canvas and byte-level AI tag removal report."}
                   </p>
                 </div>
 
-                <div className="my-4 grid grid-cols-2 gap-3">
-                  <div className="flex flex-col justify-between rounded-xl border border-rose-200/80 bg-rose-50/50 p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="rounded bg-rose-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
-                        Before
-                      </span>
-                      <span className="text-[10px] font-medium text-rose-700">Original Upload</span>
-                    </div>
-                    <div className="my-4 flex h-24 items-center justify-center rounded-lg border border-dashed border-rose-200 bg-white/80 p-2 text-center">
-                      <p className="text-[11px] font-medium text-slate-600">
-                        {heroCategory === "image"
-                          ? "Visible Gemini / Corner Star + C2PA & Prompt EXIF"
-                          : heroCategory === "video"
+                {heroCategory === "image" ? (
+                  <div className="my-4 h-56 overflow-hidden rounded-xl border border-slate-200 bg-slate-900 sm:h-60">
+                    <CanvasCompare
+                      originalSrc="/samples/before-gemini.webp"
+                      processedSrc="/samples/after-gemini.webp"
+                      originalMeta="GEMINI ★ SRC · 960×600"
+                      processedMeta="ONION-PEEL CLEAN · 0 WATERMARKS"
+                      mode="split"
+                    />
+                  </div>
+                ) : heroCategory === "text" ? (
+                  <div className="my-4 flex flex-1 flex-col justify-between gap-2.5 rounded-xl border border-slate-200 bg-white/90 p-3.5 text-xs">
+                    {textResult ? (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="rounded bg-rose-100 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold text-rose-700">
+                            Removed {textResult.removed.totalSignals} signals ({textResult.removed.hiddenChars} zero-width · {textResult.removed.homoglyphs} homoglyphs)
+                          </span>
+                          <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono-tabular text-[10px] font-bold text-emerald-700">
+                            Risk {textResult.before.riskScore}% → {textResult.after.riskScore}%
+                          </span>
+                        </div>
+                        <pre className="max-h-40 flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-2.5 font-sans text-[11px] leading-relaxed text-slate-800">
+                          {textResult.cleanedText}
+                        </pre>
+                      </>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3">
+                          <p className="text-[10px] font-bold uppercase text-rose-700">Before Scrub</p>
+                          <p className="mt-1.5 text-[11px] text-slate-600">
+                            Hidden U+200B zero-width spaces, U+E0000 tags &amp; Cyrillic lookalike letters (`а`, `е`, `о`).
+                          </p>
+                        </div>
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
+                          <p className="text-[10px] font-bold uppercase text-emerald-700">After Scrub</p>
+                          <p className="mt-1.5 text-[11px] text-slate-700">
+                            Clean normalized UTF-8 ASCII letters ready for Google Docs, ATS systems, and publishing.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="my-4 grid grid-cols-2 gap-3">
+                    <div className="flex flex-col justify-between rounded-xl border border-rose-200/80 bg-rose-50/50 p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="rounded bg-rose-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                          Before
+                        </span>
+                        <span className="text-[10px] font-medium text-rose-700">Original Upload</span>
+                      </div>
+                      <div className="my-4 flex h-24 items-center justify-center rounded-lg border border-dashed border-rose-200 bg-white/80 p-2 text-center">
+                        <p className="text-[11px] font-medium text-slate-600">
+                          {heroCategory === "video"
                             ? "Reels AI Container + Encoder SEI + Corner Logo"
                             : heroCategory === "audio"
                               ? "AI Generator ID3 / BEXT Headers & Carrier Tone"
                               : "Hidden Zero-Width Tokens, w:rsid & PieceInfo"}
+                        </p>
+                      </div>
+                      <p className="text-[10px] font-medium text-rose-700">
+                        Flagged metadata &amp; watermark present
                       </p>
                     </div>
-                    <p className="text-[10px] font-medium text-rose-700">
-                      Flagged metadata &amp; watermark present
-                    </p>
-                  </div>
 
-                  <div className="flex flex-col justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="rounded bg-emerald-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
-                        After
-                      </span>
-                      <span className="text-[10px] font-medium text-emerald-700">Clean Export</span>
-                    </div>
-                    <div className="my-4 flex h-24 items-center justify-center rounded-lg border border-dashed border-emerald-200 bg-white/80 p-2 text-center">
-                      <p className="text-[11px] font-medium text-slate-700">
-                        {heroCategory === "image"
-                          ? "Erased Watermark + Stripped Metadata + 2× HD Clarity"
-                          : heroCategory === "video"
-                            ? "SEI Stripped + Delogo Corner Clean + Organic Grain / 4K"
+                    <div className="flex flex-col justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="rounded bg-emerald-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                          After
+                        </span>
+                        <span className="text-[10px] font-medium text-emerald-700">Clean Export</span>
+                      </div>
+                      <div className="my-4 flex h-24 items-center justify-center rounded-lg border border-dashed border-emerald-200 bg-white/80 p-2 text-center">
+                        <p className="text-[11px] font-medium text-slate-700">
+                          {heroCategory === "video"
+                            ? "SEI Stripped + Dual Delogo Clean + Organic Grain / 4K"
                             : heroCategory === "audio"
                               ? "Zero Generator Tags + Clean Stereo Export"
                               : "Normalized UTF-8 Text + Clean Author & ATS Structure"}
+                        </p>
+                      </div>
+                      <p className="text-[10px] font-medium text-emerald-700">
+                        Ready to download or verify on canvas
                       </p>
                     </div>
-                    <p className="text-[10px] font-medium text-emerald-700">
-                      Ready to download or verify on canvas
-                    </p>
                   </div>
-                </div>
+                )}
 
                 <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-[11px]">
                   <span className="text-slate-600">
@@ -1305,6 +1563,21 @@ export function Workbench() {
               </div>
             </div>
 
+            {/* Guest Trial Banner (non-blocking) */}
+            {isGuestUser ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50/90 px-4 py-2 text-[11px] text-amber-900">
+                <span>
+                  <strong>Guest Trial Active</strong> — Process &amp; download now. Save exports up to 48h &amp; unlock more cleans with a free account.
+                </span>
+                <Link
+                  href="/register?next=/"
+                  className="font-semibold text-[#2563EB] hover:underline"
+                >
+                  Create Free Account →
+                </Link>
+              </div>
+            ) : null}
+
             {/* Viewport Canvas */}
             <div className="relative min-h-0 flex-1 overflow-hidden">
               {currentAsset.mediaType === "IMAGE" ? (
@@ -1338,6 +1611,7 @@ export function Workbench() {
                     }
                     mode={viewMode}
                     watermarkOverlay={activeWatermarkBox}
+                    onWatermarkBoxChange={handleWatermarkBoxDrag}
                   />
                 )
               ) : currentAsset.mediaType === "DOCUMENT" ? (
@@ -1530,30 +1804,69 @@ export function Workbench() {
                   </div>
                 </div>
               ) : (
-                <div className="studio-dot-backdrop flex h-full w-full items-center justify-center p-4 sm:p-6">
-                  <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
-                    {viewMode !== "original" &&
-                      activeVersion &&
-                      activeVersion.mimeType.startsWith("image/") ? (
-                      <img
-                        src={`/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`}
-                        alt={currentAsset.originalName}
-                        className="max-h-[460px] max-w-full object-contain"
-                      />
-                    ) : (
-                      <video
-                        key={`${currentAsset.id}-${viewMode === "original" ? "orig" : activeVersion?.id || "orig"}`}
-                        src={
-                          viewMode !== "original" && activeVersion
-                            ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
-                            : `/api/v1/media/${currentAsset.id}/file`
-                        }
-                        controls
-                        playsInline
-                        className="max-h-[460px] max-w-full"
-                      />
-                    )}
-                  </div>
+                <div className="studio-dot-backdrop flex h-full w-full flex-col items-center justify-center gap-3 p-4 sm:p-6">
+                  {videoFramePreview ? (
+                    <>
+                      <div className="h-[410px] w-full max-w-3xl overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
+                        <CanvasCompare
+                          originalSrc={`/api/v1/media/${currentAsset.id}/frame?pct=${videoFramePct}`}
+                          processedSrc={null}
+                          originalMeta={`FRAME @ ${videoFramePct}% · DRAG BOX`}
+                          processedMeta={null}
+                          mode="original"
+                          watermarkOverlay={activeWatermarkBox}
+                          onWatermarkBoxChange={handleWatermarkBoxDrag}
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] shadow-xs">
+                        <span className="mr-1 font-semibold text-slate-600">Frame Scrub:</span>
+                        {[0, 25, 50, 75].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => setVideoFramePct(pct)}
+                            className={`rounded-md px-2.5 py-1 font-mono-tabular font-semibold transition ${videoFramePct === pct
+                              ? "bg-[#2563EB] text-white"
+                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                              }`}
+                          >
+                            {pct}%
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setVideoFramePreview(false)}
+                          className="ml-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Back to Video Player
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-950 shadow-lg">
+                      {viewMode !== "original" &&
+                        activeVersion &&
+                        activeVersion.mimeType.startsWith("image/") ? (
+                        <img
+                          src={`/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`}
+                          alt={currentAsset.originalName}
+                          className="max-h-[460px] max-w-full object-contain"
+                        />
+                      ) : (
+                        <video
+                          key={`${currentAsset.id}-${viewMode === "original" ? "orig" : activeVersion?.id || "orig"}`}
+                          src={
+                            viewMode !== "original" && activeVersion
+                              ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
+                              : `/api/v1/media/${currentAsset.id}/file`
+                          }
+                          controls
+                          playsInline
+                          className="max-h-[460px] max-w-full"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1855,20 +2168,20 @@ export function Workbench() {
                         {(
                           currentAsset.mediaType === "IMAGE"
                             ? ([
-                                { id: "gemini_br", label: "Gemini ★" },
-                                { id: "br", label: "Bottom-R" },
-                                { id: "bl", label: "Bottom-L" },
-                                { id: "tr", label: "Top-R" },
-                                { id: "tl", label: "Top-L" },
-                                { id: "custom", label: "Custom" },
-                              ] as const)
+                              { id: "gemini_br", label: "Gemini ★" },
+                              { id: "br", label: "Bottom-R" },
+                              { id: "bl", label: "Bottom-L" },
+                              { id: "tr", label: "Top-R" },
+                              { id: "tl", label: "Top-L" },
+                              { id: "custom", label: "Custom" },
+                            ] as const)
                             : ([
-                                { id: "br", label: "Bottom-R" },
-                                { id: "bl", label: "Bottom-L" },
-                                { id: "tr", label: "Top-R" },
-                                { id: "tl", label: "Top-L" },
-                                { id: "custom", label: "Custom" },
-                              ] as const)
+                              { id: "br", label: "Bottom-R" },
+                              { id: "bl", label: "Bottom-L" },
+                              { id: "tr", label: "Top-R" },
+                              { id: "tl", label: "Top-L" },
+                              { id: "custom", label: "Custom" },
+                            ] as const)
                         ).map((opt) => {
                           const selected =
                             wmPreset === opt.id ||
@@ -1883,11 +2196,10 @@ export function Workbench() {
                                 setWmPreset(opt.id);
                                 if (currentAsset.mediaType === "IMAGE") setShowWmPreview(true);
                               }}
-                              className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
-                                selected
-                                  ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
-                                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
-                              }`}
+                              className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${selected
+                                ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
+                                }`}
                             >
                               {opt.label}
                             </button>
@@ -1953,16 +2265,70 @@ export function Workbench() {
                       ) : null}
 
                       {currentAsset.mediaType === "IMAGE" ? (
-                        <label className="flex items-center gap-2 text-[11px] text-slate-600">
-                          <input
-                            type="checkbox"
-                            checked={showWmPreview}
-                            onChange={(e) => setShowWmPreview(e.target.checked)}
-                            className="accent-[#2563EB]"
-                          />
-                          Highlight erase area on canvas
-                        </label>
-                      ) : null}
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                            <button
+                              type="button"
+                              onClick={() => setWmEngine("smart")}
+                              className={`rounded-lg border px-2 py-1.5 font-semibold transition ${wmEngine === "smart"
+                                ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                                : "border-slate-200 bg-slate-50 text-slate-600"
+                                }`}
+                            >
+                              Onion-Peel Smart
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setWmEngine("neural")}
+                              className={`rounded-lg border px-2 py-1.5 font-semibold transition ${wmEngine === "neural"
+                                ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                                : "border-slate-200 bg-slate-50 text-slate-600"
+                                }`}
+                            >
+                              {neuralInpaintEnabled ? "Neural AI (Ready)" : "Neural AI (Auto-Fallback)"}
+                            </button>
+                          </div>
+                          <label className="flex items-center gap-2 text-[11px] text-slate-600">
+                            <input
+                              type="checkbox"
+                              checked={showWmPreview}
+                              onChange={(e) => setShowWmPreview(e.target.checked)}
+                              className="accent-[#2563EB]"
+                            />
+                            Highlight &amp; drag erase box on canvas
+                          </label>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div>
+                            <label className="mb-1 block text-[10px] font-medium text-slate-600">
+                              2nd Watermark Corner (Dual-Corner Delogo)
+                            </label>
+                            <select
+                              value={wmSecPreset}
+                              onChange={(e) => setWmSecPreset(e.target.value as typeof wmSecPreset)}
+                              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800"
+                            >
+                              <option value="none">None (Single Region)</option>
+                              <option value="br">Bottom-Right</option>
+                              <option value="bl">Bottom-Left</option>
+                              <option value="tr">Top-Right</option>
+                              <option value="tl">Top-Left</option>
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowWmPreview(true);
+                              setVideoFramePreview((prev) => !prev);
+                            }}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
+                          >
+                            <SlidersHorizontal className="h-3 w-3" />
+                            {videoFramePreview ? "Hide Frame Scrubber" : "Preview Video Frame & Drag Box"}
+                          </button>
+                        </div>
+                      )}
 
                       <button
                         type="button"
@@ -2114,13 +2480,23 @@ export function Workbench() {
                         </div>
                       </div>
                       {activeVersion ? (
-                        <a
-                          href={`/api/v1/media/${currentAsset.id}/download?versionId=${activeVersion.id}`}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          Download Clean File
-                        </a>
+                        <div className="flex flex-col gap-2">
+                          <a
+                            href={`/api/v1/media/${currentAsset.id}/download?versionId=${activeVersion.id}`}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Download Clean File
+                          </a>
+                          <button
+                            type="button"
+                            onClick={downloadProofCertificate}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100/60"
+                          >
+                            <FileCheck2 className="h-3.5 w-3.5" />
+                            Proof Certificate (.json)
+                          </button>
+                        </div>
                       ) : null}
                     </div>
                   ) : null}

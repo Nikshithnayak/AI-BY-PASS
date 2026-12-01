@@ -949,6 +949,11 @@ async function executeJob(jobId: string) {
         watermarkY: videoWatermarkParams.yPct,
         watermarkW: videoWatermarkParams.wPct,
         watermarkH: videoWatermarkParams.hPct,
+        secondaryWatermarkPreset: videoWatermarkParams.secondaryPreset,
+        secondaryX: videoWatermarkParams.secondaryX,
+        secondaryY: videoWatermarkParams.secondaryY,
+        secondaryW: videoWatermarkParams.secondaryW,
+        secondaryH: videoWatermarkParams.secondaryH,
         consentToDropProvenance: true,
         label: videoWatermarkParams.label || "Video Watermark & AI Wash",
       })

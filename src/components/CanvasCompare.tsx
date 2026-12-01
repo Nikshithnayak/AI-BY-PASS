@@ -18,6 +18,7 @@ export function CanvasCompare({
   processedMeta,
   mode,
   watermarkOverlay,
+  onWatermarkBoxChange,
 }: {
   originalSrc: string;
   processedSrc: string | null;
@@ -25,6 +26,7 @@ export function CanvasCompare({
   processedMeta: string | null;
   mode: "split" | "original" | "processed";
   watermarkOverlay?: WatermarkOverlayBox | null;
+  onWatermarkBoxChange?: (next: WatermarkOverlayBox) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -104,9 +106,8 @@ export function CanvasCompare({
           if (e.key === "ArrowLeft") setSplitPct((p) => Math.max(2, p - 4));
           if (e.key === "ArrowRight") setSplitPct((p) => Math.min(98, p + 4));
         }}
-        className={`relative flex h-full w-full max-w-4xl select-none items-center justify-center overflow-hidden rounded-xl border border-slate-300/70 bg-white/80 shadow-lg backdrop-blur-xs ${
-          processedSrc && effectiveMode === "split" ? "cursor-ew-resize" : ""
-        }`}
+        className={`relative flex h-full w-full max-w-4xl select-none items-center justify-center overflow-hidden rounded-xl border border-slate-300/70 bg-white/80 shadow-lg backdrop-blur-xs ${processedSrc && effectiveMode === "split" ? "cursor-ew-resize" : ""
+          }`}
       >
         {effectiveMode === "original" ? (
           <img
@@ -163,7 +164,34 @@ export function CanvasCompare({
         {watermarkOverlay && imgBox ? (
           <div
             aria-label="Selected watermark removal area"
-            className="pointer-events-none absolute rounded border-2 border-dashed border-amber-400 bg-amber-400/20 shadow-[0_0_0_1px_rgba(15,23,42,0.45)]"
+            onPointerDown={(e) => {
+              if (!onWatermarkBoxChange) return;
+              e.stopPropagation();
+              e.preventDefault();
+              const startX = e.clientX;
+              const startY = e.clientY;
+              const init = { ...watermarkOverlay };
+              const onMove = (ev: globalThis.PointerEvent) => {
+                const dxPct = ((ev.clientX - startX) / Math.max(1, imgBox.width)) * 100;
+                const dyPct = ((ev.clientY - startY) / Math.max(1, imgBox.height)) * 100;
+                const xPct = Math.max(0, Math.min(100 - init.wPct, init.xPct + dxPct));
+                const yPct = Math.max(0, Math.min(100 - init.hPct, init.yPct + dyPct));
+                onWatermarkBoxChange({
+                  xPct: Number(xPct.toFixed(1)),
+                  yPct: Number(yPct.toFixed(1)),
+                  wPct: init.wPct,
+                  hPct: init.hPct,
+                });
+              };
+              const onUp = () => {
+                window.removeEventListener("pointermove", onMove);
+                window.removeEventListener("pointerup", onUp);
+              };
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
+            }}
+            className={`absolute rounded border-2 border-dashed border-amber-400 bg-amber-400/20 shadow-[0_0_0_1px_rgba(15,23,42,0.45)] ${onWatermarkBoxChange ? "cursor-move" : "pointer-events-none"
+              }`}
             style={{
               left: `${imgBox.left + (imgBox.width * watermarkOverlay.xPct) / 100}px`,
               top: `${imgBox.top + (imgBox.height * watermarkOverlay.yPct) / 100}px`,
@@ -171,9 +199,40 @@ export function CanvasCompare({
               height: `${(imgBox.height * watermarkOverlay.hPct) / 100}px`,
             }}
           >
-            <span className="absolute -top-5 left-0 rounded bg-amber-500 px-1.5 py-0.5 font-mono-tabular text-[9px] font-bold whitespace-nowrap text-slate-950 shadow-xs">
-              Erase Area
+            <span className="pointer-events-none absolute -top-5 left-0 rounded bg-amber-500 px-1.5 py-0.5 font-mono-tabular text-[9px] font-bold whitespace-nowrap text-slate-950 shadow-xs">
+              {onWatermarkBoxChange ? "Drag Box · Erase Area" : "Erase Area"}
             </span>
+            {onWatermarkBoxChange ? (
+              <div
+                aria-label="Resize watermark removal box"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  const startX = e.clientX;
+                  const startY = e.clientY;
+                  const init = { ...watermarkOverlay };
+                  const onMove = (ev: globalThis.PointerEvent) => {
+                    const dwPct = ((ev.clientX - startX) / Math.max(1, imgBox.width)) * 100;
+                    const dhPct = ((ev.clientY - startY) / Math.max(1, imgBox.height)) * 100;
+                    const wPct = Math.max(3, Math.min(100 - init.xPct, init.wPct + dwPct));
+                    const hPct = Math.max(3, Math.min(100 - init.yPct, init.hPct + dhPct));
+                    onWatermarkBoxChange({
+                      xPct: init.xPct,
+                      yPct: init.yPct,
+                      wPct: Number(wPct.toFixed(1)),
+                      hPct: Number(hPct.toFixed(1)),
+                    });
+                  };
+                  const onUp = () => {
+                    window.removeEventListener("pointermove", onMove);
+                    window.removeEventListener("pointerup", onUp);
+                  };
+                  window.addEventListener("pointermove", onMove);
+                  window.addEventListener("pointerup", onUp);
+                }}
+                className="absolute -right-1.5 -bottom-1.5 h-3.5 w-3.5 cursor-nwse-resize rounded-xs border border-slate-900 bg-amber-400 shadow-xs"
+              />
+            ) : null}
           </div>
         ) : null}
 

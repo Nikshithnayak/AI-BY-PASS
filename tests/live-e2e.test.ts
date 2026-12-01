@@ -165,10 +165,23 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
       "/resume-pdf-ai-remover",
       "/video-image-enhancer",
       "/media-converter",
+      "/gemini-watermark-remover",
+      "/reels-sora-veo-kling-cleaner",
+      "/elevenlabs-suno-ai-audio-cleaner",
+      "/chatgpt-claude-invisible-watermark-remover",
+      "/compare",
+      "/developers",
       "/guides",
       "/guides/strip-c2pa-exif-ai-metadata",
+      "/guides/strip-c2pa-exif-ai-metadata/md",
       "/guides/clean-ai-watermarks-pdf-resumes-audio",
+      "/guides/clean-ai-watermarks-pdf-resumes-audio/md",
       "/llms.txt",
+      "/llms-full.txt",
+      "/.well-known/security.txt",
+      "/.well-known/ai-catalog.json",
+      "/samples/before-gemini.webp",
+      "/samples/after-gemini.webp",
       "/login",
       "/register",
       "/billing",
@@ -202,6 +215,44 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
 
     const unauthMedia = await fetch(`${baseUrl}/api/v1/media`);
     expect(unauthMedia.status).toBe(401);
+
+    // Public text cleaner strips zero-width & homoglyph watermarks with zero auth
+    const textCleanRes = await fetch(`${baseUrl}/api/v1/text/clean`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": "203.0.113.10",
+      },
+      body: JSON.stringify({
+        text: "Hello\u200B w\u043Erld\u{E0001}",
+        humanizeText: false,
+      }),
+    });
+    expect(textCleanRes.status).toBe(200);
+    const textCleanJson = await textCleanRes.json();
+    expect(textCleanJson.cleanedText).toBe("Hello world");
+    expect(textCleanJson.removed.totalSignals).toBeGreaterThanOrEqual(2);
+
+    // Guest trial provisioning grants temporary sandbox session
+    const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, {
+      method: "POST",
+      headers: {
+        "X-Forwarded-For": "203.0.113.99",
+        "User-Agent": "Mozilla/5.0 GuestBrowser/1.0",
+      },
+    });
+    expect(guestRes.status).toBe(201);
+    const guestCookie = extractNamedCookie(guestRes, "amb_session");
+    expect(guestCookie).toContain("amb_session=");
+    const guestMeRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      headers: { Cookie: guestCookie },
+    });
+    const guestMe = await guestMeRes.json();
+    expect(guestMe.authenticated).toBe(true);
+    expect(guestMe.user.isGuest).toBe(true);
+    if (guestMe?.user?.email) {
+      testEmails.push(guestMe.user.email);
+    }
 
     // 2. Enforce 1 account per IP & device, allow distinct IP + distinct device
     const headersA = {

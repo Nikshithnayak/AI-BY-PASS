@@ -11,6 +11,7 @@ import {
 import { getBillingAndQuotaSummary } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
+import { checkPersistentRateLimit } from "@/lib/security/rate-limit";
 
 const LoginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
@@ -18,6 +19,15 @@ const LoginSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const clientIp =
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0] ||
+    "local";
+  const rate = await checkPersistentRateLimit(`login:${clientIp.trim().slice(0, 64)}`, 20, 60_000);
+  if (!rate.allowed) {
+    return apiError(429, "RATE_LIMIT_EXCEEDED", "Too many login attempts. Try again shortly.");
+  }
+
   const body = await req.json().catch(() => null);
   const parsed = LoginSchema.safeParse(body);
   if (!parsed.success) {

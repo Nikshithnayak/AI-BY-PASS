@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { HardDrive, Trash2 } from "lucide-react";
 import { formatBytes } from "@/lib/format";
@@ -192,6 +193,23 @@ export function SettingsView() {
             Save Preferences
           </button>
         </form>
+
+        {/* Developer REST API */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
+          <div>
+            <p className="font-display font-bold text-slate-900">Developer REST API &amp; Bearer Keys</p>
+            <p className="mt-0.5 text-slate-500">
+              Generate <code className="font-mono-tabular text-slate-800">acr_live_...</code> keys
+              for automated pipelines, bulk watermark cleanup, and text scrubbing.
+            </p>
+          </div>
+          <Link
+            href="/developers"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 font-semibold text-slate-800 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#2563EB]"
+          >
+            Manage API Keys →
+          </Link>
+        </div>
 
         {/* Clear Media */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-xs">

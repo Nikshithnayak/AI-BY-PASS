@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { NextRequest, NextResponse } from "next/server";
 import {
   getActivePlanTier,
@@ -24,6 +24,7 @@ export interface AuthContext {
     avatarUrl: string | null;
     emailVerifiedAt: Date | null;
     googleId: string | null;
+    isGuest: boolean;
     plan: PlanTier;
     isPaid: boolean;
     isPro: boolean;
@@ -140,7 +141,7 @@ export async function hasExistingAccountForClient(
     conditions.push({ signupIpHash: signals.ipHash });
   }
   const existing = await prisma.user.findFirst({
-    where: { OR: conditions },
+    where: { isGuest: false, OR: conditions },
     select: { id: true },
   });
   return Boolean(existing);
@@ -209,60 +210,34 @@ export async function provisionPersonalWorkspace(
   });
 }
 
-export async function getOptionalAuthContext(): Promise<AuthContext | null> {
-  let rawToken = "";
-  try {
-    const cookieStore = await cookies();
-    rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value?.trim() || "";
-  } catch {
-    return null;
+async function buildAuthContextForUser(
+  sessionId: string,
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    avatarUrl: string | null;
+    emailVerifiedAt: Date | null;
+    googleId: string | null;
+    isGuest: boolean;
+    memberships: Array<{ role: string; workspace: { id: string; name: string; slug: string; storageQuotaBytes: number } }>;
+    ownedWorkspaces: Array<{ id: string; name: string; slug: string; storageQuotaBytes: number }>;
+    subscription: { plan: string; status: string; currentPeriodEnd: Date | null } | null;
   }
-  if (!rawToken) return null;
-
-  const tokenHash = hashOpaqueToken(rawToken);
-  const session = await prisma.session.findUnique({
-    where: { tokenHash },
-    include: {
-      user: {
-        include: {
-          memberships: {
-            include: { workspace: true },
-            orderBy: { createdAt: "asc" },
-            take: 1,
-          },
-          ownedWorkspaces: {
-            orderBy: { createdAt: "asc" },
-            take: 1,
-          },
-          subscription: {
-            select: {
-              plan: true,
-              status: true,
-              currentPeriodEnd: true,
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!session) return null;
-  if (session.expiresAt <= new Date()) {
-    await prisma.session.deleteMany({ where: { id: session.id } }).catch(() => { });
-    return null;
-  }
-
-  let membership = session.user.memberships[0];
-  let workspace = membership?.workspace ?? session.user.ownedWorkspaces[0];
+): Promise<AuthContext> {
+  const membership = user.memberships[0];
+  let workspace = membership?.workspace ?? user.ownedWorkspaces[0];
 
   if (!workspace) {
-    workspace = await provisionPersonalWorkspace(session.user.id, session.user.name);
+    workspace = await provisionPersonalWorkspace(user.id, user.name);
   }
 
-  const isAdminUnlimited = isUnlimitedAdminEmail(session.user.email);
+  const isAdminUnlimited = !user.isGuest && isUnlimitedAdminEmail(user.email);
   const plan: PlanTier = isAdminUnlimited
     ? "PRO"
-    : getActivePlanTier(session.user.subscription ?? null);
+    : user.isGuest
+      ? "FREE"
+      : getActivePlanTier(user.subscription ?? null);
   const isPaid = plan !== "FREE";
   const isPro = plan === "PRO" || plan === "STARTER";
   const targetQuota = isAdminUnlimited
@@ -283,14 +258,15 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
   }
 
   return {
-    sessionId: session.id,
+    sessionId,
     user: {
-      id: session.user.id,
-      email: session.user.email,
-      name: session.user.name,
-      avatarUrl: session.user.avatarUrl,
-      emailVerifiedAt: session.user.emailVerifiedAt,
-      googleId: session.user.googleId,
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      emailVerifiedAt: user.emailVerifiedAt,
+      googleId: user.googleId,
+      isGuest: user.isGuest,
       plan,
       isPaid,
       isPro,
@@ -303,6 +279,81 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
       role: membership?.role || "OWNER",
     },
   };
+}
+
+export async function getOptionalAuthContext(): Promise<AuthContext | null> {
+  let rawToken = "";
+  let bearerToken = "";
+  try {
+    const cookieStore = await cookies();
+    rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value?.trim() || "";
+  } catch {
+    rawToken = "";
+  }
+
+  if (!rawToken) {
+    try {
+      const hdrs = await headers();
+      const authHeader = hdrs.get("authorization") || "";
+      if (authHeader.toLowerCase().startsWith("bearer ")) {
+        bearerToken = authHeader.slice(7).trim();
+      }
+    } catch {
+      bearerToken = "";
+    }
+  }
+
+  const userInclude = {
+    memberships: {
+      include: { workspace: true },
+      orderBy: { createdAt: "asc" as const },
+      take: 1,
+    },
+    ownedWorkspaces: {
+      orderBy: { createdAt: "asc" as const },
+      take: 1,
+    },
+    subscription: {
+      select: {
+        plan: true,
+        status: true,
+        currentPeriodEnd: true,
+      },
+    },
+  };
+
+  if (rawToken) {
+    const tokenHash = hashOpaqueToken(rawToken);
+    const session = await prisma.session.findUnique({
+      where: { tokenHash },
+      include: { user: { include: userInclude } },
+    });
+
+    if (!session) return null;
+    if (session.expiresAt <= new Date()) {
+      await prisma.session.deleteMany({ where: { id: session.id } }).catch(() => { });
+      return null;
+    }
+
+    return buildAuthContextForUser(session.id, session.user);
+  }
+
+  if (bearerToken && bearerToken.startsWith("acr_live_")) {
+    const keyHash = hashOpaqueToken(bearerToken);
+    const apiKey = await prisma.apiKey.findUnique({
+      where: { keyHash },
+      include: { user: { include: userInclude } },
+    });
+    if (!apiKey || apiKey.revokedAt || apiKey.user.isGuest) return null;
+
+    void prisma.apiKey
+      .update({ where: { id: apiKey.id }, data: { lastUsedAt: new Date() } })
+      .catch(() => { });
+
+    return buildAuthContextForUser(`apikey:${apiKey.id}`, apiKey.user);
+  }
+
+  return null;
 }
 
 export async function getAuthContext(): Promise<AuthContext | null> {

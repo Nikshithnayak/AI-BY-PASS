@@ -342,6 +342,174 @@ export const TOOL_HUBS: ToolHubConfig[] = [
       },
     ],
   },
+  {
+    slug: "gemini-watermark-remover",
+    navLabel: "Gemini Watermark Remover",
+    title: "Gemini Corner Star & Watermark Remover",
+    metaTitle: "Remove Gemini Watermark & AI EXIF Tags Cleanly — AI Content Remover",
+    metaDescription:
+      "Erase visible Google Gemini corner stars and AI watermarks cleanly without blur boxes using Onion-Peel texture synthesis and C2PA metadata stripping.",
+    h1: "Gemini Watermark Remover & Clean Texture Fill",
+    lead: "Targets the Google Gemini bottom-right corner star and visible corner marks using multi-ring Onion-Peel extrapolation plus optional Neural AI Inpainting.",
+    quickAnswer:
+      "To remove a Google Gemini corner star without creating an obvious blurry smear, select the Gemini BR preset (or drag the interactive erase box over the watermark). Our Onion-Peel directional blend reconstructs the ambient gradient and strips embedded IPTC/EXIF/C2PA markers automatically.",
+    lastModified: "2026-12-01",
+    highlights: [
+      {
+        title: "Precision Gemini BR Preset",
+        detail: "Pre-calibrated corner coordinates isolate the Gemini sparkle region while leaving foreground subjects untouched.",
+      },
+      {
+        title: "Onion-Peel + Neural AI Options",
+        detail: "Runs deterministic multi-ring harmonic texture synthesis locally with optional cloud FAL Bria eraser mode.",
+      },
+      {
+        title: "Metadata Scrubbing Built In",
+        detail: "Strips XMP, C2PA manifests, and generator tags in the exact same export pass.",
+      },
+    ],
+    steps: [
+      "Upload any Gemini-exported PNG, JPG, or WebP directly in the Workbench (Guest Trial works without signup).",
+      "Choose the Gemini ★ preset or drag the dashed Erase Area box precisely over the corner mark.",
+      "Inspect the live Before/After split slider and download the clean WebP/PNG/JPG plus Proof Certificate JSON.",
+    ],
+    faqs: [
+      {
+        question: "Does this remove the visible Gemini sparkle in the bottom-right corner?",
+        answer: "Yes. Choose the Gemini ★ preset or drag the custom box to erase the corner logo cleanly and rebuild surrounding background gradients.",
+      },
+      {
+        question: "Is my original image overwritten?",
+        answer: "Never. Your original stays safe in private storage while every cleaned watermark pass creates a versioned export (v1, v2) you can compare side-by-side.",
+      },
+    ],
+  },
+  {
+    slug: "reels-sora-veo-kling-cleaner",
+    navLabel: "Reels / Sora / Veo Cleaner",
+    title: "Reels, Sora, Veo & Kling Video Cleaner",
+    metaTitle: "Clean Sora, Veo, Kling & Reels AI Watermarks and SEI Metadata",
+    metaDescription:
+      "Scrub corner logos on MP4/MOV reels using interactive frame scrubbing + Dual-Corner FFmpeg delogo, strip H.264 SEI payloads, and boost up to 4K 60fps.",
+    h1: "Reels, Sora, Veo & Kling Video Watermark Cleaner",
+    lead: "Built for short-form creators cleaning corner branding logos, QuickTime metadata atoms, and H.264/HEVC encoder SEI fingerprints before publishing Reels or Shorts.",
+    quickAnswer:
+      "Use the interactive Video Frame Scrubber in AI CONTENT REMOVER to inspect any timestamp of your MP4/MOV clip, drag the primary Erase Area box (plus an optional 2nd corner delogo region), strip container/SEI metadata tags, and export crisp H.264/HEVC or 4K 60fps.",
+    lastModified: "2026-12-01",
+    highlights: [
+      {
+        title: "Interactive Frame Scrubber",
+        detail: "Preview still frames at 0%, 25%, 50%, or 75% and drag the Erase Area box directly onto your corner logo.",
+      },
+      {
+        title: "Dual-Corner Delogo Filter",
+        detail: "Remove watermarks that bounce or appear in two corners in a single clean FFmpeg re-encode.",
+      },
+      {
+        title: "4K 60fps Clarity Upgrade",
+        detail: "Combine corner cleanup with temporal denoising and Lanczos upscaling for sharp social exports.",
+      },
+    ],
+    steps: [
+      "Drop your MP4, MOV, or WebM clip into the Reels & Video tab.",
+      "Click Preview Video Frame & Drag Box to align the corner mask (or add a 2nd corner delogo region).",
+      "Export a clean MP4 free of software tags, GPS atoms, and corner overlays.",
+    ],
+    faqs: [
+      {
+        question: "Can I clean two watermark corners in one video pass?",
+        answer: "Yes. Select a primary corner preset or custom dragged box and pick a 2nd Watermark Corner under Dual-Corner Delogo.",
+      },
+      {
+        question: "Does cleaning strip H.264/HEVC SEI generator metadata?",
+        answer: "Yes. AI Deep Clean and SEI scrubbers strip container software strings, chapters, GPS atoms, and H.264/HEVC SEI user data.",
+      },
+    ],
+  },
+  {
+    slug: "elevenlabs-suno-ai-audio-cleaner",
+    navLabel: "ElevenLabs & Suno Cleaner",
+    title: "ElevenLabs & Suno AI Audio Cleaner",
+    metaTitle: "Remove ElevenLabs & Suno AI Metadata and Tags from Audio",
+    metaDescription:
+      "Scrub ID3, BEXT, RIFF, and encoder tags from ElevenLabs voiceovers and Suno/Udio music exports while encoding crisp 320 kbps MP3, WAV, M4A, or FLAC.",
+    h1: "ElevenLabs & Suno AI Audio Metadata & Tag Cleaner",
+    lead: "Cleans AI voiceover and music stems by stripping generator tags across ID3, Vorbis, RIFF/BEXT, and MP4 atoms and resetting container sample framing.",
+    quickAnswer:
+      "Upload MP3, WAV, M4A, OGG, or FLAC tracks from ElevenLabs, Suno, or Udio to strip hidden encoder and software tags cleanly and re-encode at up to 320 kbps or lossless WAV/FLAC.",
+    lastModified: "2026-12-01",
+    highlights: [
+      {
+        title: "Multi-Container Tag Scrubbing",
+        detail: "Removes TENC, TSSE, BEXT originators, artwork blobs, and custom iTunes/MP4 generator atoms.",
+      },
+      {
+        title: "Ultrasonic Roll-Off Option",
+        detail: "Optional high-frequency >18.5 kHz low-pass filtering removes ultrasonic carrier artifacts while keeping vocals warm.",
+      },
+      {
+        title: "Studio Lossless & 320k Exports",
+        detail: "Save clean PCM WAV, FLAC, M4A AAC, OGG Opus, or 320 kbps MP3 files.",
+      },
+    ],
+    steps: [
+      "Upload any MP3, WAV, M4A, OGG, or FLAC export under Music & Voice.",
+      "Inspect the exact metadata fields and bitrate in the Inspector.",
+      "Run One-Click Remove AI Content or choose custom format/bitrate under Export.",
+    ],
+    faqs: [
+      {
+        question: "Does audio cleaning degrade vocal quality?",
+        answer: "No. Standard vocal speech sits well below 16 kHz, so stripping metadata tags and rolling off ultrasonic carriers keeps clarity intact.",
+      },
+      {
+        question: "What formats are supported?",
+        answer: "You can upload and cross-convert between MP3, WAV, M4A, OGG, and FLAC.",
+      },
+    ],
+  },
+  {
+    slug: "chatgpt-claude-invisible-watermark-remover",
+    navLabel: "ChatGPT & Claude Text Cleaner",
+    title: "ChatGPT & Claude Invisible Text Watermark Remover",
+    metaTitle: "Remove Invisible ChatGPT, Claude & Gemini Unicode Text Watermarks",
+    metaDescription:
+      "Instant browser cleaner to strip zero-width spaces (U+200B), Unicode Tag characters (U+E0000), soft hyphens, and Cyrillic homoglyphs from pasted text or files.",
+    h1: "ChatGPT, Claude & Gemini Invisible Text Watermark Remover",
+    lead: "Detects and strips hidden zero-width joiners, Unicode variation selectors, mixed-script homoglyphs, and repetitive cliché patterns directly from pasted text or uploaded DOCX/PDFs.",
+    quickAnswer:
+      "Paste AI-drafted text directly in the Text & Prompts tab (zero signup) to remove invisible zero-width Unicode tokens (U+200B–U+200F, U+FEFF, U+E0000 tags) and Cyrillic/Greek homoglyph substitutions in milliseconds, returning clean normalized UTF-8 ready for pasting anywhere.",
+    lastModified: "2026-12-01",
+    highlights: [
+      {
+        title: "Zero-Signup Instant Scrubber",
+        detail: "Clean pasted prompts, essays, code comments, and cover letters right on the homepage with zero account required.",
+      },
+      {
+        title: "Homoglyph & Zero-Width Counter",
+        detail: "See the exact count of hidden characters and lookalike script characters removed before and after cleaning.",
+      },
+      {
+        title: "Honest Engineering Notice",
+        detail: "Deterministically removes character-level artifacts; we never claim a magic bypass against third-party prose classifiers.",
+      },
+    ],
+    steps: [
+      "Select the Text & Prompts tab on the AI CONTENT REMOVER homepage.",
+      "Paste your draft and optionally enable repetitive AI transition cleanup.",
+      "Click Scrub Hidden Characters and copy the normalized clean UTF-8 output.",
+    ],
+    faqs: [
+      {
+        question: "Which hidden characters does the text cleaner remove?",
+        answer: "It strips U+200B zero-width spaces, ZWNJ/ZWJ joiners, BOM (U+FEFF), soft hyphens, bidirectional marks, Unicode Tag blocks (U+E0000–U+E007F), and maps mixed Cyrillic/Greek lookalike characters back to clean Latin letters.",
+      },
+      {
+        question: "Can I also clean DOCX, PDF, and PPTX files?",
+        answer: "Yes. Drop your file in the Docs & PPTX tab to clean XML runs, w:rsid history, comments, and PDF XMP metadata together.",
+      },
+    ],
+  },
 ];
 
 export const LANDING_FAQS = [

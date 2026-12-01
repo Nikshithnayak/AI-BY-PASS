@@ -13,6 +13,7 @@ import { getBillingAndQuotaSummary, isUnlimitedAdminEmail } from "@/lib/billing/
 import { prisma } from "@/lib/db";
 import { issueEmailVerification } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
+import { checkPersistentRateLimit } from "@/lib/security/rate-limit";
 
 const RegisterSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
@@ -24,6 +25,15 @@ const RegisterSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const clientIp =
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0] ||
+    "local";
+  const rate = await checkPersistentRateLimit(`register:${clientIp.trim().slice(0, 64)}`, 12, 60_000);
+  if (!rate.allowed) {
+    return apiError(429, "RATE_LIMIT_EXCEEDED", "Too many registration attempts. Try again shortly.");
+  }
+
   const body = await req.json().catch(() => null);
   const parsed = RegisterSchema.safeParse(body);
   if (!parsed.success) {

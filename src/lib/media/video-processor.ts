@@ -25,6 +25,11 @@ export const VideoProcessParamsSchema = z.object({
   watermarkY: z.number().min(0).max(96).optional(),
   watermarkW: z.number().min(2).max(60).optional(),
   watermarkH: z.number().min(2).max(60).optional(),
+  secondaryWatermarkPreset: WatermarkPresetSchema.default("none"),
+  secondaryX: z.number().min(0).max(96).optional(),
+  secondaryY: z.number().min(0).max(96).optional(),
+  secondaryW: z.number().min(2).max(60).optional(),
+  secondaryH: z.number().min(2).max(60).optional(),
   customSoftware: z.string().max(120).optional(),
   consentToDropProvenance: z.boolean().default(false),
   label: z.string().max(120).optional(),
@@ -44,6 +49,11 @@ export const VideoWatermarkParamsSchema = z.object({
   yPct: z.number().min(0).max(96).optional(),
   wPct: z.number().min(2).max(60).optional(),
   hPct: z.number().min(2).max(60).optional(),
+  secondaryPreset: WatermarkPresetSchema.default("none"),
+  secondaryX: z.number().min(0).max(96).optional(),
+  secondaryY: z.number().min(0).max(96).optional(),
+  secondaryW: z.number().min(2).max(60).optional(),
+  secondaryH: z.number().min(2).max(60).optional(),
   versionId: z.string().optional(),
   label: z.string().max(120).optional(),
 });
@@ -159,24 +169,34 @@ export function buildFfmpegArgs(
   // Video filter construction using validated integers only
   const vfParts: string[] = [];
 
-  if (
-    params.watermarkPreset !== "none" &&
-    sourceInfo?.width &&
-    sourceInfo?.height
-  ) {
-    const delogoRect = resolveWatermarkPixelRect({
-      preset: params.watermarkPreset,
-      xPct: params.watermarkX,
-      yPct: params.watermarkY,
-      wPct: params.watermarkW,
-      hPct: params.watermarkH,
-      width: sourceInfo.width,
-      height: sourceInfo.height,
-    });
-    if (delogoRect) {
-      vfParts.push(
-        `delogo=x=${delogoRect.x}:y=${delogoRect.y}:w=${delogoRect.w}:h=${delogoRect.h}:show=0`
-      );
+  if (sourceInfo?.width && sourceInfo?.height) {
+    for (const region of [
+      {
+        preset: params.watermarkPreset,
+        xPct: params.watermarkX,
+        yPct: params.watermarkY,
+        wPct: params.watermarkW,
+        hPct: params.watermarkH,
+      },
+      {
+        preset: params.secondaryWatermarkPreset,
+        xPct: params.secondaryX,
+        yPct: params.secondaryY,
+        wPct: params.secondaryW,
+        hPct: params.secondaryH,
+      },
+    ]) {
+      if (region.preset === "none") continue;
+      const delogoRect = resolveWatermarkPixelRect({
+        ...region,
+        width: sourceInfo.width,
+        height: sourceInfo.height,
+      });
+      if (delogoRect) {
+        vfParts.push(
+          `delogo=x=${delogoRect.x}:y=${delogoRect.y}:w=${delogoRect.w}:h=${delogoRect.h}:show=0`
+        );
+      }
     }
   }
 
@@ -527,6 +547,55 @@ export async function generateVideoThumbnail(
             `Thumbnail ffmpeg failed (${code})`
           )
         );
+    });
+  });
+}
+
+export async function extractVideoFrameWebp(
+  inputPath: string,
+  seekSeconds: number
+): Promise<Buffer> {
+  const safeSeek = Number.isFinite(seekSeconds) && seekSeconds >= 0 ? seekSeconds.toFixed(2) : "0.00";
+  return new Promise<Buffer>((resolve, reject) => {
+    const proc = spawn(
+      env.ffmpegPath,
+      [
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-ss",
+        safeSeek,
+        "-i",
+        inputPath,
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-f",
+        "webp",
+        "-quality",
+        "84",
+        "pipe:1",
+      ],
+      { shell: false }
+    );
+    const outChunks: Buffer[] = [];
+    const errChunks: Buffer[] = [];
+    proc.stdout.on("data", (d: Buffer) => outChunks.push(d));
+    proc.stderr.on("data", (d: Buffer) => errChunks.push(d));
+    proc.on("error", reject);
+    proc.on("close", (code) => {
+      if (code === 0 && outChunks.length > 0) {
+        resolve(Buffer.concat(outChunks));
+      } else {
+        reject(
+          new Error(
+            Buffer.concat(errChunks).toString("utf8").trim() ||
+              `Frame extract ffmpeg failed (${code})`
+          )
+        );
+      }
     });
   });
 }

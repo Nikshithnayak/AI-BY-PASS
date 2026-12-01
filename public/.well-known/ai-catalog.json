@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "name": "AI CONTENT REMOVER",
+  "url": "https://www.aicontentremover.in/",
+  "description": "Audit AI risk scores, scrub C2PA/EXIF/SEI/Unicode/audio metadata, remove visible corner watermarks from images and videos, and download clean exports + JSON proof certificates.",
+  "documentation": {
+    "llms_txt": "https://www.aicontentremover.in/llms.txt",
+    "llms_full_txt": "https://www.aicontentremover.in/llms-full.txt",
+    "markdown_guides": [
+      "https://www.aicontentremover.in/guides/strip-c2pa-exif-ai-metadata/md",
+      "https://www.aicontentremover.in/guides/clean-ai-watermarks-pdf-resumes-audio/md"
+    ]
+  },
+  "pricing": {
+    "free_guest": "$0 / trial (50 MB / 48h retention)",
+    "starter": "INR 89 / ~$0.96 per month (20 images, 10 videos, Watermark Remover & 4K Boost)",
+    "pro": "INR 249 / ~$2.69 per month (Unlimited exports, 250 MB storage, REST API)"
+  },
+  "tools": [
+    {
+      "id": "text_cleaner",
+      "method": "POST",
+      "endpoint": "https://www.aicontentremover.in/api/v1/text/clean",
+      "auth": "optional (public rate-limited) or Bearer acr_live_*",
+      "description": "Strip zero-width Unicode watermarks, U+E0000 tags, and Cyrillic homoglyphs from raw text"
+    },
+    {
+      "id": "upload_presign",
+      "method": "POST",
+      "endpoint": "https://www.aicontentremover.in/api/v1/uploads/presign",
+      "auth": "session cookie or Bearer acr_live_*",
+      "description": "Upload image, video, audio, PDF, DOCX, or PPTX into private workspace"
+    },
+    {
+      "id": "watermark_remover",
+      "method": "POST",
+      "endpoint": "https://www.aicontentremover.in/api/v1/media/{id}/watermark",
+      "auth": "Starter or Pro plan via session or Bearer acr_live_*",
+      "description": "Erase corner watermarks using Onion-Peel smart fill, optional neural inpaint, or Dual-Corner FFmpeg delogo"
+    }
+  ]
+}

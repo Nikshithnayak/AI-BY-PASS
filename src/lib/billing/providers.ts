@@ -225,9 +225,9 @@ export async function createYoupiCheckoutSession(
     typeof methodOrOpts === "string"
       ? { method: methodOrOpts, plan: "PRO" as PaidPlanChoice }
       : {
-          plan: methodOrOpts?.plan ?? "PRO",
-          method: methodOrOpts?.method,
-        };
+        plan: methodOrOpts?.plan ?? "PRO",
+        method: methodOrOpts?.method,
+      };
 
   const plan: PaidPlanChoice = opts.plan === "STARTER" ? "STARTER" : "PRO";
   const amount = resolvePlanAmountInr(plan);
@@ -335,7 +335,7 @@ export async function fetchYoupiPaymentStatus(
 export async function activateSubscriptionPlan(input: {
   userId: string;
   plan?: PaidPlanChoice;
-  provider?: "youpi-pg";
+  provider?: "youpi-pg" | "stripe" | "razorpay" | "admin-unlimited";
   customerId?: string | null;
   subscriptionId?: string | null;
   orderId?: string | null;
@@ -391,14 +391,14 @@ export async function activateSubscriptionPlan(input: {
       where: { ownerId: input.userId },
       data: { storageQuotaBytes: targetStorage },
     })
-    .catch(() => {});
+    .catch(() => { });
 
   return subscription;
 }
 
 export async function activateProSubscription(input: {
   userId: string;
-  provider?: "youpi-pg";
+  provider?: "youpi-pg" | "stripe" | "razorpay" | "admin-unlimited";
   customerId?: string | null;
   subscriptionId?: string | null;
   orderId?: string | null;
@@ -410,7 +410,7 @@ export async function activateProSubscription(input: {
 }
 
 export async function recordWebhookEventOnce(
-  provider: "youpi-pg",
+  provider: "youpi-pg" | "stripe" | "razorpay",
   eventId: string,
   eventType: string
 ): Promise<boolean> {
@@ -422,4 +422,247 @@ export async function recordWebhookEventOnce(
   } catch {
     return false;
   }
+}
+
+export async function createStripeCheckoutSession(
+  user: { id: string; email: string; name: string },
+  plan: PaidPlanChoice = "PRO"
+) {
+  if (!env.stripeSecretKey) {
+    throw new Error("Stripe secret key is not configured.");
+  }
+
+  const unitAmount =
+    plan === "STARTER" ? env.stripeStarterAmountCents : env.stripeProAmountCents;
+  const planTitle =
+    plan === "STARTER"
+      ? "AI CONTENT REMOVER — Starter Creator (30 Days)"
+      : "AI CONTENT REMOVER — Pro Unlimited (30 Days)";
+
+  const body = new URLSearchParams({
+    mode: "payment",
+    success_url: `${env.appUrl}/billing?checkout=return&provider=stripe&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${env.appUrl}/billing?checkout=canceled&provider=stripe`,
+    customer_email: user.email,
+    client_reference_id: user.id,
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(unitAmount),
+    "line_items[0][price_data][product_data][name]": planTitle,
+    "line_items[0][quantity]": "1",
+    "metadata[userId]": user.id,
+    "metadata[plan]": plan,
+  });
+
+  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.stripeSecretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: body.toString(),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as {
+    id?: string;
+    url?: string;
+    error?: { message?: string };
+  };
+
+  if (!res.ok || !json.id || !json.url) {
+    throw new Error(json.error?.message || `Stripe Checkout failed (HTTP ${res.status})`);
+  }
+
+  await prisma.subscription.upsert({
+    where: { userId: user.id },
+    update: {
+      pendingPlan: plan,
+      provider: "stripe",
+      providerOrderId: json.id,
+    },
+    create: {
+      userId: user.id,
+      plan: "FREE",
+      pendingPlan: plan,
+      status: "INACTIVE",
+      provider: "stripe",
+      providerOrderId: json.id,
+      amountUsdCents: unitAmount,
+    },
+  });
+
+  return {
+    provider: "stripe" as const,
+    plan,
+    paymentId: json.id,
+    orderId: json.id,
+    amount: (unitAmount / 100).toFixed(2),
+    currency: "USD",
+    status: "CREATED",
+    checkoutUrl: json.url,
+  };
+}
+
+export async function fetchStripeCheckoutSession(sessionId: string) {
+  if (!env.stripeSecretKey) {
+    throw new Error("Stripe secret key is not configured.");
+  }
+  const res = await fetch(
+    `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${env.stripeSecretKey}`,
+      },
+    }
+  );
+  const json = (await res.json().catch(() => ({}))) as {
+    id?: string;
+    payment_status?: string;
+    status?: string;
+    amount_total?: number;
+    currency?: string;
+    client_reference_id?: string | null;
+    payment_intent?: string | null;
+    customer?: string | null;
+    metadata?: Record<string, string>;
+    error?: { message?: string };
+  };
+  if (!res.ok || !json.id) {
+    throw new Error(json.error?.message || `Stripe session lookup failed (${res.status})`);
+  }
+  return json;
+}
+
+export function verifyStripeWebhookSignature(input: {
+  rawBody: string;
+  signatureHeader: string;
+  secret: string;
+  toleranceSeconds?: number;
+  nowSeconds?: number;
+}): { valid: boolean; reason?: string } {
+  const { rawBody, signatureHeader, secret } = input;
+  if (!secret || !signatureHeader) {
+    return { valid: false, reason: "Missing Stripe webhook secret or Stripe-Signature header" };
+  }
+
+  let timestamp = "";
+  const v1Sigs: string[] = [];
+  for (const part of signatureHeader.split(",")) {
+    const [k, v] = part.split("=").map((s) => s.trim());
+    if (k === "t" && v) timestamp = v;
+    if (k === "v1" && v) v1Sigs.push(v.toLowerCase());
+  }
+
+  const tsNum = Number(timestamp);
+  const nowSec = input.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const tolerance = input.toleranceSeconds ?? 300;
+  if (!timestamp || !Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > tolerance) {
+    return { valid: false, reason: "Stripe webhook timestamp expired" };
+  }
+
+  const expected = computeHmacHex(`${timestamp}.${rawBody}`, secret).toLowerCase();
+  if (!v1Sigs.some((sig) => timingSafeHexEqual(sig, expected))) {
+    return { valid: false, reason: "Stripe webhook signature mismatch" };
+  }
+  return { valid: true };
+}
+
+export async function createRazorpayOrder(
+  user: { id: string; email: string; name: string },
+  plan: PaidPlanChoice = "PRO"
+) {
+  if (!env.razorpayEnabled) {
+    throw new Error("Razorpay keys are not configured.");
+  }
+
+  const amountPaise =
+    plan === "STARTER" ? env.razorpayStarterPaise : env.razorpayProPaise;
+  const authToken = Buffer.from(`${env.razorpayKeyId}:${env.razorpayKeySecret}`, "utf8").toString(
+    "base64"
+  );
+  const receipt = `ACR_${plan}_${Date.now()}`;
+
+  const res = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${authToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      amount: amountPaise,
+      currency: "INR",
+      receipt,
+      notes: {
+        userId: user.id,
+        email: user.email,
+        plan,
+      },
+    }),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as {
+    id?: string;
+    amount?: number;
+    currency?: string;
+    status?: string;
+    error?: { description?: string };
+  };
+
+  if (!res.ok || !json.id) {
+    throw new Error(json.error?.description || `Razorpay order creation failed (HTTP ${res.status})`);
+  }
+
+  await prisma.subscription.upsert({
+    where: { userId: user.id },
+    update: {
+      pendingPlan: plan,
+      provider: "razorpay",
+      providerOrderId: json.id,
+    },
+    create: {
+      userId: user.id,
+      plan: "FREE",
+      pendingPlan: plan,
+      status: "INACTIVE",
+      provider: "razorpay",
+      providerOrderId: json.id,
+      amountUsdCents: plan === "STARTER" ? 96 : 269,
+    },
+  });
+
+  return {
+    provider: "razorpay" as const,
+    plan,
+    paymentId: json.id,
+    orderId: json.id,
+    amount: ((json.amount ?? amountPaise) / 100).toFixed(2),
+    amountPaise: String(json.amount ?? amountPaise),
+    currency: json.currency || "INR",
+    status: json.status || "created",
+    razorpayKeyId: env.razorpayKeyId,
+    userEmail: user.email,
+    userName: user.name,
+  };
+}
+
+export function verifyRazorpayPaymentSignature(input: {
+  orderId: string;
+  paymentId: string;
+  signature: string;
+  secret: string;
+}): boolean {
+  if (!input.secret || !input.orderId || !input.paymentId || !input.signature) {
+    return false;
+  }
+  const expected = computeHmacHex(`${input.orderId}|${input.paymentId}`, input.secret).toLowerCase();
+  return timingSafeHexEqual(input.signature.trim().toLowerCase(), expected);
+}
+
+export function verifyRazorpayWebhookSignature(input: {
+  rawBody: string;
+  signatureHeader: string;
+  secret: string;
+}): boolean {
+  if (!input.secret || !input.signatureHeader) return false;
+  const expected = computeHmacHex(input.rawBody, input.secret).toLowerCase();
+  return timingSafeHexEqual(input.signatureHeader.trim().toLowerCase(), expected);
 }

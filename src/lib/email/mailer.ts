@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { generateOpaqueToken, hashOpaqueToken } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -8,7 +9,7 @@ export async function sendTransactionalEmail(input: {
   subject: string;
   html: string;
   text: string;
-}): Promise<{ delivered: boolean; driver: "resend" | "console" }> {
+}): Promise<{ delivered: boolean; driver: "resend" | "smtp" | "console" }> {
   if (env.emailProvider === "resend" && env.resendApiKey) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -29,6 +30,26 @@ export async function sendTransactionalEmail(input: {
       throw new Error(`Resend API error (${res.status}): ${body.slice(0, 300)}`);
     }
     return { delivered: true, driver: "resend" };
+  }
+
+  if (env.emailProvider === "smtp" && env.smtpEnabled) {
+    const transporter = nodemailer.createTransport({
+      host: env.smtpHost,
+      port: env.smtpPort,
+      secure: env.smtpSecure,
+      auth: {
+        user: env.smtpUser,
+        pass: env.smtpPass,
+      },
+    });
+    await transporter.sendMail({
+      from: env.emailFrom,
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+    });
+    return { delivered: true, driver: "smtp" };
   }
 
   logger.info("email.console_preview", {

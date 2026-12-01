@@ -6,8 +6,15 @@ export const dynamic = "force-dynamic";
 const PUBLIC_ALLOW = [
   "/",
   "/billing",
+  "/compare",
+  "/developers",
   "/guides",
+  "/guides/strip-c2pa-exif-ai-metadata/md",
+  "/guides/clean-ai-watermarks-pdf-resumes-audio/md",
   "/llms.txt",
+  "/llms-full.txt",
+  "/.well-known/ai-catalog.json",
+  "/.well-known/security.txt",
   "/privacy-policy",
   "/terms",
   ...TOOL_HUBS.map((h) => `/${h.slug}`),
@@ -16,6 +23,7 @@ const PUBLIC_ALLOW = [
 
 const PRIVATE_DISALLOW = [
   "/api/",
+  "/admin",
   "/settings",
   "/library",
   "/jobs",

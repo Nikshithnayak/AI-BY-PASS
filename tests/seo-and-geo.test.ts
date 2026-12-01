@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { GET as getGuideMd1 } from "@/app/guides/strip-c2pa-exif-ai-metadata/md/route";
+import { GET as getGuideMd2 } from "@/app/guides/clean-ai-watermarks-pdf-resumes-audio/md/route";
+import { GET as getLlmsFullTxt } from "@/app/llms-full.txt/route";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -70,7 +75,37 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(body).toContain("# AI Content Remover");
     expect(body).toContain("/ai-audio-cleaner");
     expect(body).toContain("/video-image-enhancer");
+    expect(body).toContain("/gemini-watermark-remover");
+    expect(body).toContain("/compare");
+    expect(body).toContain("/llms-full.txt");
     expect(body).toContain("/guides/strip-c2pa-exif-ai-metadata");
     expect(body.split("\n").length).toBeLessThan(120);
+  });
+
+  it("serves /llms-full.txt, markdown guides, and .well-known/ai-catalog.json", async () => {
+    const fullRes = await getLlmsFullTxt();
+    expect(fullRes.status).toBe(200);
+    expect(fullRes.headers.get("content-type")).toContain("text/markdown");
+    const fullBody = await fullRes.text();
+    expect(fullBody).toContain("# AI CONTENT REMOVER");
+    expect(fullBody).toContain("gemini-watermark-remover");
+    expect(fullBody).toContain("chatgpt-claude-invisible-watermark-remover");
+
+    const md1 = await getGuideMd1();
+    expect(md1.status).toBe(200);
+    expect(md1.headers.get("content-type")).toContain("text/markdown");
+    expect(await md1.text()).toContain("C2PA");
+
+    const md2 = await getGuideMd2();
+    expect(md2.status).toBe(200);
+    expect(await md2.text()).toContain("Zero-Width");
+
+    const catalogRaw = fs.readFileSync(
+      path.resolve("public/.well-known/ai-catalog.json"),
+      "utf8"
+    );
+    const catalog = JSON.parse(catalogRaw);
+    expect(catalog.name).toBe("AI CONTENT REMOVER");
+    expect(catalog.tools.some((t: { id: string }) => t.id === "text_cleaner")).toBe(true);
   });
 });

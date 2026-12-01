@@ -13,7 +13,7 @@ function applySecurityHeaders(res: NextResponse, isHttps: boolean): NextResponse
   if (isHttps) {
     res.headers.set(
       "Strict-Transport-Security",
-      "max-age=31536000; includeSubDomains"
+      "max-age=31536000; includeSubDomains; preload"
     );
   }
   return res;
@@ -99,6 +99,14 @@ export function middleware(req: NextRequest) {
   }
 
   const res = NextResponse.next();
+  if (
+    !pathname.startsWith("/api/") &&
+    !pathname.startsWith("/settings") &&
+    !pathname.startsWith("/library") &&
+    !pathname.startsWith("/admin")
+  ) {
+    res.headers.set("Content-Signal", "search=yes, ai-input=yes, ai-train=no");
+  }
   return applySecurityHeaders(res, isHttps);
 }
 
