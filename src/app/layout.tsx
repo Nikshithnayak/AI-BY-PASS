@@ -52,9 +52,6 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   applicationName: SITE_NAME,
   category: "MultimediaApplication",
-  alternates: {
-    canonical: "/",
-  },
   verification: {
     google:
       process.env.GOOGLE_SITE_VERIFICATION?.trim() ||
