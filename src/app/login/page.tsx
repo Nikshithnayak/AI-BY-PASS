@@ -53,7 +53,7 @@ function LoginForm() {
         setError(json?.error?.message || "Invalid email or password.");
         return;
       }
-      window.dispatchEvent(new Event("amb:refresh-bar"));
+      window.dispatchEvent(new Event("acr:refresh-bar"));
       router.push(nextPath.startsWith("/") ? nextPath : "/");
       router.refresh();
     } catch {

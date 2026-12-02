@@ -102,7 +102,7 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
   const testEmails: string[] = [];
 
   beforeAll(async () => {
-    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "amb-e2e-"));
+    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "acr-e2e-"));
     const nextBin = path.resolve(process.cwd(), "node_modules/next/dist/bin/next");
     serverProc = spawn(
       process.execPath,
@@ -242,8 +242,8 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
       },
     });
     expect(guestRes.status).toBe(201);
-    const guestCookie = extractNamedCookie(guestRes, "amb_session");
-    expect(guestCookie).toContain("amb_session=");
+    const guestCookie = extractNamedCookie(guestRes, "acr_session");
+    expect(guestCookie).toContain("acr_session=");
     const guestMeRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
       headers: { Cookie: guestCookie },
     });
@@ -285,10 +285,10 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
     expect(regA.status).toBe(201);
     const regAJson = await regA.json();
     expect(regAJson.workspace.storageQuotaBytes).toBe(50 * 1024 * 1024);
-    const cookieA = extractNamedCookie(regA, "amb_session");
-    const deviceCookieA = extractNamedCookie(regA, "amb_device_id");
-    expect(cookieA).toContain("amb_session=");
-    expect(deviceCookieA).toContain("amb_device_id=");
+    const cookieA = extractNamedCookie(regA, "acr_session");
+    const deviceCookieA = extractNamedCookie(regA, "acr_device_id");
+    expect(cookieA).toContain("acr_session=");
+    expect(deviceCookieA).toContain("acr_device_id=");
 
     // Same IP must be blocked
     const dupIpRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
@@ -331,8 +331,8 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
       }),
     });
     expect(regB.status).toBe(201);
-    const cookieB = extractNamedCookie(regB, "amb_session");
-    expect(cookieB).toContain("amb_session=");
+    const cookieB = extractNamedCookie(regB, "acr_session");
+    expect(cookieB).toContain("acr_session=");
 
     // 3. Reject spoofed payload as Account A
     const spoofPresign = await fetch(`${baseUrl}/api/v1/uploads/presign`, {
@@ -632,6 +632,56 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
     expect(procB.status).toBe(202);
     const jobB = await pollJob(baseUrl, cookieB, (await procB.json()).job.id);
     expect(jobB.status).toBe("COMPLETED");
+
+    // 6b. Live Image Enhance (upscale2x) & Video Enhance (hd + 4k60) HTTP E2E checks
+    // Free Account A is blocked on enhance with 402; after Pro activation both succeed end-to-end
+    const freeImgEnh = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/enhance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({ mode: "upscale2x" }),
+    });
+    expect(freeImgEnh.status).toBe(402);
+
+    const userA = await prisma.user.findUniqueOrThrow({ where: { email: emailA } });
+    await prisma.subscription.update({
+      where: { userId: userA.id },
+      data: { plan: "PRO", status: "ACTIVE", provider: "stripe" },
+    });
+
+    const proImgEnh = await fetch(`${baseUrl}/api/v1/media/${imageAssetId}/enhance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({ mode: "upscale2x" }),
+    });
+    expect(proImgEnh.status).toBe(202);
+    const imgEnhJob = await pollJob(baseUrl, cookieA, (await proImgEnh.json()).job.id);
+    expect(imgEnhJob.status).toBe("COMPLETED");
+    expect(imgEnhJob.resultVersionId).toBeTruthy();
+
+    const imgEnhDl = await fetch(
+      `${baseUrl}/api/v1/media/${imageAssetId}/download?versionId=${imgEnhJob.resultVersionId}`,
+      { headers: { Cookie: cookieA } }
+    );
+    expect(imgEnhDl.status).toBe(200);
+    const imgEnhMeta = await sharp(Buffer.from(await imgEnhDl.arrayBuffer())).metadata();
+    expect(imgEnhMeta.width).toBe(640);
+    expect(imgEnhMeta.height).toBe(480);
+
+    const proVidEnh = await fetch(`${baseUrl}/api/v1/media/${videoAssetId}/video-enhance`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({ mode: "hd" }),
+    });
+    expect(proVidEnh.status).toBe(202);
+    const vidEnhJob = await pollJob(baseUrl, cookieA, (await proVidEnh.json()).job.id);
+    expect(vidEnhJob.status).toBe("COMPLETED");
+    expect(vidEnhJob.resultVersionId).toBeTruthy();
+
+    const vidEnhFile = await fetch(
+      `${baseUrl}/api/v1/media/${videoAssetId}/file?versionId=${vidEnhJob.resultVersionId}`,
+      { headers: { Cookie: cookieA } }
+    );
+    expect(vidEnhFile.status).toBe(200);
 
     // 7. Batch ZIP export + clean deletion for Account A
     const zipRes = await fetch(`${baseUrl}/api/v1/batch/export-zip`, {

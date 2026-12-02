@@ -41,7 +41,13 @@ export async function POST(
   }
 
   const label =
-    parsed.data.mode === "upscale2x" ? "2× HD Upscaled" : "HD Enhanced";
+    parsed.data.mode === "upscale2x"
+      ? parsed.data.engine === "neural"
+        ? "2× AI Super-Res Upscaled"
+        : "2× HD Upscaled"
+      : parsed.data.engine === "neural"
+        ? "AI Clarity Enhanced"
+        : "HD Enhanced";
 
   const queued = await enqueueQuotaCheckedJob({
     workspaceId: auth.ctx.workspace.id,

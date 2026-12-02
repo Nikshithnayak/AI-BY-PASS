@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
 
   const tempDir = await fsp.mkdtemp(
-    path.join(os.tmpdir(), `amb-up-${crypto.randomBytes(4).toString("hex")}-`)
+    path.join(os.tmpdir(), `acr-up-${crypto.randomBytes(4).toString("hex")}-`)
   );
 
   try {

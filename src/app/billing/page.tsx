@@ -176,7 +176,7 @@ function BillingContent() {
             : "YouPI-PG payment confirmed! Your paid plan is now active."
         );
         setPendingSession(null);
-        window.dispatchEvent(new Event("amb:refresh-bar"));
+        window.dispatchEvent(new Event("acr:refresh-bar"));
         await loadStatus();
       } catch (err) {
         setError(
@@ -205,7 +205,7 @@ function BillingContent() {
           const j = await r.json();
           if (r.ok && j.activated) {
             setNotice(`Stripe payment verified! ${j.plan} plan is now active.`);
-            window.dispatchEvent(new Event("amb:refresh-bar"));
+            window.dispatchEvent(new Event("acr:refresh-bar"));
             await loadStatus();
           } else {
             setNotice(j?.error?.message || "Stripe payment verification pending.");
@@ -284,7 +284,7 @@ function BillingContent() {
                 throw new Error(confirmJson?.error?.message || "Razorpay verification failed");
               }
               setNotice(`Razorpay payment confirmed! ${confirmJson.plan} plan is now active.`);
-              window.dispatchEvent(new Event("amb:refresh-bar"));
+              window.dispatchEvent(new Event("acr:refresh-bar"));
               await loadStatus();
             } catch (e) {
               setError(e instanceof Error ? e.message : "Razorpay confirmation error");

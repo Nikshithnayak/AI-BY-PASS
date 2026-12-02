@@ -7,7 +7,7 @@
 ## Tasks
 1. **Logo & Favicon Assets + Brand Rename (`AI Content Remover`)**
    - Generate `public/logo.jpg`, `public/logo.png`, `public/logo-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`, `public/favicon.ico`, and update `src/app/icon.png` + `src/app/layout.tsx` metadata (`verification.google` + static icons).
-   - Rename remaining `"Ai Media Bypass"` references across SEO, legal, emails, headers, and guides to `"AI Content Remover"`.
+   - Complete final brand naming cleanup across SEO, legal, emails, headers, and guides to `"AI Content Remover"`.
 2. **Prisma Schema & 3-Tier Billing Engine (`FREE` / `STARTER` / `PRO`)**
    - Add `MonthlyQuotaUsage` in `prisma/schema.prisma` and `prisma/schema.postgres.prisma`.
    - Extend `quota.ts`, `providers.ts`, `archive-cleanup.ts`, `checkout/route.ts`, `webhooks/youpi/route.ts`, `youpi/confirm/route.ts`, and gate `/enhance`, `/video-enhance`, and `/watermark` so Free tier excludes AI Enhance and Visible Watermark Removal while Starter (`₹89` / `$0.96`: 20 images + 10 videos + 20 music/voice + 20 docs + 150 MB) and Pro (`₹249` / `$2.69`: Unlimited + 250 MB) unlock them.

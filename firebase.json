@@ -9,7 +9,7 @@
       {
         "source": "**",
         "run": {
-          "serviceId": "ai-media-bypass",
+          "serviceId": "ai-content-remover",
           "region": "us-central1"
         }
       }

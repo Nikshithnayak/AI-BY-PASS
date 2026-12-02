@@ -32,7 +32,7 @@ describe("Auth hashing & private local storage", () => {
   });
 
   it("stores objects privately and verifies signed upload/download tokens", async () => {
-    tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "amb-store-test-"));
+    tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "acr-store-test-"));
     process.env.LOCAL_STORAGE_DIR = tmpRoot;
     const store = new LocalStorageProvider();
 
@@ -60,7 +60,7 @@ describe("Auth hashing & private local storage", () => {
   });
 
   it("auto-deletes archived media assets older than 48 hours while preserving newer ones", async () => {
-    tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "amb-retention-test-"));
+    tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "acr-retention-test-"));
     process.env.LOCAL_STORAGE_DIR = tmpRoot;
     const store = new LocalStorageProvider();
 

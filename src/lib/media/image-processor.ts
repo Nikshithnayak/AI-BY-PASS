@@ -318,15 +318,57 @@ export async function processImageBuffer(
 
 export const ImageEnhanceParamsSchema = z.object({
   mode: z.enum(["clarity", "upscale2x"]).default("clarity"),
+  engine: z.enum(["smart", "neural"]).default("smart"),
   versionId: z.string().optional(),
   label: z.string().max(120).optional(),
 });
 
-export type ImageEnhanceParams = z.infer<typeof ImageEnhanceParamsSchema>;
+export type ImageEnhanceParams = z.input<typeof ImageEnhanceParamsSchema>;
+
+async function tryNeuralImageEnhance(
+  cleanPngBuffer: Buffer,
+  mode: "clarity" | "upscale2x"
+): Promise<Buffer | null> {
+  if (env.falKey) {
+    try {
+      const endpoint =
+        mode === "upscale2x"
+          ? "https://fal.run/fal-ai/aura-sr"
+          : "https://fal.run/fal-ai/clarity-upscaler";
+      const imageUri = `data:image/png;base64,${cleanPngBuffer.toString("base64")}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Key ${env.falKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+          mode === "upscale2x"
+            ? { image_url: imageUri, upscaling_factor: 2 }
+            : { image_url: imageUri, upscale_factor: 1 }
+        ),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { image?: { url?: string } };
+        const outUrl = json?.image?.url;
+        if (outUrl && outUrl.startsWith("https://")) {
+          const outRes = await fetch(outUrl);
+          if (outRes.ok) {
+            return Buffer.from(await outRes.arrayBuffer());
+          }
+        }
+      }
+    } catch {
+      // Fall back cleanly to local multi-stage Sharp enhancer
+    }
+  }
+  return null;
+}
 
 /**
- * Restores and boosts visual sharpness, micro-contrast, and resolution (1x HD Clarity or 2x Lanczos3 Upscale)
- * while preserving sRGB color and keeping all metadata stripped.
+ * Restores and boosts visual sharpness, micro-contrast, and resolution (1x HD Clarity or 2x Lanczos3 Upscale
+ * with optional Cloud AI Super-Resolution) while honoring EXIF orientation, preserving alpha transparency,
+ * clamping CLAHE safely on small images, and keeping all metadata stripped.
  */
 export async function enhanceImageBuffer(
   inputBuffer: Buffer,
@@ -339,6 +381,17 @@ export async function enhanceImageBuffer(
     throw new Error("Unable to decode image dimensions for enhancement");
   }
 
+  // Normalize EXIF orientation into true pixel coordinates before measuring or resizing
+  const orientedPng = await sharp(inputBuffer, { failOn: "error" })
+    .rotate()
+    .toColorspace("srgb")
+    .png({ compressionLevel: 1 })
+    .toBuffer();
+
+  const orientedMeta = await sharp(orientedPng).metadata();
+  const baseW = orientedMeta.width || srcMeta.width;
+  const baseH = orientedMeta.height || srcMeta.height;
+
   const outFormat: ImageProcessResult["format"] =
     sourceFormat === "png" ||
       sourceFormat === "jpeg" ||
@@ -347,32 +400,96 @@ export async function enhanceImageBuffer(
       ? sourceFormat
       : "png";
 
-  let pipeline = sharp(inputBuffer, { failOn: "error" }).rotate();
+  let workingBuffer = orientedPng;
+  let neuralApplied = false;
 
-  if (params.mode === "upscale2x") {
+  if (params.engine === "neural") {
+    const neuralOut = await tryNeuralImageEnhance(orientedPng, params.mode);
+    if (neuralOut) {
+      workingBuffer = neuralOut;
+      neuralApplied = true;
+    }
+  }
+
+  const workMeta = neuralApplied ? await sharp(workingBuffer).metadata() : orientedMeta;
+  const curW = workMeta.width || baseW;
+  const curH = workMeta.height || baseH;
+
+  let targetW = curW;
+  let targetH = curH;
+  if (params.mode === "upscale2x" && !neuralApplied) {
     const maxEdge = 4096;
-    const rawW = srcMeta.width * 2;
-    const rawH = srcMeta.height * 2;
+    const rawW = curW * 2;
+    const rawH = curH * 2;
     const ratio = Math.min(1, maxEdge / Math.max(rawW, rawH));
-    const targetW = Math.max(16, Math.round(rawW * ratio));
-    const targetH = Math.max(16, Math.round(rawH * ratio));
-    pipeline = pipeline.resize({
+    targetW = Math.max(16, Math.round(rawW * ratio));
+    targetH = Math.max(16, Math.round(rawH * ratio));
+  }
+
+  let basePipeline = sharp(workingBuffer, { failOn: "error" }).toColorspace("srgb");
+  if (targetW !== curW || targetH !== curH) {
+    basePipeline = basePipeline.resize({
       width: targetW,
       height: targetH,
+      fit: "fill",
       kernel: sharp.kernel.lanczos3,
       withoutEnlargement: false,
     });
   }
 
-  pipeline = pipeline
-    .toColorspace("srgb")
-    .clahe({ width: 48, height: 48, maxSlope: 2 })
-    .modulate({ brightness: 1.01, saturation: 1.06 })
-    .sharpen({
-      sigma: params.mode === "upscale2x" ? 1.15 : 0.85,
-      m1: 0.7,
-      m2: 1.8,
-    });
+  // Separate alpha channel if present so CLAHE/contrast enhancement never halos transparent edges
+  const hasAlpha = Boolean(workMeta.hasAlpha);
+  let enhancedRgbOrRgba: sharp.Sharp;
+
+  if (hasAlpha) {
+    const resizedBuf = await basePipeline.png({ compressionLevel: 1 }).toBuffer();
+    const alphaMask = await sharp(resizedBuf).extractChannel("alpha").toBuffer();
+    let rgbStage = sharp(resizedBuf).removeAlpha().toColorspace("srgb");
+
+    const minDim = Math.min(targetW, targetH);
+    if (!neuralApplied && minDim >= 32) {
+      const tile = Math.min(48, Math.max(8, Math.floor(minDim / 4)));
+      rgbStage = rgbStage.clahe({
+        width: tile,
+        height: tile,
+        maxSlope: params.mode === "clarity" ? 3 : 2,
+      });
+    }
+    if (!neuralApplied) {
+      rgbStage = rgbStage
+        .modulate({ brightness: 1.02, saturation: 1.08 })
+        .sharpen({
+          sigma: params.mode === "upscale2x" ? 1.2 : 0.95,
+          m1: 0.75,
+          m2: 2.0,
+        });
+    }
+    const cleanRgbBuf = await rgbStage.toBuffer();
+    enhancedRgbOrRgba = sharp(cleanRgbBuf).joinChannel(alphaMask).toColorspace("srgb");
+  } else {
+    let rgbStage = basePipeline.toColorspace("srgb");
+    const minDim = Math.min(targetW, targetH);
+    if (!neuralApplied && minDim >= 32) {
+      const tile = Math.min(48, Math.max(8, Math.floor(minDim / 4)));
+      rgbStage = rgbStage.clahe({
+        width: tile,
+        height: tile,
+        maxSlope: params.mode === "clarity" ? 3 : 2,
+      });
+    }
+    if (!neuralApplied) {
+      rgbStage = rgbStage
+        .modulate({ brightness: 1.02, saturation: 1.08 })
+        .sharpen({
+          sigma: params.mode === "upscale2x" ? 1.2 : 0.95,
+          m1: 0.75,
+          m2: 2.0,
+        });
+    }
+    enhancedRgbOrRgba = rgbStage;
+  }
+
+  let pipeline = enhancedRgbOrRgba;
 
   if (outFormat === "jpeg") {
     pipeline = pipeline.jpeg({

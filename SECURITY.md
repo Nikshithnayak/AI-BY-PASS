@@ -1,4 +1,4 @@
-# Security Architecture — Ai Media Bypass
+# Security Architecture — AI Content Remover
 
 ## Implemented Controls
 

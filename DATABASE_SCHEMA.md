@@ -1,4 +1,4 @@
-# Database Schema — Ai Media Bypass
+# Database Schema — AI Content Remover
 
 Managed via Prisma ORM (`prisma/schema.prisma` for local SQLite, `prisma/schema.postgres.prisma` for PostgreSQL).
 

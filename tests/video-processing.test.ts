@@ -32,7 +32,7 @@ describe("Real FFmpeg video inspection & transcoding", () => {
   });
 
   it("inspects video metadata including GPS/comment, transcodes & strips tags, and generates thumbnail", async () => {
-    tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "amb-vid-test-"));
+    tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "acr-vid-test-"));
     const inputPath = path.join(tempDir, "source.mp4");
     const outputPath = path.join(tempDir, "clean.mp4");
     const thumbPath = path.join(tempDir, "thumb.webp");

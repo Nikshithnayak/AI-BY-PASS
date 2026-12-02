@@ -1,4 +1,4 @@
-# Contributing to Ai Media Bypass
+# Contributing to AI Content Remover
 
 ## Local Development Workflow
 

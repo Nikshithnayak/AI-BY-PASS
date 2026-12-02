@@ -29,7 +29,7 @@ This repository includes `railway.toml` and `Dockerfile`, which bundle Node 22, 
 
 ## 2. Cloud Run / Firebase Hosting
 
-`Dockerfile` and `firebase.json` are ready for Cloud Run (`PORT=8080`) with optional Firebase Hosting rewrite to `ai-media-bypass` in `us-central1`.
+`Dockerfile` and `firebase.json` are ready for Cloud Run (`PORT=8080`) with optional Firebase Hosting rewrite to `ai-content-remover` in `us-central1`.
 
 ## 3. Docker Compose (Local Postgres + MinIO S3)
 

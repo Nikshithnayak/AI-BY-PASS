@@ -35,7 +35,7 @@ export async function GET(
 
   const storage = getStorageProvider();
   const tempDir = await fsp.mkdtemp(
-    path.join(os.tmpdir(), `amb-frame-${crypto.randomBytes(4).toString("hex")}-`)
+    path.join(os.tmpdir(), `acr-frame-${crypto.randomBytes(4).toString("hex")}-`)
   );
   try {
     const ext = asset.format === "mov" ? ".mov" : asset.format === "webm" ? ".webm" : ".mp4";

@@ -119,13 +119,13 @@ export function StudioBar({
     const onCustomRefresh = () => {
       void refreshBar();
     };
-    window.addEventListener("amb:refresh-bar", onCustomRefresh);
+    window.addEventListener("acr:refresh-bar", onCustomRefresh);
     void poll();
 
     return () => {
       alive = false;
       if (timer) clearTimeout(timer);
-      window.removeEventListener("amb:refresh-bar", onCustomRefresh);
+      window.removeEventListener("acr:refresh-bar", onCustomRefresh);
     };
   }, [pathname, refreshBar]);
 
@@ -133,7 +133,7 @@ export function StudioBar({
     await fetch("/api/v1/auth/logout", { method: "POST" });
     setAuthInfo({ authenticated: false, user: null, billing: null });
     setActiveJobs(0);
-    window.dispatchEvent(new Event("amb:refresh-bar"));
+    window.dispatchEvent(new Event("acr:refresh-bar"));
     router.push("/login");
     router.refresh();
   }

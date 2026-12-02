@@ -4,16 +4,16 @@ import path from "node:path";
 const isProd = process.env.NODE_ENV === "production";
 
 const globalSecrets = globalThis as unknown as {
-  __ambEphemeralAuthSecret?: string;
+  __acrEphemeralAuthSecret?: string;
 };
 
 function getEphemeralSecret(): string {
-  if (!globalSecrets.__ambEphemeralAuthSecret) {
-    globalSecrets.__ambEphemeralAuthSecret = crypto
+  if (!globalSecrets.__acrEphemeralAuthSecret) {
+    globalSecrets.__acrEphemeralAuthSecret = crypto
       .randomBytes(32)
       .toString("hex");
   }
-  return globalSecrets.__ambEphemeralAuthSecret;
+  return globalSecrets.__acrEphemeralAuthSecret;
 }
 
 function getSecret(name: string, devFallback: string): string {

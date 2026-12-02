@@ -1,6 +1,6 @@
-# Ai Media Bypass
+# AI Content Remover
 
-Desktop-style media inspection, metadata scrubbing, image optimization, and FFmpeg video transcoding workbench.
+Desktop-style AI content auditing, metadata scrubbing, corner watermark removal, image/video enhancement, and document sanitization workbench (`https://www.aicontentremover.in`).
 
 ## Workbench & Views
 

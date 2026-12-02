@@ -69,9 +69,8 @@ export function isValidCsrfOrigin(input: {
     const allowedDomains = new Set([
       "www.aicontentremover.in",
       "aicontentremover.in",
-      "aimediabypass.up.railway.app",
     ]);
-    return allowedDomains.has(originHost);
+    return allowedDomains.has(originHost) || originHost.endsWith(".up.railway.app");
   } catch {
     return false;
   }
@@ -128,7 +127,7 @@ export const OWASP_SECURITY_HEADERS: ReadonlyArray<[string, string]> = [
       "img-src 'self' data: blob: https:",
       "media-src 'self' blob:",
       "font-src 'self' data:",
-      "connect-src 'self' https://www.aicontentremover.in https://aicontentremover.in https://aimediabypass.up.railway.app https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com",
+      "connect-src 'self' https://www.aicontentremover.in https://aicontentremover.in https://*.up.railway.app https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com",
       "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://checkout.stripe.com https://js.stripe.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",

@@ -68,8 +68,10 @@ export const VIDEO_MIME_BY_FORMAT: Record<"mp4" | "mov" | "webm", string> = {
 };
 
 const activeVideoProcesses = new Map<string, ChildProcess>();
+const cancelledVideoJobIds = new Set<string>();
 
 export function cancelActiveVideoProcess(jobId: string): boolean {
+  cancelledVideoJobIds.add(jobId);
   const proc = activeVideoProcesses.get(jobId);
   if (!proc) return false;
   try {
@@ -85,6 +87,45 @@ export function cancelActiveVideoProcess(jobId: string): boolean {
   }
 }
 
+function toEvenDimension(value: number): number {
+  const rounded = Math.max(16, Math.round(value));
+  return rounded - (rounded % 2);
+}
+
+function computeEnhanceScaleFilter(
+  mode: "hd" | "4k60",
+  srcWidth: number,
+  srcHeight: number,
+  safeCapWidth = 3840
+): string | null {
+  const isPortrait = srcHeight > srcWidth;
+  if (mode === "4k60") {
+    if (isPortrait) {
+      const targetH = toEvenDimension(Math.min(safeCapWidth, Math.max(1920, srcHeight * 2)));
+      const projectedW = toEvenDimension((srcWidth * targetH) / Math.max(1, srcHeight));
+      if (projectedW > 2160) {
+        return "scale=2160:-2:flags=lanczos";
+      }
+      return `scale=-2:${targetH}:flags=lanczos`;
+    }
+    const targetW = toEvenDimension(Math.min(safeCapWidth, Math.max(1920, srcWidth * 2)));
+    return `scale=${targetW}:-2:flags=lanczos`;
+  }
+
+  if (mode === "hd") {
+    if (isPortrait && srcHeight < 1920) {
+      const targetH = toEvenDimension(Math.min(1920, Math.max(1280, srcHeight * 2)));
+      return `scale=-2:${targetH}:flags=lanczos`;
+    }
+    if (!isPortrait && srcWidth < 1920) {
+      const targetW = toEvenDimension(Math.min(1920, Math.max(1280, srcWidth * 2)));
+      return `scale=${targetW}:-2:flags=lanczos`;
+    }
+  }
+
+  return null;
+}
+
 export function buildFfmpegArgs(
   inputPath: string,
   outputPath: string,
@@ -94,6 +135,12 @@ export function buildFfmpegArgs(
     codec?: string | null;
     width?: number | null;
     height?: number | null;
+  },
+  fallbackOptions?: {
+    preset?: string;
+    skipBitstreamFilter?: boolean;
+    simpleFilters?: boolean;
+    maxEnhanceEdge?: number;
   }
 ): string[] {
   const params = VideoProcessParamsSchema.parse(rawParams);
@@ -200,6 +247,19 @@ export function buildFfmpegArgs(
     }
   }
 
+  const srcW = sourceInfo?.width || 1280;
+  const srcH = sourceInfo?.height || 720;
+  const hasExplicitResize = Boolean(params.width || params.height);
+  const enhanceScale =
+    !hasExplicitResize && (params.enhanceMode === "hd" || params.enhanceMode === "4k60")
+      ? computeEnhanceScaleFilter(
+          params.enhanceMode,
+          srcW,
+          srcH,
+          fallbackOptions?.maxEnhanceEdge ?? 3840
+        )
+      : null;
+
   if (params.width && params.height) {
     const w = params.width - (params.width % 2);
     const h = params.height - (params.height % 2);
@@ -216,14 +276,16 @@ export function buildFfmpegArgs(
     }
   } else if (params.width) {
     const w = params.width - (params.width % 2);
-    vfParts.push(`scale=${w}:-2`);
+    vfParts.push(`scale=${w}:-2:flags=lanczos`);
   } else if (params.height) {
     const h = params.height - (params.height % 2);
-    vfParts.push(`scale=-2:${h}`);
+    vfParts.push(`scale=-2:${h}:flags=lanczos`);
+  } else if (enhanceScale) {
+    vfParts.push(enhanceScale);
   } else if (
     params.aiDeepClean &&
-    (sourceInfo?.width ?? 0) >= 256 &&
-    (sourceInfo?.height ?? 0) >= 256
+    srcW >= 256 &&
+    srcH >= 256
   ) {
     vfParts.push(
       "crop=iw-4:ih-4:2:2",
@@ -233,23 +295,32 @@ export function buildFfmpegArgs(
     vfParts.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");
   }
 
+  // Normalize aspect and pixel format so 10-bit / HDR / mobile SAR clips encode reliably
+  vfParts.push("setsar=1", "format=yuv420p");
+
   if (params.enhanceMode === "4k60") {
-    const srcW = sourceInfo?.width ?? 1280;
-    const targetW = Math.min(3840, Math.max(1920, srcW * 2));
-    const evenW = targetW - (targetW % 2);
-    vfParts.push(
-      `scale=${evenW}:-2:flags=lanczos`,
-      "fps=60",
-      "hqdn3d=1.5:1.2:3:3",
-      "unsharp=5:5:0.85:5:5:0.2",
-      "eq=contrast=1.04:saturation=1.06"
-    );
+    vfParts.push("fps=60");
+    if (fallbackOptions?.simpleFilters) {
+      vfParts.push("unsharp=5:5:0.8:5:5:0.2", "eq=contrast=1.04:saturation=1.06");
+    } else {
+      vfParts.push(
+        "hqdn3d=1.4:1.1:3:3",
+        "cas=strength=0.4",
+        "unsharp=5:5:0.7:5:5:0.15",
+        "eq=contrast=1.04:saturation=1.07"
+      );
+    }
   } else if (params.enhanceMode === "hd") {
-    vfParts.push(
-      "hqdn3d=1.5:1.3:3:3",
-      "unsharp=5:5:0.8:5:5:0.2",
-      "eq=contrast=1.04:saturation=1.06"
-    );
+    if (fallbackOptions?.simpleFilters) {
+      vfParts.push("unsharp=5:5:0.8:5:5:0.2", "eq=contrast=1.04:saturation=1.06");
+    } else {
+      vfParts.push(
+        "hqdn3d=1.4:1.2:3:3",
+        "cas=strength=0.4",
+        "unsharp=5:5:0.75:5:5:0.15",
+        "eq=contrast=1.04:saturation=1.07"
+      );
+    }
   } else if (params.aiDeepClean) {
     vfParts.push(
       "hqdn3d=1.2:1.0:2:2",
@@ -267,19 +338,26 @@ export function buildFfmpegArgs(
       : params.codec === "vp9"
         ? "h264"
         : params.codec;
+  const encodePreset = fallbackOptions?.preset || "fast";
+
+  args.push("-threads", "2", "-max_muxing_queue_size", "1024");
 
   if (effectiveCodec === "h264") {
     args.push(
       "-c:v",
       "libx264",
       "-preset",
-      "fast",
+      encodePreset,
       "-crf",
       String(params.crf),
       "-pix_fmt",
       "yuv420p"
     );
-    if (params.stripMetadata && (params.format === "mp4" || params.format === "mov")) {
+    if (
+      !fallbackOptions?.skipBitstreamFilter &&
+      params.stripMetadata &&
+      (params.format === "mp4" || params.format === "mov")
+    ) {
       args.push("-bsf:v", "filter_units=remove_types=6");
     }
   } else if (effectiveCodec === "h265") {
@@ -287,7 +365,7 @@ export function buildFfmpegArgs(
       "-c:v",
       "libx265",
       "-preset",
-      "fast",
+      encodePreset,
       "-crf",
       String(params.crf),
       "-pix_fmt",
@@ -295,7 +373,11 @@ export function buildFfmpegArgs(
       "-tag:v",
       "hvc1"
     );
-    if (params.stripMetadata && (params.format === "mp4" || params.format === "mov")) {
+    if (
+      !fallbackOptions?.skipBitstreamFilter &&
+      params.stripMetadata &&
+      (params.format === "mp4" || params.format === "mov")
+    ) {
       args.push("-bsf:v", "filter_units=remove_types=39|40");
     }
   } else {
@@ -329,7 +411,7 @@ export function buildFfmpegArgs(
     if (params.aiDeepClean) {
       args.push("-af", "highpass=f=30,lowpass=f=18500,asetrate=44100*1.0007,aresample=44100,atempo=0.9993");
     }
-    args.push("-c:a", "aac", "-b:a", "160k", "-ar", "48000");
+    args.push("-c:a", "aac", "-b:a", "160k", "-ac", "2", "-ar", "48000");
   }
 
   if (params.format === "mp4" || params.format === "mov") {
@@ -402,8 +484,15 @@ async function runFfmpegOnce(options: {
     proc.on("close", (code, signal) => {
       clearTimeout(timer);
       activeVideoProcesses.delete(options.jobId);
-      if (signal === "SIGTERM" || signal === "SIGKILL") {
+      const wasExplicitCancel = cancelledVideoJobIds.delete(options.jobId);
+      if (wasExplicitCancel || signal === "SIGTERM") {
         return reject(new Error("JOB_CANCELLED"));
+      }
+      if (signal) {
+        const msg = Buffer.concat(errChunks).toString("utf8").trim();
+        return reject(
+          new Error(msg || `FFmpeg terminated with signal ${signal}`)
+        );
       }
       if (code !== 0) {
         const msg = Buffer.concat(errChunks).toString("utf8").trim();
@@ -458,17 +547,23 @@ export async function processVideoFile(options: {
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (msg === "JOB_CANCELLED" || !params.losslessRemux) {
+    if (msg === "JOB_CANCELLED") {
       throw err;
     }
-    // If copy-remux fails due to container/SEI/audio incompatibility, fall back to clean re-encode
-    options.onProgress?.(10, "Retrying with clean stream re-encode");
+    // Safe fallback for lossless remux incompatibilities, 10-bit/HDR streams, cas filter, or memory caps
+    options.onProgress?.(12, "Retrying with universal compatibility profile");
     const fallbackArgs = buildFfmpegArgs(
       options.inputPath,
       options.outputPath,
       { ...params, losslessRemux: false },
       options.hasAudio,
-      sourceInfo
+      sourceInfo,
+      {
+        preset: "superfast",
+        skipBitstreamFilter: true,
+        simpleFilters: true,
+        maxEnhanceEdge: params.enhanceMode === "4k60" ? 2560 : 1920,
+      }
     );
     await runFfmpegOnce({
       jobId: options.jobId,

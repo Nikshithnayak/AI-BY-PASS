@@ -1,8 +1,8 @@
-# Architecture Overview — Ai Media Bypass
+# Architecture Overview — AI Content Remover
 
 ## 1. System Boundary & Data Flow
 
-Ai Media Bypass is implemented as a unified full-stack Next.js (App Router + TypeScript) application backed by Prisma ORM, private object storage, Sharp image processing, and parameterized FFmpeg/FFprobe video processing.
+AI Content Remover is implemented as a unified full-stack Next.js (App Router + TypeScript) application backed by Prisma ORM, private object storage, Sharp image processing, and parameterized FFmpeg/FFprobe video processing.
 
 ```mermaid
 flowchart TB

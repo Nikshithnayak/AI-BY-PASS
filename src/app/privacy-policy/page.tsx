@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
                 optional Google Sign-In using <code className="font-mono-tabular">openid email profile</code>{" "}
                 scopes), we collect only your name, email address, optional profile picture URL, and
                 account authentication records. Passwords are stored as salted scrypt hashes, and
-                HTTP-only session cookies (<code className="font-mono-tabular">amb_session</code>)
+                HTTP-only session cookies (<code className="font-mono-tabular">acr_session</code>)
                 are used solely to keep your private workspace signed in. We never request Google
                 Fit, Gmail, Drive, or contact permissions, and Google user data is never sold,
                 shared with advertisers, or used to train external AI models.

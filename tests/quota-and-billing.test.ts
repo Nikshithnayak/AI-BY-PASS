@@ -49,7 +49,7 @@ describe("YouPI-PG verification + Daily Free Quotas", () => {
       deliveryId,
       timestamp: now,
       paymentId: "pay_youpi_1",
-      orderId: "AMB_123",
+      orderId: "ACR_123",
       amount: "85.00",
       amountPaise: 8500,
       currency: "INR",
@@ -193,7 +193,7 @@ describe("YouPI-PG verification + Daily Free Quotas", () => {
     await activateProSubscription({
       userId: user.id,
       provider: "youpi-pg",
-      orderId: "AMB_TEST_1",
+      orderId: "ACR_TEST_1",
       paymentId: "pay_youpi_test_1",
     });
 
@@ -323,7 +323,7 @@ describe("YouPI-PG verification + Daily Free Quotas", () => {
       userId: user.id,
       plan: "STARTER",
       provider: "youpi-pg",
-      orderId: "AMB_STARTER_01",
+      orderId: "ACR_STARTER_01",
       paymentId: "pay_starter_01",
     });
 

@@ -63,7 +63,7 @@ export function QueueView() {
 
   async function cancelJob(id: string) {
     await fetch(`/api/v1/jobs/${id}/cancel`, { method: "POST" });
-    window.dispatchEvent(new Event("amb:refresh-bar"));
+    window.dispatchEvent(new Event("acr:refresh-bar"));
     await load();
   }
 
@@ -74,7 +74,7 @@ export function QueueView() {
       const json = await res.json().catch(() => null);
       setError(json?.error?.message || "Could not retry job.");
     } else {
-      window.dispatchEvent(new Event("amb:refresh-bar"));
+      window.dispatchEvent(new Event("acr:refresh-bar"));
     }
     await load();
   }

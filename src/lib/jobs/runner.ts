@@ -273,7 +273,7 @@ async function getBeforeInspection(
 async function executeJob(jobId: string) {
   const storage = getStorageProvider();
   const tempDir = await fsp.mkdtemp(
-    path.join(os.tmpdir(), `amb-job-${crypto.randomBytes(4).toString("hex")}-`)
+    path.join(os.tmpdir(), `acr-job-${crypto.randomBytes(4).toString("hex")}-`)
   );
 
   try {

@@ -451,8 +451,8 @@ export function Workbench() {
   useEffect(() => {
     void loadAssets();
     const onRefresh = () => void loadAssets();
-    window.addEventListener("amb:refresh-bar", onRefresh);
-    return () => window.removeEventListener("amb:refresh-bar", onRefresh);
+    window.addEventListener("acr:refresh-bar", onRefresh);
+    return () => window.removeEventListener("acr:refresh-bar", onRefresh);
   }, [loadAssets]);
 
   const currentAsset = useMemo(
@@ -493,7 +493,8 @@ export function Workbench() {
         setActiveJob(json.job);
         if (json.job.status === "COMPLETED") {
           clearInterval(timer);
-          window.dispatchEvent(new Event("amb:refresh-bar"));
+          window.dispatchEvent(new Event("acr:refresh-bar"));
+          setVideoFramePreview(false);
           await loadAssets(currentAsset?.id);
           if (json.resultVersion?.id && currentAsset) {
             setActiveVersionId(json.resultVersion.id);
@@ -507,7 +508,7 @@ export function Workbench() {
           }
         } else if (json.job.status === "FAILED" || json.job.status === "CANCELLED") {
           clearInterval(timer);
-          window.dispatchEvent(new Event("amb:refresh-bar"));
+          window.dispatchEvent(new Event("acr:refresh-bar"));
           if (json.job.errorMessage) setError(json.job.errorMessage);
         }
       } catch {
@@ -528,7 +529,7 @@ export function Workbench() {
       }
       setAuthenticated(true);
       setIsGuestUser(true);
-      window.dispatchEvent(new Event("amb:refresh-bar"));
+      window.dispatchEvent(new Event("acr:refresh-bar"));
       return true;
     } catch {
       setAuthModalOpen(true);
@@ -661,30 +662,57 @@ export function Workbench() {
     setError(msg);
   }
 
+  async function dispatchJobAction(
+    url: string,
+    payload: Record<string, unknown>,
+    fallbackMessage: string,
+    startingLabel: string
+  ) {
+    setError(null);
+    const previousJob = activeJob;
+    setActiveJob({
+      id: "starting",
+      status: "QUEUED",
+      progress: 4,
+      statusDetail: startingLabel,
+      errorMessage: null,
+    });
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActiveJob(previousJob);
+        handleProcessFailure(res.status, json, fallbackMessage);
+        return;
+      }
+      window.dispatchEvent(new Event("acr:refresh-bar"));
+      setActiveJob(json.job);
+    } catch (err) {
+      setActiveJob(previousJob);
+      setError(err instanceof Error ? err.message : fallbackMessage);
+    }
+  }
+
   async function runImageEnhance(mode: "clarity" | "upscale2x") {
     if (!currentAsset) return;
-    setError(null);
     const sourceVersionId =
       activeVersion && activeVersion.mimeType.startsWith("image/")
         ? activeVersion.id
         : undefined;
-    const res = await fetch(`/api/v1/media/${currentAsset.id}/enhance`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, versionId: sourceVersionId }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Image enhancement failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+    await dispatchJobAction(
+      `/api/v1/media/${currentAsset.id}/enhance`,
+      { mode, engine: wmEngine, versionId: sourceVersionId },
+      "Image enhancement failed",
+      mode === "upscale2x" ? "Starting 2× HD upscale..." : "Starting HD clarity enhance..."
+    );
   }
 
   async function runWatermarkRemover() {
     if (!currentAsset) return;
-    setError(null);
     const effectivePreset =
       currentAsset.mediaType === "VIDEO" && wmPreset === "gemini_br"
         ? "br"
@@ -695,10 +723,12 @@ export function Workbench() {
           (currentAsset.mediaType === "VIDEO" && activeVersion.mimeType.startsWith("video/")))
         ? activeVersion.id
         : undefined;
-    const res = await fetch(`/api/v1/media/${currentAsset.id}/watermark`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    if (currentAsset.mediaType === "VIDEO") {
+      setVideoFramePreview(false);
+    }
+    await dispatchJobAction(
+      `/api/v1/media/${currentAsset.id}/watermark`,
+      {
         preset: effectivePreset,
         engine: currentAsset.mediaType === "IMAGE" ? wmEngine : undefined,
         secondaryPreset:
@@ -710,45 +740,32 @@ export function Workbench() {
         wPct: effectivePreset === "custom" ? Number(wmWPct) : undefined,
         hPct: effectivePreset === "custom" ? Number(wmHPct) : undefined,
         versionId: sourceVersionId,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Watermark removal failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+      },
+      "Watermark removal failed",
+      "Starting watermark removal..."
+    );
   }
 
   async function runVideoEnhance(mode: "hd" | "4k60") {
     if (!currentAsset) return;
-    setError(null);
     const sourceVersionId =
       activeVersion && activeVersion.mimeType.startsWith("video/")
         ? activeVersion.id
         : undefined;
-    const res = await fetch(`/api/v1/media/${currentAsset.id}/video-enhance`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, versionId: sourceVersionId }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Video enhancement failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+    setVideoFramePreview(false);
+    await dispatchJobAction(
+      `/api/v1/media/${currentAsset.id}/video-enhance`,
+      { mode, versionId: sourceVersionId },
+      "Video enhancement failed",
+      mode === "4k60" ? "Starting 4K 60fps upscale..." : "Starting HD video enhance..."
+    );
   }
 
   async function runAudioExport() {
     if (!currentAsset) return;
-    setError(null);
-    const res = await fetch("/api/v1/audio/process", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    await dispatchJobAction(
+      "/api/v1/audio/process",
+      {
         assetId: currentAsset.id,
         params: {
           format: audFormat,
@@ -756,63 +773,46 @@ export function Workbench() {
           stripMetadata: true,
           cleanAiWatermark: audCleanWatermark,
         },
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Audio cleaning failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+      },
+      "Audio cleaning failed",
+      "Cleaning audio metadata & watermarks..."
+    );
   }
 
   async function runMediaConvert(targetFormat: "png" | "jpeg" | "webp" | "mp4") {
     if (!currentAsset) return;
-    setError(null);
-    const res = await fetch(`/api/v1/media/${currentAsset.id}/convert`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetFormat }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Media conversion failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+    setVideoFramePreview(false);
+    await dispatchJobAction(
+      `/api/v1/media/${currentAsset.id}/convert`,
+      { targetFormat },
+      "Media conversion failed",
+      `Converting to ${targetFormat.toUpperCase()}...`
+    );
   }
 
   async function runQuickScrub() {
     if (!currentAsset) return;
-    setError(null);
-    const res = await fetch(`/api/v1/media/${currentAsset.id}/metadata/scrub`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    if (currentAsset.mediaType === "VIDEO") {
+      setVideoFramePreview(false);
+    }
+    await dispatchJobAction(
+      `/api/v1/media/${currentAsset.id}/metadata/scrub`,
+      {
         mode: "reencode",
         preserveColorProfile: true,
         consentPersonalMetadataRemoval: true,
         consentToDropProvenance: true,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Could not remove AI content");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+      },
+      "Could not remove AI content",
+      "Stripping AI signatures & metadata..."
+    );
   }
 
   async function runImageExport() {
     if (!currentAsset) return;
-    setError(null);
-    const res = await fetch("/api/v1/image/process", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    await dispatchJobAction(
+      "/api/v1/image/process",
+      {
         assetId: currentAsset.id,
         params: {
           format: imgFormat,
@@ -830,24 +830,18 @@ export function Workbench() {
           denoiseKernel: imgDenoise,
           consentToDropProvenance: true,
         },
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Image processing failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+      },
+      "Image processing failed",
+      "Rendering clean image export..."
+    );
   }
 
   async function runVideoExport() {
     if (!currentAsset) return;
-    setError(null);
-    const res = await fetch("/api/v1/video/process", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    setVideoFramePreview(false);
+    await dispatchJobAction(
+      "/api/v1/video/process",
+      {
         assetId: currentAsset.id,
         params: {
           format: vidFormat,
@@ -863,24 +857,17 @@ export function Workbench() {
           customSoftware: vidCustomSoftware.trim() || undefined,
           consentToDropProvenance: true,
         },
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Video encoding failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+      },
+      "Video encoding failed",
+      "Rendering clean video export..."
+    );
   }
 
   async function runDocumentExport() {
     if (!currentAsset) return;
-    setError(null);
-    const res = await fetch("/api/v1/document/process", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    await dispatchJobAction(
+      "/api/v1/document/process",
+      {
         assetId: currentAsset.id,
         params: {
           stripMetadata: docStripMeta,
@@ -890,21 +877,16 @@ export function Workbench() {
           customAuthor: docCustomAuthor.trim() || undefined,
           customSoftware: docCustomSoftware.trim() || undefined,
         },
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      handleProcessFailure(res.status, json, "Document cleaning failed");
-      return;
-    }
-    window.dispatchEvent(new Event("amb:refresh-bar"));
-    setActiveJob(json.job);
+      },
+      "Document cleaning failed",
+      "Scrubbing document metadata & Unicode..."
+    );
   }
 
   async function cancelActiveJob() {
-    if (!activeJob) return;
+    if (!activeJob || activeJob.id === "starting") return;
     await fetch(`/api/v1/jobs/${activeJob.id}/cancel`, { method: "POST" });
-    window.dispatchEvent(new Event("amb:refresh-bar"));
+    window.dispatchEvent(new Event("acr:refresh-bar"));
   }
 
   async function batchScrubAll() {
@@ -930,7 +912,7 @@ export function Workbench() {
           break;
         }
       }
-      window.dispatchEvent(new Event("amb:refresh-bar"));
+      window.dispatchEvent(new Event("acr:refresh-bar"));
       setTimeout(() => void loadAssets(currentAsset?.id), 1200);
     } finally {
       setBatchBusy(false);
@@ -1989,23 +1971,43 @@ export function Workbench() {
 
             {/* Active Job Strip */}
             {activeJob && (jobRunning || activeJob.status === "FAILED") ? (
-              <div className="shrink-0 border-b border-slate-200 bg-blue-50/70 px-4 py-3 text-xs">
+              <div
+                className={`shrink-0 border-b px-4 py-3 text-xs ${
+                  activeJob.status === "FAILED"
+                    ? "border-rose-200 bg-rose-50/80"
+                    : "border-slate-200 bg-blue-50/70"
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-800">
+                  <span
+                    className={`font-semibold ${
+                      activeJob.status === "FAILED" ? "text-rose-800" : "text-slate-800"
+                    }`}
+                  >
                     {activeJob.statusDetail || activeJob.status}
                   </span>
-                  <span className="font-mono-tabular font-semibold text-[#2563EB]">
+                  <span
+                    className={`font-mono-tabular font-semibold ${
+                      activeJob.status === "FAILED" ? "text-rose-700" : "text-[#2563EB]"
+                    }`}
+                  >
                     {activeJob.progress}%
                   </span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blue-100">
                   <div
-                    className={`h-full transition-all ${activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
-                      }`}
+                    className={`h-full transition-all ${
+                      activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
+                    }`}
                     style={{ width: `${activeJob.progress}%` }}
                   />
                 </div>
-                {jobRunning ? (
+                {activeJob.status === "FAILED" && activeJob.errorMessage ? (
+                  <p className="mt-2 rounded-lg border border-rose-200 bg-white/90 px-2.5 py-1.5 text-[11px] leading-relaxed text-rose-700">
+                    {activeJob.errorMessage}
+                  </p>
+                ) : null}
+                {jobRunning && activeJob.id !== "starting" ? (
                   <button
                     type="button"
                     onClick={cancelActiveJob}
@@ -2382,6 +2384,14 @@ export function Workbench() {
                           2× Upscale HD
                         </button>
                       </div>
+                      {!canUsePaidTools ? (
+                        <Link
+                          href="/billing"
+                          className="block text-[10px] font-medium text-amber-700 hover:underline"
+                        >
+                          Included in Starter (₹89) &amp; Pro (₹249) →
+                        </Link>
+                      ) : null}
                     </div>
                   ) : null}
 
@@ -2405,7 +2415,7 @@ export function Workbench() {
                         )}
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-500">
-                        Sharpens edges, reduces grain, and boosts clarity or upscales up to 4K 60fps cleanly.
+                        Sharpens edges, reduces grain, and boosts clarity or upscales up to 4K 60fps cleanly (landscape &amp; portrait Reels safe).
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -2425,6 +2435,14 @@ export function Workbench() {
                           4K 60fps Boost
                         </button>
                       </div>
+                      {!canUsePaidTools ? (
+                        <Link
+                          href="/billing"
+                          className="block text-[10px] font-medium text-amber-700 hover:underline"
+                        >
+                          Included in Starter (₹89) &amp; Pro (₹249) →
+                        </Link>
+                      ) : null}
                     </div>
                   ) : null}
 

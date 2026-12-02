@@ -226,4 +226,36 @@ describe("Real image processing & metadata inspection", () => {
     const avgRgb = (outRaw[sampleIdx] + outRaw[sampleIdx + 1] + outRaw[sampleIdx + 2]) / 3;
     expect(avgRgb).toBeLessThan(110);
   });
+
+  it("handles tiny images, alpha PNG transparency, and EXIF orientation in enhanceImageBuffer cleanly", async () => {
+    const tinyPng = await sharp({
+      create: { width: 24, height: 24, channels: 4, background: { r: 30, g: 140, b: 220, alpha: 0.7 } },
+    })
+      .png()
+      .toBuffer();
+    const tinyClarity = await enhanceImageBuffer(tinyPng, "png", { mode: "clarity" });
+    expect(tinyClarity.width).toBe(24);
+    expect(tinyClarity.height).toBe(24);
+
+    const alphaPng = await sharp({
+      create: { width: 96, height: 64, channels: 4, background: { r: 10, g: 200, b: 120, alpha: 0.45 } },
+    })
+      .png()
+      .toBuffer();
+    const alphaUp = await enhanceImageBuffer(alphaPng, "png", { mode: "upscale2x" });
+    expect(alphaUp.width).toBe(192);
+    expect(alphaUp.height).toBe(128);
+    expect((await sharp(alphaUp.buffer).metadata()).hasAlpha).toBe(true);
+
+    // Rotated EXIF Orientation 6 JPEG: stored 400x200 -> rotated display 200x400 -> 2x is 400x800
+    const rotatedJpeg = await sharp({
+      create: { width: 400, height: 200, channels: 3, background: { r: 220, g: 120, b: 60 } },
+    })
+      .jpeg()
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    const rotUp = await enhanceImageBuffer(rotatedJpeg, "jpeg", { mode: "upscale2x" });
+    expect(rotUp.width).toBe(400);
+    expect(rotUp.height).toBe(800);
+  });
 });

@@ -42,7 +42,7 @@ function RegisterForm() {
         setError(json?.error?.message || "Could not create account.");
         return;
       }
-      window.dispatchEvent(new Event("amb:refresh-bar"));
+      window.dispatchEvent(new Event("acr:refresh-bar"));
       router.push(nextPath.startsWith("/") ? nextPath : "/");
       router.refresh();
     } catch {

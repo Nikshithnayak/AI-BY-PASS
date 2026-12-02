@@ -53,7 +53,7 @@ export async function PUT(
 
   const tempPath = path.join(
     os.tmpdir(),
-    `amb-upload-${crypto.randomUUID()}.part`
+    `acr-upload-${crypto.randomUUID()}.part`
   );
   let totalBytes = 0;
 

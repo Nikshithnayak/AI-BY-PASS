@@ -137,7 +137,7 @@ export function ArchiveView() {
         return;
       }
       if (!res.ok) throw new Error(json?.error?.message || "Batch failed");
-      window.dispatchEvent(new Event("amb:refresh-bar"));
+      window.dispatchEvent(new Event("acr:refresh-bar"));
       setNotice(`Queued ${json.count} jobs (Batch ${json.batchId}).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Batch failed");

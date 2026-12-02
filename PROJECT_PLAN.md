@@ -1,13 +1,13 @@
-# Ai Media Bypass — Product & Engineering Plan
+# AI Content Remover — Product & Engineering Plan
 
-> Master technical specification and living progress tracker for **Ai Media Bypass**.
+> Master technical specification and living progress tracker for **AI Content Remover**.
 
 ---
 
 ## A. Product Definition
 
 ### Overview
-**Ai Media Bypass** is a creator-focused media preparation, optimization, metadata privacy, and provenance inspection platform for AI-generated and digital images and videos.
+**AI Content Remover** is a creator-focused media preparation, optimization, metadata privacy, and provenance inspection platform for AI-generated and digital images, videos, audio, and documents.
 
 ### Problem Statement
 Creators working with AI-generated media (Midjourney, Stable Diffusion, ComfyUI, Runway, Sora, Veo, Flux, etc.) and camera assets routinely have to juggle 4–6 disconnected tools to:
@@ -25,11 +25,11 @@ Creators working with AI-generated media (Midjourney, Stable Diffusion, ComfyUI,
 
 ## B. Local Environment & Workspace Audit
 
-Inspected `d:\AI MEDIA BYPASS` and system toolchain on `2026-11-29`:
+Inspected workspace and system toolchain on `2026-11-29`:
 
 | Item | Observed Status | Notes |
 |---|---|---|
-| Workspace `d:\AI MEDIA BYPASS` | Empty greenfield | Contains only `.kilo/` and `.kilocode/` |
+| Project Workspace | Initial setup | Initialized Next.js + Prisma + Sharp + FFmpeg stack |
 | Node.js | `v26.7.0` | Installed at `D:\Program Files\nodejs\node.exe` |
 | pnpm | `10.33.0` | Installed at `C:\Users\niksh\AppData\Roaming\npm\pnpm.ps1` |
 | Python / uv | `3.14.6` / `uv` | Installed locally |

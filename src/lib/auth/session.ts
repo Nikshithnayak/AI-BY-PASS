@@ -10,8 +10,8 @@ import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { generateOpaqueToken, hashOpaqueToken } from "./password";
 
-export const SESSION_COOKIE_NAME = "amb_session";
-export const DEVICE_COOKIE_NAME = "amb_device_id";
+export const SESSION_COOKIE_NAME = "acr_session";
+export const DEVICE_COOKIE_NAME = "acr_device_id";
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 const DEVICE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 

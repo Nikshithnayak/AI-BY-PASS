@@ -1,6 +1,6 @@
 # API Documentation (`/api/v1`)
 
-Versioned API routes powering the Ai Media Bypass Workbench. Standard error format:
+Versioned API routes powering the AI Content Remover Workbench. Standard error format:
 
 ```json
 {
