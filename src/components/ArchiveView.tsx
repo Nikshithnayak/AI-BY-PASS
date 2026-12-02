@@ -397,7 +397,11 @@ export function ArchiveView() {
                         >
                           <img
                             src={`/api/v1/media/${item.id}/thumbnail`}
-                            alt={item.originalName}
+                            alt={`Thumbnail preview of ${item.originalName}`}
+                            width={56}
+                            height={40}
+                            loading="lazy"
+                            decoding="async"
                             className="h-10 w-14 shrink-0 rounded-md border border-slate-200 bg-slate-100 object-cover"
                           />
                           <span className="max-w-xs truncate font-semibold">

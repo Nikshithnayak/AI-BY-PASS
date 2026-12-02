@@ -1355,13 +1355,18 @@ export function Workbench() {
                 </div>
 
                 {heroCategory === "image" ? (
-                  <div className="my-4 h-56 overflow-hidden rounded-xl border border-slate-200 bg-slate-900 sm:h-60">
+                  <div className="my-4 aspect-[16/10] w-full max-h-60 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
                     <CanvasCompare
                       originalSrc="/samples/before-gemini.webp"
                       processedSrc="/samples/after-gemini.webp"
+                      originalAlt="AI portrait showing bottom-right Gemini star watermark before cleaning"
+                      processedAlt="Clean portrait after Onion-Peel Gemini watermark reconstruction and EXIF scrubbing"
                       originalMeta="GEMINI ★ SRC · 960×600"
                       processedMeta="ONION-PEEL CLEAN · 0 WATERMARKS"
                       mode="split"
+                      width={960}
+                      height={600}
+                      priority
                     />
                   </div>
                 ) : heroCategory === "text" ? (
@@ -1585,6 +1590,8 @@ export function Workbench() {
                         ? `/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`
                         : null
                     }
+                    originalAlt={`Original uploaded image: ${currentAsset.originalName}`}
+                    processedAlt={`Cleaned metadata-free export of ${currentAsset.originalName}`}
                     originalMeta={`${currentAsset.format.toUpperCase()} · ${formatBytes(currentAsset.sizeBytes)}`}
                     processedMeta={
                       activeVersion && !activeVersion.mimeType.startsWith("video/")
@@ -1594,6 +1601,7 @@ export function Workbench() {
                     mode={viewMode}
                     watermarkOverlay={activeWatermarkBox}
                     onWatermarkBoxChange={handleWatermarkBoxDrag}
+                    priority
                   />
                 )
               ) : currentAsset.mediaType === "DOCUMENT" ? (
@@ -1793,11 +1801,13 @@ export function Workbench() {
                         <CanvasCompare
                           originalSrc={`/api/v1/media/${currentAsset.id}/frame?pct=${videoFramePct}`}
                           processedSrc={null}
+                          originalAlt={`Video frame preview at ${videoFramePct}% of ${currentAsset.originalName}`}
                           originalMeta={`FRAME @ ${videoFramePct}% · DRAG BOX`}
                           processedMeta={null}
                           mode="original"
                           watermarkOverlay={activeWatermarkBox}
                           onWatermarkBoxChange={handleWatermarkBoxDrag}
+                          priority
                         />
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] shadow-xs">
@@ -1831,7 +1841,8 @@ export function Workbench() {
                         activeVersion.mimeType.startsWith("image/") ? (
                         <img
                           src={`/api/v1/media/${currentAsset.id}/file?versionId=${activeVersion.id}`}
-                          alt={currentAsset.originalName}
+                          alt={`Cleaned preview frame of ${currentAsset.originalName}`}
+                          decoding="async"
                           className="max-h-[460px] max-w-full object-contain"
                         />
                       ) : (
@@ -1874,7 +1885,11 @@ export function Workbench() {
                       >
                         <img
                           src={`/api/v1/media/${a.id}/thumbnail`}
-                          alt={a.originalName}
+                          alt={`Thumbnail preview of ${a.originalName}`}
+                          width={64}
+                          height={56}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                         {isClean ? (

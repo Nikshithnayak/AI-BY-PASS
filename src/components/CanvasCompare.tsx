@@ -19,6 +19,11 @@ export function CanvasCompare({
   mode,
   watermarkOverlay,
   onWatermarkBoxChange,
+  originalAlt = "Original media asset before cleaning",
+  processedAlt = "Cleaned media export after watermark and metadata removal",
+  width,
+  height,
+  priority = false,
 }: {
   originalSrc: string;
   processedSrc: string | null;
@@ -27,6 +32,11 @@ export function CanvasCompare({
   mode: "split" | "original" | "processed";
   watermarkOverlay?: WatermarkOverlayBox | null;
   onWatermarkBoxChange?: (next: WatermarkOverlayBox) => void;
+  originalAlt?: string;
+  processedAlt?: string;
+  width?: number;
+  height?: number;
+  priority?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -92,6 +102,13 @@ export function CanvasCompare({
   }
 
   const effectiveMode = !processedSrc ? "original" : mode;
+  const imgPerfProps = {
+    width,
+    height,
+    loading: (priority ? "eager" : "lazy") as "eager" | "lazy",
+    decoding: (priority ? "sync" : "async") as "sync" | "async",
+    ...(priority ? { fetchPriority: "high" as const } : {}),
+  };
 
   return (
     <div className="studio-dot-backdrop relative flex h-full w-full items-center justify-center overflow-hidden p-4 sm:p-6">
@@ -114,7 +131,8 @@ export function CanvasCompare({
             ref={imgRef}
             onLoad={syncImageBox}
             src={originalSrc}
-            alt="Original asset"
+            alt={originalAlt}
+            {...imgPerfProps}
             draggable={false}
             className="max-h-full max-w-full object-contain"
           />
@@ -123,7 +141,8 @@ export function CanvasCompare({
             ref={imgRef}
             onLoad={syncImageBox}
             src={processedSrc}
-            alt="Clean exported asset"
+            alt={processedAlt}
+            {...imgPerfProps}
             draggable={false}
             className="max-h-full max-w-full object-contain"
           />
@@ -133,7 +152,8 @@ export function CanvasCompare({
               ref={imgRef}
               onLoad={syncImageBox}
               src={processedSrc!}
-              alt="Processed export"
+              alt={processedAlt}
+              {...imgPerfProps}
               draggable={false}
               className="max-h-full max-w-full object-contain"
             />
@@ -144,7 +164,8 @@ export function CanvasCompare({
             >
               <img
                 src={originalSrc}
-                alt="Original upload"
+                alt={originalAlt}
+                {...imgPerfProps}
                 draggable={false}
                 className="max-h-full max-w-full object-contain"
               />
