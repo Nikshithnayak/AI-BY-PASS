@@ -676,3 +676,13 @@ export function buildHomepageJsonLd() {
     ],
   };
 }
+
+export const ROUTE_LAST_MODIFIED = {
+  home: "2026-12-01",
+  guides: "2026-12-01",
+  compare: "2026-12-01",
+  developers: "2026-12-02",
+  billing: "2026-12-02",
+  privacyPolicy: "2026-12-01",
+  terms: "2026-12-01",
+} as const;

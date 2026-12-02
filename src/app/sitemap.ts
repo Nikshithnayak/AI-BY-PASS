@@ -1,67 +1,46 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrl, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
+import {
+  getSiteUrl,
+  ROUTE_LAST_MODIFIED,
+  TECHNICAL_GUIDES,
+  TOOL_HUBS,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
+type ChangeFreq = MetadataRoute.Sitemap[number]["changeFrequency"];
+
+function makeEntry(
+  siteUrl: string,
+  path: string,
+  isoDate: string,
+  changeFrequency: ChangeFreq,
+  priority: number
+): MetadataRoute.Sitemap[number] {
+  return {
+    url: `${siteUrl}${path}`,
+    lastModified: new Date(`${isoDate}T00:00:00.000Z`),
+    changeFrequency,
+    priority,
+  };
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
-  const latestUpdate = new Date("2026-12-01T00:00:00.000Z");
-  const legalUpdate = new Date("2026-12-01T00:00:00.000Z");
 
   return [
-    {
-      url: `${siteUrl}/`,
-      lastModified: latestUpdate,
-      changeFrequency: "daily",
-      priority: 1.0,
-    },
-    ...TOOL_HUBS.map((hub) => ({
-      url: `${siteUrl}/${hub.slug}`,
-      lastModified: new Date(`${hub.lastModified}T00:00:00.000Z`),
-      changeFrequency: "weekly" as const,
-      priority: 0.9,
-    })),
-    {
-      url: `${siteUrl}/guides`,
-      lastModified: latestUpdate,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    ...TECHNICAL_GUIDES.map((guide) => ({
-      url: `${siteUrl}/guides/${guide.slug}`,
-      lastModified: new Date(`${guide.updatedAt}T00:00:00.000Z`),
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
-    })),
-    {
-      url: `${siteUrl}/compare`,
-      lastModified: latestUpdate,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${siteUrl}/developers`,
-      lastModified: latestUpdate,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${siteUrl}/billing`,
-      lastModified: latestUpdate,
-      changeFrequency: "weekly",
-      priority: 0.75,
-    },
-    {
-      url: `${siteUrl}/privacy-policy`,
-      lastModified: legalUpdate,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
-    {
-      url: `${siteUrl}/terms`,
-      lastModified: legalUpdate,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
+    makeEntry(siteUrl, "/", ROUTE_LAST_MODIFIED.home, "daily", 1.0),
+    ...TOOL_HUBS.map((hub) =>
+      makeEntry(siteUrl, `/${hub.slug}`, hub.lastModified, "weekly", 0.9)
+    ),
+    makeEntry(siteUrl, "/guides", ROUTE_LAST_MODIFIED.guides, "weekly", 0.85),
+    ...TECHNICAL_GUIDES.map((guide) =>
+      makeEntry(siteUrl, `/guides/${guide.slug}`, guide.updatedAt, "monthly", 0.8)
+    ),
+    makeEntry(siteUrl, "/compare", ROUTE_LAST_MODIFIED.compare, "weekly", 0.85),
+    makeEntry(siteUrl, "/developers", ROUTE_LAST_MODIFIED.developers, "weekly", 0.7),
+    makeEntry(siteUrl, "/billing", ROUTE_LAST_MODIFIED.billing, "weekly", 0.75),
+    makeEntry(siteUrl, "/privacy-policy", ROUTE_LAST_MODIFIED.privacyPolicy, "monthly", 0.4),
+    makeEntry(siteUrl, "/terms", ROUTE_LAST_MODIFIED.terms, "monthly", 0.4),
   ];
 }
