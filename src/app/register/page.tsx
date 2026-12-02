@@ -6,10 +6,18 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 
+function NextQueryWatcher({ onNextPath }: { onNextPath: (next: string) => void }) {
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next") || "/";
+  useEffect(() => {
+    onNextPath(nextParam);
+  }, [nextParam, onNextPath]);
+  return null;
+}
+
 function RegisterForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/";
+  const [nextPath, setNextPath] = useState("/");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -54,6 +62,9 @@ function RegisterForm() {
 
   return (
     <main className="studio-dot-backdrop flex flex-1 items-center justify-center p-4 sm:p-6">
+      <Suspense fallback={null}>
+        <NextQueryWatcher onNextPath={setNextPath} />
+      </Suspense>
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
           <img
@@ -206,9 +217,7 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
       <StudioBar />
-      <Suspense fallback={<div className="flex-1" />}>
-        <RegisterForm />
-      </Suspense>
+      <RegisterForm />
     </div>
   );
 }

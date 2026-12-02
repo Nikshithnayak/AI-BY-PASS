@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Free, Starter (₹89 / ~$0.96) & Pro Unlimited (₹249 / ~$2.69) Plans",
+  title: "Plans: Free, ₹89 Starter & ₹249 Pro",
   description:
-    "Compare Free (50 MB, 48h auto-delete), Starter (₹89 · ~$0.96/mo: 20 images, 10 videos, Watermark Remover & 4K Boost), and Pro Unlimited (₹249 · ~$2.69/mo: unlimited runs, 250 MB, 30-day archive).",
+    "Compare Free (50 MB, 48h auto-delete), Starter (₹89/mo: watermark remover & 4K boost), and Pro Unlimited (₹249/mo: unlimited runs and 250 MB storage).",
   alternates: { canonical: "/billing" },
 };
 

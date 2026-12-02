@@ -2,32 +2,55 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 
-function LoginForm() {
-  const router = useRouter();
+function QueryErrorBanner({
+  onNextPath,
+  onStatus,
+}: {
+  onNextPath: (next: string) => void;
+  onStatus: (error: string | null, verified: boolean) => void;
+}) {
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/";
+  const nextParam = searchParams.get("next") || "/";
   const oauthError = searchParams.get("error");
   const verifiedOk = searchParams.get("verified") === "1";
+
+  useEffect(() => {
+    onNextPath(nextParam);
+    const errMsg =
+      oauthError === "account_limit_reached"
+        ? "Only one account per device or IP address is allowed. Please sign in to your existing account."
+        : oauthError === "invalid_verification_token" || oauthError === "expired_verification_token"
+          ? "Email verification link is invalid or expired. Sign in to resend a fresh link."
+          : oauthError === "google_not_configured"
+            ? "Google One-Click Login is not configured yet (set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET). Sign in with email below."
+            : oauthError
+              ? "Google sign-in could not be completed. Use email/password below."
+              : null;
+    onStatus(errMsg, verifiedOk);
+  }, [nextParam, oauthError, verifiedOk, onNextPath, onStatus]);
+
+  return null;
+}
+
+function LoginForm() {
+  const router = useRouter();
+  const [nextPath, setNextPath] = useState("/");
+  const [verifiedOk, setVerifiedOk] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(
-    oauthError === "account_limit_reached"
-      ? "Only one account per device or IP address is allowed. Please sign in to your existing account."
-      : oauthError === "invalid_verification_token" || oauthError === "expired_verification_token"
-        ? "Email verification link is invalid or expired. Sign in to resend a fresh link."
-        : oauthError === "google_not_configured"
-          ? "Google One-Click Login is not configured yet (set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET). Sign in with email below."
-          : oauthError
-            ? "Google sign-in could not be completed. Use email/password below."
-            : null
-  );
+  const [error, setError] = useState<string | null>(null);
+
+  const handleStatus = useCallback((err: string | null, verified: boolean) => {
+    setVerifiedOk(verified);
+    if (err) setError(err);
+  }, []);
 
   useEffect(() => {
     fetch("/api/v1/auth/me")
@@ -65,6 +88,9 @@ function LoginForm() {
 
   return (
     <main className="studio-dot-backdrop flex flex-1 items-center justify-center p-4 sm:p-6">
+      <Suspense fallback={null}>
+        <QueryErrorBanner onNextPath={setNextPath} onStatus={handleStatus} />
+      </Suspense>
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
           <img
@@ -205,9 +231,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
       <StudioBar />
-      <Suspense fallback={<div className="flex-1" />}>
-        <LoginForm />
-      </Suspense>
+      <LoginForm />
     </div>
   );
 }

@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
-import { getSiteUrl, SITE_NAME } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
 
 const SLUG = "clean-ai-watermarks-pdf-resumes-audio";
+const META_TITLE = "Unicode Watermarks & Audio AI Guide";
 const TITLE = "Hidden Unicode Watermarks, Office Revision IDs & Audio AI Tags";
 const DESCRIPTION =
-  "How invisible Unicode watermarks (U+200B, Unicode Tags), mixed-script homoglyphs, DOCX w:rsid edit trails, and ElevenLabs/Suno audio tags work and how to scrub them.";
+  "How hidden Unicode watermarks (U+200B, TAGs), mixed homoglyphs, DOCX w:rsid trails, and ElevenLabs/Suno audio tags work and how to scrub them cleanly.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: META_TITLE,
   description: DESCRIPTION,
   alternates: { canonical: `/guides/${SLUG}` },
   openGraph: {
-    title: `${TITLE} | ${SITE_NAME}`,
+    title: `${META_TITLE} | AI Content Remover`,
     description: DESCRIPTION,
     url: `/guides/${SLUG}`,
     type: "article",
@@ -26,20 +28,17 @@ export default function CleanWatermarksDocsAudioGuidePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
-          { "@type": "ListItem", position: 2, name: "Guides", item: `${siteUrl}/guides` },
-          { "@type": "ListItem", position: 3, name: TITLE, item: `${siteUrl}/guides/${SLUG}` },
-        ],
-      },
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Guides", path: "/guides" },
+        { name: TITLE, path: `/guides/${SLUG}` },
+      ]),
       {
         "@type": "TechArticle",
         headline: TITLE,
         description: DESCRIPTION,
         datePublished: "2026-11-29",
-        dateModified: "2026-12-01",
+        dateModified: "2026-12-02",
         author: { "@type": "Organization", name: `${SITE_NAME} Engineering`, url: siteUrl },
         publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
         mainEntityOfPage: `${siteUrl}/guides/${SLUG}`,
@@ -56,11 +55,13 @@ export default function CleanWatermarksDocsAudioGuidePage() {
       <StudioBar />
 
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
-        <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
-          <Link href="/" className="hover:text-slate-900 hover:underline">Home</Link> /{" "}
-          <Link href="/guides" className="hover:text-slate-900 hover:underline">Guides</Link> /{" "}
-          <span className="font-medium text-slate-800">Documents &amp; Audio Sanitization</span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Guides", href: "/guides" },
+            { label: "Documents & Audio Sanitization" },
+          ]}
+        />
 
         <article className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
           <header className="space-y-3 border-b border-slate-200 pb-6">
@@ -134,12 +135,26 @@ export default function CleanWatermarksDocsAudioGuidePage() {
           </section>
 
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6">
-            <Link
-              href="/guides/strip-c2pa-exif-ai-metadata"
-              className="text-xs font-semibold text-[#2563EB] hover:underline"
-            >
-              ← Previous Guide: C2PA, EXIF &amp; H.264 SEI Metadata
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <Link
+                href="/guides/strip-c2pa-exif-ai-metadata"
+                className="font-semibold text-[#2563EB] hover:underline"
+              >
+                ← Previous Guide: C2PA, EXIF &amp; H.264 SEI Metadata
+              </Link>
+              <Link
+                href="/chatgpt-claude-invisible-watermark-remover"
+                className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
+              >
+                Text Cleaner Tool
+              </Link>
+              <Link
+                href="/compare"
+                className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
+              >
+                Compare Tools
+              </Link>
+            </div>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"

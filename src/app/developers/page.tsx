@@ -3,11 +3,21 @@ import Link from "next/link";
 import { Code2, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { DeveloperKeysClient } from "@/components/DeveloperKeysClient";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import {
+  buildBreadcrumbListJsonLd,
+  getSiteUrl,
+  ROUTE_LAST_MODIFIED,
+  SITE_NAME,
+} from "@/lib/seo";
+
+const TITLE = "Developer REST API & Bearer Keys";
+const DESCRIPTION =
+  "Automate AI metadata scrubbing, C2PA stripping, corner watermark removal, and Unicode text hygiene via REST API with Bearer keys and presigned media uploads.";
 
 export const metadata: Metadata = {
-  title: "Developer REST API & Bearer Keys",
-  description:
-    "Automate AI metadata scrubbing, C2PA stripping, corner watermark removal, and Unicode text hygiene via REST API with Bearer keys and presigned media uploads.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/developers" },
 };
 
@@ -71,11 +81,36 @@ const ENDPOINTS = [
 ];
 
 export default function DevelopersPage() {
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Developer REST API", path: "/developers" },
+      ]),
+      {
+        "@type": "TechArticle",
+        headline: TITLE,
+        description: DESCRIPTION,
+        dateModified: ROUTE_LAST_MODIFIED.developers,
+        publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+        mainEntityOfPage: `${siteUrl}/developers`,
+      },
+    ],
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <StudioBar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 p-4 sm:p-6">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Developer REST API" }]} />
+
         <header>
           <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
             <Code2 className="h-3.5 w-3.5" />
@@ -144,11 +179,19 @@ curl -X POST https://www.aicontentremover.in/api/v1/uploads/presign \\
             </table>
           </div>
           <p className="text-[11px] text-slate-500">
-            Need higher monthly limits or CI batch throughput? Compare Starter and Pro quotas on the{" "}
+            Compare limits on{" "}
             <Link href="/billing" className="font-semibold text-[#2563EB] hover:underline">
               Plans &amp; Billing
-            </Link>{" "}
-            page or inspect uploaded files manually in the{" "}
+            </Link>
+            , inspect our{" "}
+            <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+              approach comparison
+            </Link>
+            , read the{" "}
+            <Link href="/guides" className="font-semibold text-[#2563EB] hover:underline">
+              Technical Guides
+            </Link>
+            , or test files directly in the{" "}
             <Link href="/" className="font-semibold text-[#2563EB] hover:underline">
               Studio Workbench
             </Link>

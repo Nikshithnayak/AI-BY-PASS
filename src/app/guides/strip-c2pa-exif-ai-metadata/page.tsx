@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
-import { getSiteUrl, SITE_NAME } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
 
 const SLUG = "strip-c2pa-exif-ai-metadata";
+const META_TITLE = "C2PA, PNG Prompts & H.264 SEI Guide";
 const TITLE = "How C2PA, PNG Prompts & H.264 SEI AI Metadata Work";
 const DESCRIPTION =
   "Technical breakdown of PNG tEXt/iTXt chunks, C2PA JUMBF provenance manifests, EXIF/GPS tags, and H.264 SEI NAL units—plus clean sRGB and FFmpeg scrubbing.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: META_TITLE,
   description: DESCRIPTION,
   alternates: { canonical: `/guides/${SLUG}` },
   openGraph: {
-    title: `${TITLE} | ${SITE_NAME}`,
+    title: `${META_TITLE} | AI Content Remover`,
     description: DESCRIPTION,
     url: `/guides/${SLUG}`,
     type: "article",
@@ -26,20 +28,17 @@ export default function StripC2paMetadataGuidePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
-          { "@type": "ListItem", position: 2, name: "Guides", item: `${siteUrl}/guides` },
-          { "@type": "ListItem", position: 3, name: TITLE, item: `${siteUrl}/guides/${SLUG}` },
-        ],
-      },
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Guides", path: "/guides" },
+        { name: TITLE, path: `/guides/${SLUG}` },
+      ]),
       {
         "@type": "TechArticle",
         headline: TITLE,
         description: DESCRIPTION,
         datePublished: "2026-11-28",
-        dateModified: "2026-12-01",
+        dateModified: "2026-12-02",
         author: { "@type": "Organization", name: `${SITE_NAME} Engineering`, url: siteUrl },
         publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
         mainEntityOfPage: `${siteUrl}/guides/${SLUG}`,
@@ -56,11 +55,13 @@ export default function StripC2paMetadataGuidePage() {
       <StudioBar />
 
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
-        <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
-          <Link href="/" className="hover:text-slate-900 hover:underline">Home</Link> /{" "}
-          <Link href="/guides" className="hover:text-slate-900 hover:underline">Guides</Link> /{" "}
-          <span className="font-medium text-slate-800">C2PA &amp; Container Metadata</span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Guides", href: "/guides" },
+            { label: "C2PA & Container Metadata" },
+          ]}
+        />
 
         <article className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
           <header className="space-y-3 border-b border-slate-200 pb-6">
@@ -175,12 +176,26 @@ export default function StripC2paMetadataGuidePage() {
           </section>
 
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6">
-            <Link
-              href="/guides/clean-ai-watermarks-pdf-resumes-audio"
-              className="text-xs font-semibold text-[#2563EB] hover:underline"
-            >
-              Next Guide: Unicode Watermarks, DOCX &amp; Audio AI Tags →
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <Link
+                href="/guides/clean-ai-watermarks-pdf-resumes-audio"
+                className="font-semibold text-[#2563EB] hover:underline"
+              >
+                Next Guide: Unicode Watermarks, DOCX &amp; Audio AI Tags →
+              </Link>
+              <Link
+                href="/gemini-watermark-remover"
+                className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
+              >
+                Gemini Watermark Remover
+              </Link>
+              <Link
+                href="/compare"
+                className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
+              >
+                Compare Tools
+              </Link>
+            </div>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"

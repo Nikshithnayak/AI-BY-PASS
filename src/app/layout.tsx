@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: SITE_BRAND_TITLE,
-    template: `%s | ${SITE_NAME}`,
+    template: "%s | AI Content Remover",
   },
   description: SITE_TAGLINE,
   keywords: SEO_KEYWORDS,

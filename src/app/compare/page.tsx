@@ -2,12 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, Minus, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
-import { getSiteUrl, SITE_NAME } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import {
+  buildBreadcrumbListJsonLd,
+  getSiteUrl,
+  ROUTE_LAST_MODIFIED,
+  SITE_NAME,
+} from "@/lib/seo";
+
+const TITLE = "Compare AI Media Cleaning Tools";
+const DESCRIPTION =
+  "Side-by-side comparison of AI Content Remover against screenshot crops, basic EXIF viewers, and text-only rewriters across images, reels, audio, and resumes.";
 
 export const metadata: Metadata = {
-  title: "Compare Approaches — AI Content Remover vs Generic Scrubbers",
-  description:
-    "Side-by-side comparison of AI Content Remover against screenshot crops, basic EXIF viewers, and text-only rewriters across images, reels, audio, and resumes.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/compare" },
 };
 
@@ -50,14 +59,59 @@ const COMPARE_ROWS = [
   },
 ];
 
+const COMPARE_FAQS = [
+  {
+    question: "Why doesn't screenshotting an AI image cleanly remove all detection clues?",
+    answer:
+      "Screenshots lower image sharpness, clip color depth, and strip EXIF/C2PA fields inconsistently depending on the OS app, without repairing visible corner badges or inspecting video SEI bitstreams and document XML revision trails.",
+  },
+  {
+    question: "How is AI Content Remover different from ExifTool alone?",
+    answer:
+      "ExifTool handles metadata tags on individual files via command line, whereas AI Content Remover combines deterministic pixel re-encoding, corner watermark reconstruction, FFmpeg H.264/HEVC SEI bitstream filtering, audio container rewashing, Unicode/w:rsid document hygiene, and live Before/After verification in one studio.",
+  },
+  {
+    question: "Can scrubbing headers guarantee passing every external AI detector?",
+    answer:
+      "No. File-level scrubbing reliably eliminates inspectable EXIF, XMP, C2PA, SEI, ID3, Unicode zero-width characters, and corner marks, while external neural detectors analyze statistical pixel/prose distribution independently.",
+  },
+];
+
 export default function ComparePage() {
   const siteUrl = getSiteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: `Compare Approaches | ${SITE_NAME}`,
-    url: `${siteUrl}/compare`,
-    description: metadata.description,
+    "@graph": [
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Compare Tools", path: "/compare" },
+      ]),
+      {
+        "@type": "WebPage",
+        name: `${TITLE} | ${SITE_NAME}`,
+        url: `${siteUrl}/compare`,
+        dateModified: ROUTE_LAST_MODIFIED.compare,
+        description: DESCRIPTION,
+        isPartOf: { "@id": `${siteUrl}/#website` },
+      },
+      {
+        "@type": "ItemList",
+        name: "AI Media Cleaning Approaches Compared",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "AI Content Remover Full-Stack Studio", url: `${siteUrl}/` },
+          { "@type": "ListItem", position: 2, name: "CLI Metadata Viewers (Tags Only)" },
+          { "@type": "ListItem", position: 3, name: "Screenshot & Destructive Crop Tools" },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: COMPARE_FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: { "@type": "Answer", text: item.answer },
+        })),
+      },
+    ],
   };
 
   return (
@@ -69,6 +123,8 @@ export default function ComparePage() {
       <StudioBar />
 
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Compare Tools" }]} />
+
         <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -78,7 +134,9 @@ export default function ComparePage() {
             How AI CONTENT REMOVER Compares
           </h1>
           <p className="text-pretty-body mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
-            Compare full-stack media sanitization (C2PA, EXIF, SEI, Unicode, audio tags, and directional corner watermark removal) against single-purpose scripts or destructive cropping.
+            Compare full-stack media sanitization (C2PA, EXIF, SEI, Unicode, audio tags, and
+            directional corner watermark removal) against single-purpose scripts or destructive
+            cropping across images, reels, audio, and resumes.
           </p>
         </header>
 
@@ -117,13 +175,26 @@ export default function ComparePage() {
           </div>
         </section>
 
+        <section className="grid gap-4 md:grid-cols-3">
+          {COMPARE_FAQS.map((faq) => (
+            <article
+              key={faq.question}
+              className="rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs"
+            >
+              <h2 className="font-display text-sm font-bold text-slate-900">{faq.question}</h2>
+              <p className="mt-2 leading-relaxed text-slate-600">{faq.answer}</p>
+            </article>
+          ))}
+        </section>
+
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-6">
           <div>
             <h2 className="font-display text-sm font-bold text-slate-900">
               Try Guest Trial or Instant Text Cleaner Right Now
             </h2>
             <p className="mt-1 text-xs text-slate-600">
-              Starter is ₹89 (~$0.96/mo) and Pro Unlimited is ₹249 (~$2.69/mo) via YouPI-PG UPI, Razorpay, or Stripe.
+              Starter is ₹89 (~$0.96/mo) and Pro Unlimited is ₹249 (~$2.69/mo) via YouPI-PG UPI,
+              Razorpay, or Stripe.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -142,6 +213,25 @@ export default function ComparePage() {
             </Link>
           </div>
         </section>
+
+        <footer className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500">
+          <span className="font-semibold text-slate-700">Explore Specific Tools:</span>
+          <Link href="/gemini-watermark-remover" className="hover:text-[#2563EB] hover:underline">
+            Gemini Watermark Remover
+          </Link>
+          <Link href="/ai-video-cleaner" className="hover:text-[#2563EB] hover:underline">
+            Video &amp; SEI Cleaner
+          </Link>
+          <Link href="/resume-pdf-ai-remover" className="hover:text-[#2563EB] hover:underline">
+            Resume &amp; PDF Cleaner
+          </Link>
+          <Link href="/guides" className="hover:text-[#2563EB] hover:underline">
+            Technical Guides
+          </Link>
+          <Link href="/developers" className="hover:text-[#2563EB] hover:underline">
+            Developer API
+          </Link>
+        </footer>
       </main>
     </div>
   );

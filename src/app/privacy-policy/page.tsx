@@ -2,19 +2,51 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import {
+  buildBreadcrumbListJsonLd,
+  getSiteUrl,
+  ROUTE_LAST_MODIFIED,
+} from "@/lib/seo";
+
+const TITLE = "Privacy Policy & Data Cleanup";
+const DESCRIPTION =
+  "Learn how AI Content Remover isolates uploaded files, runs 48-hour Free and 30-day Pro auto-cleanup, stores hashed rate limits, and verifies UPI orders.";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description:
-    "How AI Content Remover handles media files, automatic 48h/30d cleanup, 1-account IP/device hashing, and UPI payments.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Privacy Policy", path: "/privacy-policy" },
+      ]),
+      {
+        "@type": "WebPage",
+        name: `${TITLE} | AI Content Remover`,
+        url: `${siteUrl}/privacy-policy`,
+        dateModified: ROUTE_LAST_MODIFIED.privacyPolicy,
+        description: DESCRIPTION,
+      },
+    ],
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <StudioBar />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 p-4 sm:p-6">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Privacy Policy" }]} />
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
@@ -107,8 +139,12 @@ export default function PrivacyPolicyPage() {
                 . Review our{" "}
                 <Link href="/terms" className="font-semibold text-[#2563EB] hover:underline">
                   Terms of Service
-                </Link>{" "}
-                or manage your subscription on the{" "}
+                </Link>
+                , inspect{" "}
+                <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+                  how cleaning works
+                </Link>
+                , or manage your subscription on the{" "}
                 <Link href="/billing" className="font-semibold text-[#2563EB] hover:underline">
                   Plans &amp; Billing
                 </Link>{" "}

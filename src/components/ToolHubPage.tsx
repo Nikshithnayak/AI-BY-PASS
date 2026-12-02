@@ -2,7 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ShieldCheck, Sparkles } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
-import { getSiteUrl, SITE_NAME, TECHNICAL_GUIDES, TOOL_HUBS, type ToolHubConfig } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import {
+  buildBreadcrumbListJsonLd,
+  getSiteUrl,
+  SITE_NAME,
+  TECHNICAL_GUIDES,
+  TOOL_HUBS,
+  type ToolHubConfig,
+} from "@/lib/seo";
 
 export function getToolHubMetadata(slug: string): Metadata {
   const hub = TOOL_HUBS.find((h) => h.slug === slug);
@@ -12,7 +20,7 @@ export function getToolHubMetadata(slug: string): Metadata {
     description: hub.metaDescription,
     alternates: { canonical: `/${hub.slug}` },
     openGraph: {
-      title: `${hub.metaTitle} | ${SITE_NAME}`,
+      title: `${hub.metaTitle} | AI Content Remover`,
       description: hub.metaDescription,
       url: `/${hub.slug}`,
       type: "website",
@@ -28,13 +36,10 @@ export function ToolHubPage({ slug }: { slug: string }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
-          { "@type": "ListItem", position: 2, name: hub.navLabel, item: `${siteUrl}/${hub.slug}` },
-        ],
-      },
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: hub.navLabel, path: `/${hub.slug}` },
+      ]),
       {
         "@type": "WebPage",
         name: hub.metaTitle,
@@ -61,6 +66,17 @@ export function ToolHubPage({ slug }: { slug: string }) {
           url: siteUrl,
         },
       },
+      {
+        "@type": "FAQPage",
+        mainEntity: hub.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: faq.answer,
+          },
+        })),
+      },
     ],
   };
 
@@ -73,12 +89,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
       <StudioBar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
-        <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
-          <Link href="/" className="hover:text-slate-900 hover:underline">
-            Home
-          </Link>{" "}
-          / <span className="font-medium text-slate-800">{hub.navLabel}</span>
-        </nav>
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: hub.navLabel }]} />
 
         <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
@@ -209,6 +220,12 @@ export function ToolHubPage({ slug }: { slug: string }) {
                 {s.navLabel}
               </Link>
             ))}
+            <Link href="/compare" className="px-2 py-1.5 font-medium hover:text-slate-900 hover:underline">
+              Compare Tools
+            </Link>
+            <Link href="/developers" className="px-2 py-1.5 font-medium hover:text-slate-900 hover:underline">
+              Developer API
+            </Link>
             <Link href="/guides" className="px-2 py-1.5 font-medium hover:text-slate-900 hover:underline">
               All Technical Guides
             </Link>

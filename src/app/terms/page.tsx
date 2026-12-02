@@ -2,19 +2,51 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import {
+  buildBreadcrumbListJsonLd,
+  getSiteUrl,
+  ROUTE_LAST_MODIFIED,
+} from "@/lib/seo";
+
+const TITLE = "Terms of Service & Fair Usage";
+const DESCRIPTION =
+  "Read the AI Content Remover Terms of Service covering honest metadata stripping scope, Free 50 MB and Pro 250 MB quotas, and YouPI-PG/Razorpay/Stripe billing.";
 
 export const metadata: Metadata = {
-  title: "Terms of Service",
-  description:
-    "Terms for AI Content Remover covering Free 50 MB (48h delete), Starter ₹89 (~$0.96), and Pro Unlimited ₹249 (~$2.69) accounts.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/terms" },
 };
 
 export default function TermsOfServicePage() {
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Terms of Service", path: "/terms" },
+      ]),
+      {
+        "@type": "WebPage",
+        name: `${TITLE} | AI Content Remover`,
+        url: `${siteUrl}/terms`,
+        dateModified: ROUTE_LAST_MODIFIED.terms,
+        description: DESCRIPTION,
+      },
+    ],
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <StudioBar />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 p-4 sm:p-6">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Terms of Service" }]} />
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
@@ -100,6 +132,14 @@ export default function TermsOfServicePage() {
                   className="font-semibold text-[#2563EB] hover:underline"
                 >
                   Privacy Policy
+                </Link>
+                , explore our{" "}
+                <Link href="/guides" className="font-semibold text-[#2563EB] hover:underline">
+                  Technical Guides
+                </Link>
+                , or review{" "}
+                <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+                  tool comparisons
                 </Link>
                 .
               </p>

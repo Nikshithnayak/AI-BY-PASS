@@ -2,12 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
-import { getSiteUrl, SITE_NAME, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import {
+  buildBreadcrumbListJsonLd,
+  getSiteUrl,
+  ROUTE_LAST_MODIFIED,
+  SITE_NAME,
+  TECHNICAL_GUIDES,
+  TOOL_HUBS,
+} from "@/lib/seo";
+
+const TITLE = "AI Metadata & Watermark Guides";
+const DESCRIPTION =
+  "Step-by-step engineering guides explaining how C2PA JUMBF boxes, PNG prompts, H.264 SEI units, Unicode zero-width tags, and AI audio tags get stripped.";
 
 export const metadata: Metadata = {
-  title: "Technical Guides — AI Metadata, C2PA & Watermark Removal",
-  description:
-    "Engineering guides on how C2PA JUMBF boxes, PNG workflow prompts, H.264 SEI units, Unicode zero-width tags, and AI audio metadata work.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/guides" },
 };
 
@@ -16,19 +27,16 @@ export default function GuidesHubPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
-          { "@type": "ListItem", position: 2, name: "Technical Guides", item: `${siteUrl}/guides` },
-        ],
-      },
+      buildBreadcrumbListJsonLd(siteUrl, [
+        { name: "Home", path: "/" },
+        { name: "Technical Guides", path: "/guides" },
+      ]),
       {
         "@type": "CollectionPage",
         name: "AI Content & Metadata Forensics Guides",
-        description:
-          "Engineering guides by AI Content Remover explaining metadata stripping, C2PA provenance boxes, Unicode watermarks, and FFmpeg sanitization.",
+        description: DESCRIPTION,
         url: `${siteUrl}/guides`,
+        dateModified: ROUTE_LAST_MODIFIED.guides,
         publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
       },
     ],
@@ -43,12 +51,7 @@ export default function GuidesHubPage() {
       <StudioBar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
-        <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
-          <Link href="/" className="hover:text-slate-900 hover:underline">
-            Home
-          </Link>{" "}
-          / <span className="font-medium text-slate-800">Technical Guides</span>
-        </nav>
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Technical Guides" }]} />
 
         <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
@@ -112,6 +115,17 @@ export default function GuidesHubPage() {
                 {hub.navLabel}
               </Link>
             ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
+            <Link href="/compare" className="font-medium hover:text-[#2563EB] hover:underline">
+              Compare Approaches
+            </Link>
+            <Link href="/developers" className="font-medium hover:text-[#2563EB] hover:underline">
+              Developer REST API
+            </Link>
+            <Link href="/billing" className="font-medium hover:text-[#2563EB] hover:underline">
+              Plans &amp; Pricing
+            </Link>
           </div>
         </section>
       </main>
