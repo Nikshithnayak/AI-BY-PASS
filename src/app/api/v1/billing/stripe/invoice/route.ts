@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ invoice }, { status: 201 });
   } catch (err) {
     return apiError(
-      502,
+      422,
       "STRIPE_INVOICE_ERROR",
       err instanceof Error ? err.message : "Failed to generate Stripe invoice."
     );

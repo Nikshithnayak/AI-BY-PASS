@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     return apiError(
-      502,
+      422,
       "YOUPI_VERIFY_FAILED",
       err instanceof Error ? err.message : "Could not verify YouPI-PG payment"
     );

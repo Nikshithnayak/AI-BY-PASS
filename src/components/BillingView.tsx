@@ -184,6 +184,19 @@ function CheckoutReturnWatcher({
   return null;
 }
 
+async function safeReadJson<T = Record<string, unknown>>(res: Response): Promise<T> {
+  const raw = await res.text();
+  if (!raw || !raw.trim()) return {} as T;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    const cleanSnippet = raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+    throw new Error(
+      `Gateway returned HTTP ${res.status} (${cleanSnippet || "non-JSON response"}).`
+    );
+  }
+}
+
 export function BillingView() {
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -200,7 +213,7 @@ export function BillingView() {
     try {
       const res = await fetch("/api/v1/billing/stripe/invoices");
       if (!res.ok) return;
-      const json = (await res.json()) as { invoices?: StripeInvoiceItem[] };
+      const json = await safeReadJson<{ invoices?: StripeInvoiceItem[] }>(res);
       if (Array.isArray(json.invoices)) {
         setInvoices(json.invoices);
       }
@@ -212,7 +225,7 @@ export function BillingView() {
   const loadStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/v1/auth/me");
-      const json = (await res.json()) as AuthMeResponse;
+      const json = await safeReadJson<AuthMeResponse>(res);
       setMe(json);
       if (json.authenticated && json.billing?.gateways.stripeEnabled) {
         void loadInvoices();
@@ -234,7 +247,10 @@ export function BillingView() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(paymentId ? { paymentId } : {}),
         });
-        const json = await res.json();
+        const json = await safeReadJson<{
+          plan?: string;
+          error?: { message?: string };
+        }>(res);
         if (!res.ok) {
           setNotice(
             json?.error?.message ||
@@ -270,11 +286,16 @@ export function BillingView() {
         body: JSON.stringify({ sessionId }),
       })
         .then(async (r) => {
-          const j = await r.json();
+          const j = await safeReadJson<{
+            activated?: boolean;
+            plan?: string;
+            invoiceUrl?: string | null;
+            error?: { message?: string };
+          }>(r);
           if (r.ok && j.activated) {
             setNotice(`Stripe payment confirmed automatically! ${j.plan} plan is now active.`);
             if (j.invoiceUrl) {
-              setLatestInvoiceUrl(j.invoiceUrl as string);
+              setLatestInvoiceUrl(j.invoiceUrl);
             }
             window.dispatchEvent(new Event("acr:refresh-bar"));
             await loadStatus();
@@ -285,7 +306,11 @@ export function BillingView() {
             );
           }
         })
-        .catch(() => setError("Failed to confirm Stripe checkout session."))
+        .catch((err) =>
+          setError(
+            err instanceof Error ? err.message : "Failed to confirm Stripe checkout session."
+          )
+        )
         .finally(() => setBusyAction(null));
     },
     [loadStatus]
@@ -301,10 +326,10 @@ export function BillingView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan }),
       });
-      const json = (await res.json()) as {
+      const json = await safeReadJson<{
         invoice?: StripeInvoiceItem;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok || !json.invoice) {
         throw new Error(json?.error?.message || "Could not generate Stripe invoice");
       }
@@ -343,7 +368,19 @@ export function BillingView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider, plan }),
       });
-      const json = await res.json();
+      const json = await safeReadJson<{
+        paymentId?: string;
+        orderId?: string;
+        amount?: string;
+        amountPaise?: string;
+        currency?: string;
+        status?: string;
+        checkoutUrl?: string;
+        razorpayKeyId?: string;
+        userName?: string;
+        userEmail?: string;
+        error?: { message?: string };
+      }>(res);
       if (!res.ok) {
         throw new Error(json?.error?.message || `Could not start ${provider} checkout`);
       }
@@ -384,7 +421,10 @@ export function BillingView() {
                   razorpaySignature: rsp.razorpay_signature,
                 }),
               });
-              const confirmJson = await confirmRes.json();
+              const confirmJson = await safeReadJson<{
+                plan?: string;
+                error?: { message?: string };
+              }>(confirmRes);
               if (!confirmRes.ok) {
                 throw new Error(confirmJson?.error?.message || "Razorpay verification failed");
               }
@@ -490,8 +530,21 @@ export function BillingView() {
               <span>Generate Hosted Stripe Invoice (Email / PDF)</span>
             </button>
 
-            {billing.gateways.razorpayEnabled || youpiAutoReady ? (
+            {youpiAutoReady || billing.gateways.razorpayEnabled ? (
               <div className="grid grid-cols-1 gap-2">
+                {youpiAutoReady ? (
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => void startCheckout(tier, "youpi-pg")}
+                    className={secondaryBtnClass}
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>
+                      YouPI Direct UPI ₹{Math.round(Number(inrLabel))} (Auto-Confirm · No UTR)
+                    </span>
+                  </button>
+                ) : null}
                 {billing.gateways.razorpayEnabled ? (
                   <button
                     type="button"
@@ -510,16 +563,6 @@ export function BillingView() {
                         )
                       )}
                     </span>
-                  </button>
-                ) : youpiAutoReady ? (
-                  <button
-                    type="button"
-                    disabled={busyAction !== null}
-                    onClick={() => void startCheckout(tier, "youpi-pg")}
-                    className={secondaryBtnClass}
-                  >
-                    <QrCode className="h-3.5 w-3.5" />
-                    <span>Auto UPI QR ₹{Math.round(Number(inrLabel))}</span>
                   </button>
                 ) : null}
               </div>

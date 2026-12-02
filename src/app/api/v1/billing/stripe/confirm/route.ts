@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     return apiError(
-      502,
+      422,
       "PAYMENT_GATEWAY_ERROR",
       err instanceof Error ? err.message : "Could not confirm Stripe checkout"
     );

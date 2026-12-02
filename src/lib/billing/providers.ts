@@ -507,10 +507,12 @@ export async function createStripeCheckoutSession(
       };
 
   // Omit payment_method_types so Stripe Dynamic Payment Methods & Link optimize conversion automatically.
+  // Use ui_mode: "hosted_page" (2026-11-18.endive) and disable Managed Payments when issuing direct Stripe Invoices.
   const session = await stripe.checkout.sessions.create(
     {
       mode: "payment",
-      ui_mode: "hosted",
+      ui_mode: "hosted_page",
+      managed_payments: { enabled: false },
       customer: customerId,
       customer_update: {
         address: "auto",

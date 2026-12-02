@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(session);
   } catch (err) {
     return apiError(
-      502,
+      422,
       "PAYMENT_GATEWAY_ERROR",
       err instanceof Error ? err.message : `${provider} checkout request failed`
     );

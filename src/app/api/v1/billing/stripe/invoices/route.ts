@@ -14,7 +14,7 @@ export async function GET() {
     return NextResponse.json({ invoices });
   } catch (err) {
     return apiError(
-      502,
+      422,
       "STRIPE_INVOICE_LIST_ERROR",
       err instanceof Error ? err.message : "Failed to load Stripe invoices."
     );
