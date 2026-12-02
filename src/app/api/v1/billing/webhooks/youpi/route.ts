@@ -96,6 +96,65 @@ export async function POST(req: NextRequest) {
       orderId: payload.orderId ?? undefined,
       paymentId: payload.paymentId ?? undefined,
     });
+  } else if (targetUserId && eventType === "MANUAL_REVIEW") {
+    const resolvedPlan = inferPaidPlanFromPayment({
+      metaPlan: payload.metadata?.plan,
+      pendingPlan: existingPendingPlan,
+      amount: payload.amount,
+    });
+    const [user, workspace] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: targetUserId },
+        select: { email: true, name: true },
+      }),
+      prisma.workspace.findFirst({
+        where: { ownerId: targetUserId },
+        select: { id: true },
+      }),
+    ]);
+
+    await prisma.subscription.upsert({
+      where: { userId: targetUserId },
+      update: {
+        pendingPlan: resolvedPlan,
+        provider: "youpi-pg",
+        ...(payload.orderId ? { providerOrderId: payload.orderId } : {}),
+        ...(payload.paymentId ? { providerPaymentId: payload.paymentId } : {}),
+      },
+      create: {
+        userId: targetUserId,
+        plan: "FREE",
+        pendingPlan: resolvedPlan,
+        status: "INACTIVE",
+        provider: "youpi-pg",
+        providerOrderId: payload.orderId ?? null,
+        providerPaymentId: payload.paymentId ?? null,
+        amountUsdCents: resolvedPlan === "STARTER" ? 96 : 269,
+      },
+    });
+
+    if (workspace) {
+      await prisma.auditLog.create({
+        data: {
+          workspaceId: workspace.id,
+          userId: targetUserId,
+          action: "YOUPI_MANUAL_UTR_SUBMITTED",
+          targetType: "Subscription",
+          targetId: payload.paymentId ?? payload.orderId ?? targetUserId,
+          detailJson: JSON.stringify({
+            userId: targetUserId,
+            email: user?.email || (typeof payload.metadata?.email === "string" ? payload.metadata.email : ""),
+            plan: resolvedPlan,
+            amount: payload.amount || (resolvedPlan === "STARTER" ? env.youpiStarterAmount : env.youpiProAmount),
+            currency: payload.currency || env.youpiCurrency,
+            orderId: payload.orderId || null,
+            paymentId: payload.paymentId || null,
+            utr: String(payload.utr || "").trim(),
+            submittedAt: new Date().toISOString(),
+          }),
+        },
+      });
+    }
   } else if (
     targetUserId &&
     (eventType === "FAILED" || eventType === "EXPIRED" || eventType === "CANCELLED")

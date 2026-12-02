@@ -36,6 +36,21 @@ export async function POST(req: NextRequest) {
   const subRecord = await prisma.subscription.findUnique({
     where: { userId: auth.ctx.user.id },
   });
+
+  if (
+    subRecord &&
+    subRecord.status === "ACTIVE" &&
+    (subRecord.plan === "STARTER" || subRecord.plan === "PRO")
+  ) {
+    const billing = await getBillingAndQuotaSummary(auth.ctx.user.id);
+    return NextResponse.json({
+      ok: true,
+      plan: subRecord.plan,
+      status: "ACTIVE",
+      billing,
+    });
+  }
+
   const targetPaymentId = parsed.data.paymentId || subRecord?.providerPaymentId || "";
   if (!targetPaymentId) {
     return apiError(
@@ -71,7 +86,7 @@ export async function POST(req: NextRequest) {
     if (!paid) {
       const detail =
         payment.status === "MANUAL_REVIEW"
-          ? "UTR submitted and awaiting admin verification in YouPI-PG."
+          ? "UTR submitted! Waiting for admin bank verification (or click Verify after approval)."
           : payment.status === "OBSERVED_SUCCESS"
             ? "Payment alert observed; waiting for YouPI-PG statement reconciliation (or enable YOUPI_ACCEPT_OBSERVED_SUCCESS=true)."
             : `YouPI-PG payment status is ${payment.status}. Complete payment on the checkout page first.`;
@@ -106,6 +121,7 @@ export async function POST(req: NextRequest) {
     const billing = await getBillingAndQuotaSummary(auth.ctx.user.id);
     return NextResponse.json({
       ok: true,
+      plan: resolvedPlan,
       status: payment.status,
       billing,
     });
