@@ -402,6 +402,9 @@ export function SeoLandingSection() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>AI CONTENT REMOVER · aicontentremover.in</span>
             <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
+              <Link href="/tools/metadata-inspector" className="hover:text-slate-900 hover:underline">
+                Free Metadata Inspector
+              </Link>
               <Link href="/compare" className="hover:text-slate-900 hover:underline">
                 Compare Approaches
               </Link>
@@ -413,6 +416,15 @@ export function SeoLandingSection() {
               </Link>
               <Link href="/billing" className="hover:text-slate-900 hover:underline">
                 Plans &amp; Pricing
+              </Link>
+              <Link href="/about" className="hover:text-slate-900 hover:underline">
+                About
+              </Link>
+              <Link href="/authors/nikshith-nayak" className="hover:text-slate-900 hover:underline">
+                Author
+              </Link>
+              <Link href="/contact" className="hover:text-slate-900 hover:underline">
+                Contact
               </Link>
               <Link href="/privacy-policy" className="hover:text-slate-900 hover:underline">
                 Privacy Policy

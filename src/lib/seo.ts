@@ -566,6 +566,13 @@ export function buildHomepageJsonLd() {
         name: SITE_NAME,
         alternateName: ["AI Content Remover", "aicontentremover", "aicontentremover.in"],
         url: siteUrl,
+        email: "nikshithnayak6@gmail.com",
+        sameAs: ["https://github.com/Nikshithnayak"],
+        founder: {
+          "@type": "Person",
+          name: "Nikshith Nayak",
+          url: `${siteUrl}/authors/nikshith-nayak`,
+        },
         logo: {
           "@type": "ImageObject",
           url: `${siteUrl}/icon-512.png`,
@@ -700,4 +707,8 @@ export const ROUTE_LAST_MODIFIED = {
   billing: "2026-12-02",
   privacyPolicy: "2026-12-02",
   terms: "2026-12-02",
+  about: "2026-12-02",
+  contact: "2026-12-02",
+  authors: "2026-12-02",
+  metadataInspector: "2026-12-02",
 } as const;

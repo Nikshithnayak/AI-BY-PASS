@@ -6,6 +6,9 @@
   "documentation": {
     "llms_txt": "https://www.aicontentremover.in/llms.txt",
     "llms_full_txt": "https://www.aicontentremover.in/llms-full.txt",
+    "inspector_tool": "https://www.aicontentremover.in/tools/metadata-inspector",
+    "about": "https://www.aicontentremover.in/about",
+    "contact": "https://www.aicontentremover.in/contact",
     "markdown_guides": [
       "https://www.aicontentremover.in/guides/strip-c2pa-exif-ai-metadata/md",
       "https://www.aicontentremover.in/guides/clean-ai-watermarks-pdf-resumes-audio/md"
@@ -17,6 +20,13 @@
     "pro": "INR 249 / ~$2.69 per month (Unlimited exports, 250 MB storage, REST API)"
   },
   "tools": [
+    {
+      "id": "browser_metadata_inspector",
+      "method": "CLIENT",
+      "endpoint": "https://www.aicontentremover.in/tools/metadata-inspector",
+      "auth": "none (100% browser local)",
+      "description": "Inspect PNG tEXt/iTXt prompts, C2PA/JUMBF segments, JPEG EXIF/XMP, WebP chunks, and zero-width Unicode watermarks locally without uploading"
+    },
     {
       "id": "text_cleaner",
       "method": "POST",

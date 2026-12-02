@@ -36,6 +36,12 @@ export async function GET() {
     `- Public/Rate-Limited Text Scrubber: POST ${siteUrl}/api/v1/text/clean`,
     `- Presign Upload (Session or Bearer acr_live_*): POST ${siteUrl}/api/v1/uploads/presign`,
     `- Watermark Eraser (Starter/Pro): POST ${siteUrl}/api/v1/media/{id}/watermark`,
+    "",
+    "## Free Micro-Tools & Trust Pages",
+    `- Browser Metadata & Unicode Inspector (no upload): ${siteUrl}/tools/metadata-inspector`,
+    `- About AI Content Remover: ${siteUrl}/about`,
+    `- Founder & Technical Author (Nikshith Nayak): ${siteUrl}/authors/nikshith-nayak`,
+    `- Contact & Support: ${siteUrl}/contact`,
   ];
 
   return new Response(sections.join("\n") + "\n", {

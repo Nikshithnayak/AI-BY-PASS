@@ -62,11 +62,42 @@ export default function GuidesHubPage() {
             How AI Metadata, C2PA Provenance &amp; Watermark Stripping Work
           </h1>
           <p className="text-pretty-body mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
-            Transparent engineering notes on where image generators, video encoders,
-            voice models, and office suites store traceable tags—and what deterministic
-            sanitization removes cleanly.
+            Transparent engineering notes written by{" "}
+            <Link
+              href="/authors/nikshith-nayak"
+              className="font-semibold text-[#2563EB] hover:underline"
+            >
+              Nikshith Nayak
+            </Link>{" "}
+            explaining where image generators, video encoders, voice models, and office suites
+            store traceable tags—and what deterministic sanitization removes cleanly.
           </p>
         </header>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs sm:p-7">
+          <h2 className="font-display text-base font-bold text-slate-900">
+            Quick Technical Overview: Metadata vs. Pixel &amp; Text Cleaning
+          </h2>
+          <p className="mt-2 leading-relaxed text-slate-600 sm:text-[13px]">
+            Digital files carry provenance in two completely separate layers: binary metadata blocks
+            (such as PNG <code className="font-mono-tabular">tEXt</code> prompt graphs, C2PA{" "}
+            <code className="font-mono-tabular">JUMBF</code> boxes, EXIF GPS tags, H.264{" "}
+            <code className="font-mono-tabular">SEI</code> NAL units, and ID3/RIFF headers) and
+            surface/encoding traits (visible corner logos or invisible Unicode zero-width sequences).
+            Want to audit a file before cleaning? Use our zero-upload{" "}
+            <Link
+              href="/tools/metadata-inspector"
+              className="font-semibold text-[#2563EB] hover:underline"
+            >
+              Free Browser Metadata Inspector
+            </Link>{" "}
+            right in browser memory.
+          </p>
+          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-900">
+            [Real user walkthrough placeholder — add verified before/after sample benchmarks and
+            customer case studies when collected]
+          </p>
+        </section>
 
         <section className="grid gap-5 md:grid-cols-2">
           {TECHNICAL_GUIDES.map((guide) => (

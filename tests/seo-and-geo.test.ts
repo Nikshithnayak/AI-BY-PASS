@@ -48,6 +48,10 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
       expect(urls.some((u) => u.endsWith(`/guides/${guide.slug}`))).toBe(true);
     }
     expect(urls.some((u) => u.endsWith("/guides"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/tools/metadata-inspector"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/about"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/contact"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/authors/nikshith-nayak"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/login"))).toBe(false);
     expect(urls.some((u) => u.endsWith("/forgot-password"))).toBe(false);
   });
@@ -60,9 +64,13 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(botRule).toBeDefined();
     expect(botRule?.userAgent).toContain("Claude-SearchBot");
     expect(botRule?.userAgent).toContain("PerplexityBot");
+    expect(botRule?.userAgent).toContain("GPTBot");
+    expect(botRule?.userAgent).toContain("ClaudeBot");
+    expect(botRule?.userAgent).toContain("Google-Extended");
     expect(botRule?.userAgent).toContain("Googlebot");
     expect(botRule?.allow).toContain("/ai-audio-cleaner");
     expect(botRule?.allow).toContain("/video-image-enhancer");
+    expect(botRule?.allow).toContain("/tools/metadata-inspector");
     expect(botRule?.allow).toContain("/llms.txt");
     expect(botRule?.disallow).toContain("/api/");
   });
@@ -76,6 +84,8 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(body).toContain("/ai-audio-cleaner");
     expect(body).toContain("/video-image-enhancer");
     expect(body).toContain("/gemini-watermark-remover");
+    expect(body).toContain("/tools/metadata-inspector");
+    expect(body).toContain("/about");
     expect(body).toContain("/compare");
     expect(body).toContain("/llms-full.txt");
     expect(body).toContain("/guides/strip-c2pa-exif-ai-metadata");

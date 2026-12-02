@@ -187,6 +187,17 @@ export default function ComparePage() {
           ))}
         </section>
 
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-xs text-amber-950">
+          <h2 className="font-display text-sm font-bold text-slate-900">
+            Independent Benchmarks &amp; Creator Case Studies
+          </h2>
+          <p className="mt-1.5 leading-relaxed">
+            [User case study &amp; reproducible benchmark placeholder — add real before/after
+            metadata dumps, verified creator quotes, and workflow timings once collected. We publish
+            only reproducible file metrics rather than invented reviews.]
+          </p>
+        </section>
+
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-6">
           <div>
             <h2 className="font-display text-sm font-bold text-slate-900">

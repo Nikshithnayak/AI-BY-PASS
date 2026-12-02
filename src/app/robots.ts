@@ -5,10 +5,14 @@ export const dynamic = "force-dynamic";
 
 const PUBLIC_ALLOW = [
   "/",
+  "/about",
+  "/authors/nikshith-nayak",
   "/billing",
   "/compare",
+  "/contact",
   "/developers",
   "/guides",
+  "/tools/metadata-inspector",
   "/guides/strip-c2pa-exif-ai-metadata/md",
   "/guides/clean-ai-watermarks-pdf-resumes-audio/md",
   "/llms.txt",

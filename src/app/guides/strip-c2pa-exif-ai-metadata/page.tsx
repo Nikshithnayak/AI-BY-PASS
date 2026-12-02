@@ -39,7 +39,11 @@ export default function StripC2paMetadataGuidePage() {
         description: DESCRIPTION,
         datePublished: "2026-11-28",
         dateModified: "2026-12-02",
-        author: { "@type": "Organization", name: `${SITE_NAME} Engineering`, url: siteUrl },
+        author: {
+          "@type": "Person",
+          name: "Nikshith Nayak",
+          url: `${siteUrl}/authors/nikshith-nayak`,
+        },
         publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
         mainEntityOfPage: `${siteUrl}/guides/${SLUG}`,
       },
@@ -65,8 +69,12 @@ export default function StripC2paMetadataGuidePage() {
 
         <article className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
           <header className="space-y-3 border-b border-slate-200 pb-6">
-            <p className="font-mono-tabular text-[11px] font-medium text-slate-400">
-              By AI Content Remover Engineering · Updated December 1, 2026 · Verified on Sharp 0.34 &amp; FFmpeg
+            <p className="font-mono-tabular text-[11px] font-medium text-slate-500">
+              By{" "}
+              <Link href="/authors/nikshith-nayak" className="font-semibold text-[#2563EB] hover:underline">
+                Nikshith Nayak
+              </Link>{" "}
+              · Published November 28, 2026 · Updated December 2, 2026 · Verified on Sharp 0.34 &amp; FFmpeg
             </p>
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {TITLE}
@@ -75,7 +83,12 @@ export default function StripC2paMetadataGuidePage() {
               <strong>Summary:</strong> Visual AI tools and modern cameras attach provenance and
               workflow secrets inside binary container segments—not the visible pixels themselves.
               Decoding pixels cleanly into sRGB buffers (for images) or stripping ISO BMFF boxes and
-              H.264/HEVC SEI NAL units (for video) removes 100% of traceable container and prompt metadata.
+              H.264/HEVC SEI NAL units (for video) removes traceable container and prompt metadata.
+              Audit any PNG, JPEG, or WebP header locally using our{" "}
+              <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+                Browser Metadata Inspector
+              </Link>{" "}
+              before cleaning.
             </div>
           </header>
 

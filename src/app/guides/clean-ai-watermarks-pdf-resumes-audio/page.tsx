@@ -39,7 +39,11 @@ export default function CleanWatermarksDocsAudioGuidePage() {
         description: DESCRIPTION,
         datePublished: "2026-11-29",
         dateModified: "2026-12-02",
-        author: { "@type": "Organization", name: `${SITE_NAME} Engineering`, url: siteUrl },
+        author: {
+          "@type": "Person",
+          name: "Nikshith Nayak",
+          url: `${siteUrl}/authors/nikshith-nayak`,
+        },
         publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
         mainEntityOfPage: `${siteUrl}/guides/${SLUG}`,
       },
@@ -65,8 +69,12 @@ export default function CleanWatermarksDocsAudioGuidePage() {
 
         <article className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
           <header className="space-y-3 border-b border-slate-200 pb-6">
-            <p className="font-mono-tabular text-[11px] font-medium text-slate-400">
-              By AI Content Remover Engineering · Updated December 1, 2026
+            <p className="font-mono-tabular text-[11px] font-medium text-slate-500">
+              By{" "}
+              <Link href="/authors/nikshith-nayak" className="font-semibold text-[#2563EB] hover:underline">
+                Nikshith Nayak
+              </Link>{" "}
+              · Published November 29, 2026 · Updated December 2, 2026
             </p>
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {TITLE}
@@ -76,6 +84,11 @@ export default function CleanWatermarksDocsAudioGuidePage() {
               clips embeds invisible formatting signals—including zero-width Unicode characters,
               Cyrillic lookalike homoglyphs, Office <code className="font-mono-tabular">w:rsid</code>{" "}
               session IDs, and ElevenLabs/Suno container tags—that break ATS parsers and trip automated checks.
+              Check text locally in our{" "}
+              <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+                Free Unicode Watermark Inspector
+              </Link>
+              .
             </div>
           </header>
 

@@ -30,6 +30,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     makeEntry(siteUrl, "/", ROUTE_LAST_MODIFIED.home, "daily", 1.0),
+    makeEntry(
+      siteUrl,
+      "/tools/metadata-inspector",
+      ROUTE_LAST_MODIFIED.metadataInspector,
+      "weekly",
+      0.92
+    ),
     ...TOOL_HUBS.map((hub) =>
       makeEntry(siteUrl, `/${hub.slug}`, hub.lastModified, "weekly", 0.9)
     ),
@@ -40,6 +47,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     makeEntry(siteUrl, "/compare", ROUTE_LAST_MODIFIED.compare, "weekly", 0.85),
     makeEntry(siteUrl, "/developers", ROUTE_LAST_MODIFIED.developers, "weekly", 0.7),
     makeEntry(siteUrl, "/billing", ROUTE_LAST_MODIFIED.billing, "weekly", 0.75),
+    makeEntry(siteUrl, "/about", ROUTE_LAST_MODIFIED.about, "monthly", 0.65),
+    makeEntry(siteUrl, "/authors/nikshith-nayak", ROUTE_LAST_MODIFIED.authors, "monthly", 0.6),
+    makeEntry(siteUrl, "/contact", ROUTE_LAST_MODIFIED.contact, "monthly", 0.55),
     makeEntry(siteUrl, "/privacy-policy", ROUTE_LAST_MODIFIED.privacyPolicy, "monthly", 0.4),
     makeEntry(siteUrl, "/terms", ROUTE_LAST_MODIFIED.terms, "monthly", 0.4),
   ];

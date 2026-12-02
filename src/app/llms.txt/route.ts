@@ -14,6 +14,7 @@ export async function GET() {
     "",
     "## Cleaning & Enhancement Tools",
     `- [Studio Workbench](${siteUrl}/): Upload Images, MP4/MOV/WebM Videos, MP3/WAV/M4A Audio, or PDF/DOCX/PPTX Resumes to audit AI Risk Score and clean in one click`,
+    `- [Free Browser Metadata Inspector](${siteUrl}/tools/metadata-inspector): Zero-upload PNG/JPEG/WebP header & invisible Unicode watermark scanner running 100% locally in browser`,
     ...TOOL_HUBS.map(
       (hub) => `- [${hub.title}](${siteUrl}/${hub.slug}): ${hub.metaDescription}`
     ),
@@ -24,7 +25,10 @@ export async function GET() {
       (guide) => `- [${guide.title}](${siteUrl}/guides/${guide.slug}): ${guide.summary}`
     ),
     "",
-    "## Pricing & Legal",
+    "## Pricing, Company & Legal",
+    `- [About AI Content Remover](${siteUrl}/about): Engineering mission, transparent limitations & deterministic architecture`,
+    `- [Founder & Author Profile](${siteUrl}/authors/nikshith-nayak): Technical guides and maintainer bio for Nikshith Nayak`,
+    `- [Contact & Support](${siteUrl}/contact): Direct billing, security, and API support`,
     `- [Compare Approaches](${siteUrl}/compare): Transparent side-by-side comparison vs CLI EXIF tools and crop-only editors`,
     `- [Developer REST API](${siteUrl}/developers): Bearer acr_live_* API documentation & text-cleaning endpoint`,
     `- [Full LLMs Documentation](${siteUrl}/llms-full.txt): Extended technical specification, FAQs, and JSON catalog`,
