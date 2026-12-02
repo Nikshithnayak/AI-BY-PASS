@@ -12,6 +12,14 @@ const ConfirmStripeSchema = z.object({
   sessionId: z.string().min(5).optional(),
 });
 
+function extractId(
+  value: string | { id?: string | null } | null | undefined
+): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  return typeof value.id === "string" ? value.id : null;
+}
+
 export async function POST(req: NextRequest) {
   const auth = await requireApiAuth();
   if (!auth.ok) return auth.response;
@@ -47,7 +55,7 @@ export async function POST(req: NextRequest) {
       return apiError(403, "FORBIDDEN", "This Stripe session does not belong to your account.");
     }
 
-    if (session.payment_status !== "paid") {
+    if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
       return apiError(
         409,
         "PAYMENT_PENDING",
@@ -60,13 +68,18 @@ export async function POST(req: NextRequest) {
         ? "STARTER"
         : "PRO";
 
+    const customerId = extractId(session.customer);
+    const paymentId = extractId(session.payment_intent) ?? session.id ?? sessionId;
+    const invoiceObj =
+      session.invoice && typeof session.invoice === "object" ? session.invoice : null;
+
     const updated = await activateSubscriptionPlan({
       userId: auth.ctx.user.id,
       plan,
       provider: "stripe",
-      customerId: session.customer ?? null,
+      customerId,
       orderId: session.id ?? sessionId,
-      paymentId: session.payment_intent ?? session.id ?? sessionId,
+      paymentId,
     });
 
     return NextResponse.json({
@@ -75,6 +88,8 @@ export async function POST(req: NextRequest) {
       status: updated.status,
       provider: updated.provider,
       currentPeriodEnd: updated.currentPeriodEnd?.toISOString() ?? null,
+      invoiceUrl: invoiceObj?.hosted_invoice_url ?? null,
+      invoicePdf: invoiceObj?.invoice_pdf ?? null,
     });
   } catch (err) {
     return apiError(

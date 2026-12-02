@@ -11,9 +11,9 @@ import {
 
 const BILLING_FAQS = [
   {
-    question: "What payment gateways are supported for Starter and Pro plans?",
+    question: "How does automatic payment confirmation and Stripe Invoicing work?",
     answer:
-      "You can subscribe via YouPI-PG (0% fee Indian UPI via GPay, PhonePe, Paytm, or BHIM), Razorpay (UPI and Indian cards), or Stripe (international Visa, Mastercard, and American Express).",
+      "Every payment via Stripe Checkout (Visa, Mastercard, Amex, Apple Pay, Google Pay, and Link) or Stripe Hosted Invoices is confirmed automatically by verified webhooks — zero manual UTR submission or admin approval required. Every purchase also generates a downloadable Stripe Invoice PDF.",
   },
   {
     question: "How does storage retention differ between Free, Starter, and Pro?",
@@ -105,13 +105,12 @@ export default function BillingPage() {
 
         <header>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Plans &amp; Billing (YouPI-PG 0% Fee UPI, Razorpay &amp; Stripe)
+            Plans &amp; Billing (Instant Auto-Confirm &amp; Stripe Invoicing)
           </h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">
             Start free with 2 images, 1 video, 2 audio tracks, and 2 documents per UTC day (50 MB
-            workspace · 48h auto-delete). Unlock Visible Gemini &amp; Video Corner Watermark
-            Removal, HD 2× Image Upscaling, 4K 60fps Video Boost, and REST API keys with Starter
-            (₹89 / ~$0.96/mo) or Pro Unlimited (₹249 / ~$2.69/mo).
+            workspace · 48h auto-delete). Upgrade in seconds via Stripe Instant Checkout or
+            downloadable Stripe Invoices with automatic instant activation and zero manual review.
           </p>
         </header>
 
@@ -119,22 +118,21 @@ export default function BillingPage() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
           <h2 className="font-display text-sm font-bold text-slate-900">
-            Accepted Payment Gateways &amp; Plan Policy
+            Automatic Payment Gateways &amp; Invoicing Policy
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
-              <h3 className="font-semibold text-slate-900">Indian UPI (YouPI-PG &amp; Razorpay)</h3>
+              <h3 className="font-semibold text-slate-900">Stripe Instant Checkout</h3>
               <p className="mt-1 leading-relaxed text-slate-600">
-                Pay via any UPI app (GPay, PhonePe, Paytm, BHIM) with YouPI-PG 0% merchant fee or
-                via Razorpay UPI and Indian cards. Subscriptions activate immediately after payment
-                confirmation.
+                Cards, Apple Pay, Google Pay, Link, and regional payment methods via Stripe
+                Checkout confirm automatically via webhook with zero manual UTR approval.
               </p>
             </div>
             <div>
-              <h3 className="font-semibold text-slate-900">Global Cards (Stripe)</h3>
+              <h3 className="font-semibold text-slate-900">Automated Stripe Invoicing</h3>
               <p className="mt-1 leading-relaxed text-slate-600">
-                International Visa, Mastercard, American Express, and wallet payments are supported
-                via Stripe Checkout for global creators and developer teams.
+                Every Checkout purchase issues a finalized PDF invoice, and businesses can generate
+                on-demand Hosted Stripe Invoices (PDF &amp; email) that auto-unlock plans when paid.
               </p>
             </div>
             <div>

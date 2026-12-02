@@ -135,6 +135,9 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
         where: { email: { in: testEmails } },
       });
     }
+    await prisma.rateLimitBucket
+      .deleteMany({ where: { key: { startsWith: "guest:" } } })
+      .catch(() => {});
     if (serverProc && !serverProc.killed) {
       serverProc.kill("SIGTERM");
     }
@@ -234,11 +237,12 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & You
     expect(textCleanJson.removed.totalSignals).toBeGreaterThanOrEqual(2);
 
     // Guest trial provisioning grants temporary sandbox session
+    const guestIp = `203.0.113.${100 + Math.floor(Math.random() * 140)}`;
     const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, {
       method: "POST",
       headers: {
-        "X-Forwarded-For": "203.0.113.99",
-        "User-Agent": "Mozilla/5.0 GuestBrowser/1.0",
+        "X-Forwarded-For": guestIp,
+        "User-Agent": `Mozilla/5.0 GuestBrowser/${Date.now()}`,
       },
     });
     expect(guestRes.status).toBe(201);

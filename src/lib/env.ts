@@ -303,10 +303,20 @@ export const env = {
     return process.env.STRIPE_SECRET_KEY?.trim() || "";
   },
   get stripePublishableKey(): string {
-    return process.env.STRIPE_PUBLISHABLE_KEY?.trim() || "";
+    return (
+      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ||
+      process.env.STRIPE_PUBLISHABLE_KEY?.trim() ||
+      ""
+    );
   },
   get stripeWebhookSecret(): string {
     return process.env.STRIPE_WEBHOOK_SECRET?.trim() || "";
+  },
+  get stripeStarterPriceId(): string {
+    return process.env.STRIPE_STARTER_PRICE_ID?.trim() || "";
+  },
+  get stripeProPriceId(): string {
+    return process.env.STRIPE_PRO_PRICE_ID?.trim() || "";
   },
   get stripeStarterAmountCents(): number {
     const n = Number(process.env.STRIPE_STARTER_AMOUNT_CENTS || "96");

@@ -65,6 +65,7 @@ export interface BillingQuotaSummary {
     youpiProAmount: string;
     youpiCurrency: string;
     stripeEnabled: boolean;
+    stripePublishableKey?: string;
     stripeStarterUsd: string;
     stripeProUsd: string;
     razorpayEnabled: boolean;
@@ -230,6 +231,7 @@ export async function getBillingAndQuotaSummary(
       youpiProAmount: env.youpiProAmount,
       youpiCurrency: env.youpiCurrency,
       stripeEnabled: env.stripeEnabled,
+      stripePublishableKey: env.stripePublishableKey,
       stripeStarterUsd: (env.stripeStarterAmountCents / 100).toFixed(2),
       stripeProUsd: (env.stripeProAmountCents / 100).toFixed(2),
       razorpayEnabled: env.razorpayEnabled,

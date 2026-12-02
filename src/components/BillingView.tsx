@@ -5,7 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
+  CreditCard,
   ExternalLink,
+  FileText,
   Loader2,
   QrCode,
   RefreshCw,
@@ -79,6 +81,7 @@ export interface BillingSummary {
     youpiProAmount?: string;
     youpiCurrency: string;
     stripeEnabled?: boolean;
+    stripePublishableKey?: string;
     stripeStarterUsd?: string;
     stripeProUsd?: string;
     razorpayEnabled?: boolean;
@@ -86,6 +89,19 @@ export interface BillingSummary {
     razorpayStarterAmount?: string;
     razorpayProAmount?: string;
   };
+}
+
+interface StripeInvoiceItem {
+  id: string;
+  number: string | null;
+  status: string;
+  amountUsd: string;
+  currency: string;
+  plan: "STARTER" | "PRO";
+  createdAt: string;
+  dueDate: string | null;
+  hostedInvoiceUrl: string | null;
+  invoicePdf: string | null;
 }
 
 interface AuthMeResponse {
@@ -171,22 +187,42 @@ function CheckoutReturnWatcher({
 export function BillingView() {
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
-  const [busyAction, setBusyAction] = useState<"STARTER" | "PRO" | "verify" | null>(null);
+  const [busyAction, setBusyAction] = useState<
+    "STARTER" | "PRO" | "INV_STARTER" | "INV_PRO" | "verify" | null
+  >(null);
   const [pendingSession, setPendingSession] = useState<PendingCheckout | null>(null);
+  const [invoices, setInvoices] = useState<StripeInvoiceItem[]>([]);
+  const [latestInvoiceUrl, setLatestInvoiceUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const loadInvoices = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/billing/stripe/invoices");
+      if (!res.ok) return;
+      const json = (await res.json()) as { invoices?: StripeInvoiceItem[] };
+      if (Array.isArray(json.invoices)) {
+        setInvoices(json.invoices);
+      }
+    } catch {
+      // Optional invoice history fetch
+    }
+  }, []);
 
   const loadStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/v1/auth/me");
       const json = (await res.json()) as AuthMeResponse;
       setMe(json);
+      if (json.authenticated && json.billing?.gateways.stripeEnabled) {
+        void loadInvoices();
+      }
     } catch {
       setError("Failed to load account billing status.");
     } finally {
       setStatusLoading(false);
     }
-  }, []);
+  }, [loadInvoices]);
 
   const verifyPayment = useCallback(
     async (paymentId?: string) => {
@@ -236,11 +272,17 @@ export function BillingView() {
         .then(async (r) => {
           const j = await r.json();
           if (r.ok && j.activated) {
-            setNotice(`Stripe payment verified! ${j.plan} plan is now active.`);
+            setNotice(`Stripe payment confirmed automatically! ${j.plan} plan is now active.`);
+            if (j.invoiceUrl) {
+              setLatestInvoiceUrl(j.invoiceUrl as string);
+            }
             window.dispatchEvent(new Event("acr:refresh-bar"));
             await loadStatus();
           } else {
-            setNotice(j?.error?.message || "Stripe payment verification pending.");
+            setNotice(
+              j?.error?.message ||
+                "Confirming Stripe payment automatically — refresh in a few seconds."
+            );
           }
         })
         .catch(() => setError("Failed to confirm Stripe checkout session."))
@@ -248,6 +290,37 @@ export function BillingView() {
     },
     [loadStatus]
   );
+
+  async function generateInvoice(plan: "STARTER" | "PRO") {
+    setBusyAction(plan === "STARTER" ? "INV_STARTER" : "INV_PRO");
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/billing/stripe/invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const json = (await res.json()) as {
+        invoice?: StripeInvoiceItem;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.invoice) {
+        throw new Error(json?.error?.message || "Could not generate Stripe invoice");
+      }
+      setNotice(
+        `Invoice ${json.invoice.number || json.invoice.id} created ($${json.invoice.amountUsd}). Completing payment auto-activates ${plan} immediately.`
+      );
+      if (json.invoice.hostedInvoiceUrl) {
+        setLatestInvoiceUrl(json.invoice.hostedInvoiceUrl);
+      }
+      await loadInvoices();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate invoice");
+    } finally {
+      setBusyAction(null);
+    }
+  }
 
   const handleCanceled = useCallback(() => {
     setNotice("Checkout was canceled. Your current plan remains active.");
@@ -354,10 +427,147 @@ export function BillingView() {
     "249.00";
   const proUsd = billing?.tiers?.pro.usdApprox ?? "2.69";
   const currencyCode = billing?.gateways.youpiCurrency ?? "INR";
+  const youpiAutoReady = Boolean(
+    billing?.gateways.youpiEnabled && billing?.gateways.youpiPaymentMethod === "UPI"
+  );
   const periodTag =
     billing?.quota.periodType === "MONTHLY"
       ? billing.quota.monthKey || billing.quota.dateKey
       : billing?.quota.dateKey || "UTC";
+
+  function renderUpgradeActions(
+    tier: "STARTER" | "PRO",
+    usdLabel: string,
+    inrLabel: string,
+    accent: "dark" | "blue"
+  ) {
+    if (!billing) return null;
+    const isStripePrimary = Boolean(billing.gateways.stripeEnabled);
+    const primaryBtnClass =
+      accent === "blue"
+        ? "flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
+        : "flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50";
+    const secondaryBtnClass =
+      accent === "blue"
+        ? "flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45"
+        : "flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-45";
+    const invBusy = busyAction === (tier === "STARTER" ? "INV_STARTER" : "INV_PRO");
+
+    return (
+      <div className="mt-6 space-y-2.5">
+        {isStripePrimary ? (
+          <>
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => void startCheckout(tier, "stripe")}
+              className={primaryBtnClass}
+            >
+              {busyAction === tier ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <CreditCard className="h-3.5 w-3.5" />
+              )}
+              <span>
+                Pay ${tier === "STARTER"
+                  ? billing.gateways.stripeStarterUsd ?? usdLabel
+                  : billing.gateways.stripeProUsd ?? usdLabel}{" "}
+                Instant · Auto-Confirm
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => void generateInvoice(tier)}
+              className={`${secondaryBtnClass} w-full`}
+            >
+              {invBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileText className="h-3.5 w-3.5" />
+              )}
+              <span>Generate Hosted Stripe Invoice (Email / PDF)</span>
+            </button>
+
+            {billing.gateways.razorpayEnabled || youpiAutoReady ? (
+              <div className="grid grid-cols-1 gap-2">
+                {billing.gateways.razorpayEnabled ? (
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => void startCheckout(tier, "razorpay")}
+                    className={secondaryBtnClass}
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    <span>
+                      Razorpay Instant ₹
+                      {Math.round(
+                        Number(
+                          tier === "STARTER"
+                            ? billing.gateways.razorpayStarterAmount ?? inrLabel
+                            : billing.gateways.razorpayProAmount ?? inrLabel
+                        )
+                      )}
+                    </span>
+                  </button>
+                ) : youpiAutoReady ? (
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => void startCheckout(tier, "youpi-pg")}
+                    className={secondaryBtnClass}
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>Auto UPI QR ₹{Math.round(Number(inrLabel))}</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {youpiAutoReady ? (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void startCheckout(tier, "youpi-pg")}
+                className={primaryBtnClass}
+              >
+                {busyAction === tier ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <QrCode className="h-3.5 w-3.5" />
+                )}
+                <span>Pay ₹{Math.round(Number(inrLabel))} (~${usdLabel}) Auto UPI</span>
+              </button>
+            ) : null}
+            {billing.gateways.razorpayEnabled ? (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void startCheckout(tier, "razorpay")}
+                className={youpiAutoReady ? `${secondaryBtnClass} w-full` : primaryBtnClass}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                <span>
+                  Pay ₹
+                  {Math.round(
+                    Number(
+                      tier === "STARTER"
+                        ? billing.gateways.razorpayStarterAmount ?? inrLabel
+                        : billing.gateways.razorpayProAmount ?? inrLabel
+                    )
+                  )}{" "}
+                  Instant via Razorpay
+                </span>
+              </button>
+            ) : null}
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -370,8 +580,19 @@ export function BillingView() {
       </Suspense>
 
       {notice ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
-          {notice}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+          <span>{notice}</span>
+          {latestInvoiceUrl ? (
+            <a
+              href={latestInvoiceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-100"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Open Stripe Invoice
+            </a>
+          ) : null}
         </div>
       ) : null}
 
@@ -386,7 +607,7 @@ export function BillingView() {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-xs">
           <div className="max-w-2xl">
             <p className="font-display text-sm font-bold text-slate-900">
-              Sign in to view live daily quotas or upgrade via UPI, Razorpay, or Stripe
+              Sign in for instant auto-confirmed plans and downloadable Stripe Invoices
             </p>
             <p className="mt-1 text-slate-500">
               Free accounts include {me?.freeLimits.images ?? 2} images,{" "}
@@ -640,54 +861,11 @@ export function BillingView() {
               href="/login?next=/billing"
               className="mt-6 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
             >
-              <QrCode className="h-3.5 w-3.5" />
-              Sign In to Get Starter (₹{Math.round(Number(starterAmount))})
+              <CreditCard className="h-3.5 w-3.5" />
+              Sign In to Get Starter (${starterUsd} · ₹{Math.round(Number(starterAmount))})
             </Link>
           ) : (
-            <div className="mt-6 space-y-2">
-              <button
-                type="button"
-                disabled={busyAction !== null || !billing.gateways.youpiEnabled}
-                onClick={() => void startCheckout("STARTER", "youpi-pg")}
-                className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busyAction === "STARTER" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <QrCode className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {billing.gateways.youpiEnabled
-                    ? `Pay ₹${Math.round(Number(starterAmount))} (~$${starterUsd}) via YouPI UPI`
-                    : "YouPI-PG Not Configured"}
-                </span>
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busyAction !== null || !billing.gateways.razorpayEnabled}
-                  onClick={() => void startCheckout("STARTER", "razorpay")}
-                  className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Zap className="h-3.5 w-3.5 text-[#2563EB]" />
-                  {billing.gateways.razorpayEnabled
-                    ? `Razorpay ₹${Math.round(Number(billing.gateways.razorpayStarterAmount ?? starterAmount))}`
-                    : "Razorpay Off"}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyAction !== null || !billing.gateways.stripeEnabled}
-                  onClick={() => void startCheckout("STARTER", "stripe")}
-                  className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800 transition hover:border-[#2563EB] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <ExternalLink className="h-3.5 w-3.5 text-[#2563EB]" />
-                  {billing.gateways.stripeEnabled
-                    ? `Stripe $${billing.gateways.stripeStarterUsd ?? starterUsd}`
-                    : "Stripe Off"}
-                </button>
-              </div>
-            </div>
+            renderUpgradeActions("STARTER", starterUsd, starterAmount, "dark")
           )}
         </article>
 
@@ -755,98 +933,124 @@ export function BillingView() {
               className="mt-6 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Sign In to Get Pro (₹{Math.round(Number(proAmount))})
+              Sign In to Get Pro (${proUsd} · ₹{Math.round(Number(proAmount))})
             </Link>
           ) : (
-            <div className="mt-6 space-y-2.5">
-              <button
-                type="button"
-                disabled={busyAction !== null || !billing.gateways.youpiEnabled}
-                onClick={() => void startCheckout("PRO", "youpi-pg")}
-                className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busyAction === "PRO" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <QrCode className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {billing.gateways.youpiEnabled
-                    ? `Pay ₹${Math.round(Number(proAmount))} (~$${proUsd}) via YouPI UPI`
-                    : "YouPI-PG Not Configured"}
-                </span>
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busyAction !== null || !billing.gateways.razorpayEnabled}
-                  onClick={() => void startCheckout("PRO", "razorpay")}
-                  className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  {billing.gateways.razorpayEnabled
-                    ? `Razorpay ₹${Math.round(Number(billing.gateways.razorpayProAmount ?? proAmount))}`
-                    : "Razorpay Off"}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyAction !== null || !billing.gateways.stripeEnabled}
-                  onClick={() => void startCheckout("PRO", "stripe")}
-                  className="flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-2 text-[11px] font-semibold text-[#2563EB] transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {billing.gateways.stripeEnabled
-                    ? `Stripe $${billing.gateways.stripeProUsd ?? proUsd}`
-                    : "Stripe Off"}
-                </button>
-              </div>
-
-              {billing.gateways.youpiEnabled ? (
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => void verifyPayment()}
-                  className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                >
-                  {busyAction === "verify" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  )}
-                  Verify Last UPI Payment
-                </button>
-              ) : null}
-            </div>
+            renderUpgradeActions("PRO", proUsd, proAmount, "blue")
           )}
         </article>
       </div>
 
+      {/* Stripe Invoices & Receipts */}
+      {me?.authenticated && billing?.gateways.stripeEnabled ? (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display flex items-center gap-2 text-sm font-bold text-slate-900">
+                <FileText className="h-4 w-4 text-[#2563EB]" />
+                Stripe Invoices &amp; Receipts (Automatic Confirmation)
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Every Stripe Checkout payment and B2B hosted invoice is auto-confirmed with zero
+                manual verification and includes a downloadable PDF invoice.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadInvoices()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Invoices
+            </button>
+          </div>
+
+          {invoices.length === 0 ? (
+            <p className="mt-3 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+              No Stripe invoices generated yet. Complete an instant Stripe Checkout purchase or
+              click <strong>Generate Hosted Stripe Invoice (Email / PDF)</strong> on any plan above.
+            </p>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+                    <th className="py-2 pr-3">Invoice #</th>
+                    <th className="py-2 pr-3">Plan</th>
+                    <th className="py-2 pr-3">Amount</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 pr-3">Date</th>
+                    <th className="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id}>
+                      <td className="font-mono-tabular py-2.5 pr-3 font-medium text-slate-900">
+                        {inv.number || inv.id.slice(0, 14)}
+                      </td>
+                      <td className="py-2.5 pr-3 font-semibold text-slate-700">{inv.plan}</td>
+                      <td className="font-mono-tabular py-2.5 pr-3 text-slate-700">
+                        ${inv.amountUsd} {inv.currency}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                            inv.status === "paid"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : inv.status === "open"
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {inv.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-3 text-slate-500">
+                        {new Date(inv.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="space-x-2 py-2.5 text-right">
+                        {inv.hostedInvoiceUrl ? (
+                          <a
+                            href={inv.hostedInvoiceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-100"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            {inv.status === "open" ? "Pay / View" : "View"}
+                          </a>
+                        ) : null}
+                        {inv.invoicePdf ? (
+                          <a
+                            href={inv.invoicePdf}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            PDF
+                          </a>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
+
       {billing &&
-      (!billing.gateways.youpiEnabled ||
-        !billing.gateways.razorpayEnabled ||
-        !billing.gateways.stripeEnabled) ? (
+      !billing.gateways.stripeEnabled &&
+      !billing.gateways.razorpayEnabled &&
+      !youpiAutoReady ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-800">
-          Gateway Setup Status:{" "}
-          {!billing.gateways.youpiEnabled ? (
-            <>
-              YouPI-PG requires <code className="font-mono-tabular">YOUPI_*</code>.{" "}
-            </>
-          ) : null}
-          {!billing.gateways.razorpayEnabled ? (
-            <>
-              Razorpay IN UPI/Cards requires{" "}
-              <code className="font-mono-tabular">RAZORPAY_KEY_ID</code> &amp;{" "}
-              <code className="font-mono-tabular">RAZORPAY_KEY_SECRET</code>.{" "}
-            </>
-          ) : null}
-          {!billing.gateways.stripeEnabled ? (
-            <>
-              Stripe Global Cards requires{" "}
-              <code className="font-mono-tabular">STRIPE_SECRET_KEY</code> &amp;{" "}
-              <code className="font-mono-tabular">STRIPE_WEBHOOK_SECRET</code>.
-            </>
-          ) : null}
+          Automatic Gateway Setup Required: Configure{" "}
+          <code className="font-mono-tabular">STRIPE_SECRET_KEY</code>,{" "}
+          <code className="font-mono-tabular">NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</code>, and{" "}
+          <code className="font-mono-tabular">STRIPE_WEBHOOK_SECRET</code> for instant automatic
+          checkout &amp; Stripe Invoicing.
         </p>
       ) : null}
     </div>
