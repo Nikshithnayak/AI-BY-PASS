@@ -557,4 +557,26 @@ describe("YouPI-PG verification + Daily Free Quotas", () => {
       process.env.STRIPE_SECRET_KEY = prevKey;
     }
   });
+
+  it("disables YouPI-PG cleanly when YOUPI_ENABLED is false even if keys are present", async () => {
+    const { env } = await import("@/lib/env");
+    const prevEnabled = process.env.YOUPI_ENABLED;
+    const prevApi = process.env.YOUPI_API_URL;
+    const prevMerchant = process.env.YOUPI_MERCHANT_ID;
+    const prevKey = process.env.YOUPI_MERCHANT_KEY;
+    try {
+      process.env.YOUPI_API_URL = "https://pay-api.aicontentremover.in";
+      process.env.YOUPI_MERCHANT_ID = "00000000-0000-0000-0000-000000000001";
+      process.env.YOUPI_MERCHANT_KEY = "test_key";
+      process.env.YOUPI_ENABLED = "true";
+      expect(env.youpiEnabled).toBe(true);
+      process.env.YOUPI_ENABLED = "false";
+      expect(env.youpiEnabled).toBe(false);
+    } finally {
+      process.env.YOUPI_ENABLED = prevEnabled;
+      process.env.YOUPI_API_URL = prevApi;
+      process.env.YOUPI_MERCHANT_ID = prevMerchant;
+      process.env.YOUPI_MERCHANT_KEY = prevKey;
+    }
+  });
 });

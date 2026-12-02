@@ -293,6 +293,9 @@ export const env = {
     );
   },
   get youpiEnabled(): boolean {
+    if (process.env.YOUPI_ENABLED?.trim().toLowerCase() === "false") {
+      return false;
+    }
     return Boolean(
       this.youpiApiUrl &&
       this.youpiMerchantId &&

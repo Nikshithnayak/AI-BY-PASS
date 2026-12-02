@@ -11,8 +11,7 @@ import { env } from "@/lib/env";
 const CheckoutSchema = z.object({
   provider: z
     .enum(["youpi-pg", "stripe", "razorpay"])
-    .optional()
-    .default("youpi-pg"),
+    .optional(),
   plan: z.enum(["STARTER", "PRO"]).optional().default("PRO"),
   method: z.enum(["UPI", "MANUAL_UPI"]).optional(),
 });
@@ -27,7 +26,16 @@ export async function POST(req: NextRequest) {
     return apiError(400, "VALIDATION_ERROR", "Invalid payment checkout parameters.");
   }
 
-  const { provider, plan, method } = parsed.data;
+  const { plan, method } = parsed.data;
+  const provider =
+    parsed.data.provider ??
+    (env.stripeEnabled
+      ? "stripe"
+      : env.youpiEnabled
+        ? "youpi-pg"
+        : env.razorpayEnabled
+          ? "razorpay"
+          : "stripe");
 
   try {
     if (provider === "stripe") {

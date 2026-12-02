@@ -11,9 +11,9 @@ import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
 export async function POST(req: NextRequest) {
-  if (!env.youpiWebhookSecret) {
+  if (!env.youpiEnabled || !env.youpiWebhookSecret) {
     return NextResponse.json(
-      { error: "YOUPI_WEBHOOK_SECRET not configured" },
+      { error: "YouPI-PG gateway is disabled or unconfigured" },
       { status: 503 }
     );
   }

@@ -18,7 +18,7 @@ const BILLING_FAQS = [
   {
     question: "How does storage retention differ between Free, Starter, and Pro?",
     answer:
-      "Free accounts include 50 MB workspace storage with automatic cleanup every 48 hours. Starter (₹89 / ~$0.96/mo) includes 150 MB storage and Pro Unlimited (₹249 / ~$2.69/mo) includes 250 MB storage with 30-day archive retention.",
+      "Free accounts include 50 MB workspace storage with automatic cleanup every 48 hours. Starter ($0.96/mo) includes 150 MB storage and Pro Unlimited ($2.69/mo) includes 250 MB storage with 30-day archive retention.",
   },
   {
     question: "Which features require Starter or Pro instead of Free?",
@@ -60,7 +60,7 @@ export default function BillingPage() {
           {
             "@type": "Offer",
             position: 2,
-            name: "Starter Creator Plan (₹89/mo)",
+            name: "Starter Creator Plan ($0.96/mo)",
             price: "0.96",
             priceCurrency: "USD",
             url: `${siteUrl}/billing`,
@@ -71,7 +71,7 @@ export default function BillingPage() {
           {
             "@type": "Offer",
             position: 3,
-            name: "Pro Unlimited Plan (₹249/mo)",
+            name: "Pro Unlimited Plan ($2.69/mo)",
             price: "2.69",
             priceCurrency: "USD",
             url: `${siteUrl}/billing`,

@@ -459,17 +459,19 @@ export function BillingView() {
   const billing = me?.billing ?? null;
   const starterAmount =
     billing?.tiers?.starter.inr ?? billing?.gateways.youpiStarterAmount ?? "89.00";
-  const starterUsd = billing?.tiers?.starter.usdApprox ?? "0.96";
+  const starterUsd =
+    billing?.gateways.stripeStarterUsd ?? billing?.tiers?.starter.usdApprox ?? "0.96";
   const proAmount =
     billing?.tiers?.pro.inr ??
     billing?.gateways.youpiProAmount ??
     billing?.gateways.youpiAmount ??
     "249.00";
-  const proUsd = billing?.tiers?.pro.usdApprox ?? "2.69";
+  const proUsd = billing?.gateways.stripeProUsd ?? billing?.tiers?.pro.usdApprox ?? "2.69";
   const currencyCode = billing?.gateways.youpiCurrency ?? "INR";
   const youpiAutoReady = Boolean(
     billing?.gateways.youpiEnabled && billing?.gateways.youpiPaymentMethod === "UPI"
   );
+  const showInrPrices = Boolean(youpiAutoReady || billing?.gateways.razorpayEnabled);
   const periodTag =
     billing?.quota.periodType === "MONTHLY"
       ? billing.quota.monthKey || billing.quota.dateKey
@@ -686,7 +688,9 @@ export function BillingView() {
                 {billing.plan === "PRO"
                   ? "Pro Unlimited"
                   : billing.plan === "STARTER"
-                    ? "Starter (₹89)"
+                    ? showInrPrices
+                      ? "Starter (₹89)"
+                      : "Starter Creator"
                     : "Free Tier"}
               </span>
               {billing.isPaid ? (
@@ -804,7 +808,10 @@ export function BillingView() {
             </p>
             <p className="font-display mt-4 text-3xl font-bold text-slate-900">
               $0
-              <span className="text-xs font-medium text-slate-500"> / ₹0 forever</span>
+              <span className="text-xs font-medium text-slate-500">
+                {" "}
+                / forever{showInrPrices ? " (₹0)" : ""}
+              </span>
             </p>
             <ul className="mt-4 space-y-2 text-xs text-slate-600">
               <li className="flex items-center gap-2">
@@ -847,7 +854,7 @@ export function BillingView() {
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-base font-bold text-slate-900">Starter Creator</h2>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                ~$0.96 / mo
+                ${starterUsd} / mo
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
@@ -856,8 +863,7 @@ export function BillingView() {
             <p className="font-display mt-4 text-3xl font-bold text-slate-900">
               ${starterUsd}
               <span className="text-xs font-medium text-slate-500">
-                {" "}
-                / mo ({currencyCode} {starterAmount})
+                {showInrPrices ? ` / mo (${currencyCode} ${starterAmount})` : " / mo · Stripe"}
               </span>
             </p>
             <ul className="mt-4 space-y-2 text-xs text-slate-700">
@@ -905,7 +911,7 @@ export function BillingView() {
               className="mt-6 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
             >
               <CreditCard className="h-3.5 w-3.5" />
-              Sign In to Get Starter (${starterUsd} · ₹{Math.round(Number(starterAmount))})
+              Sign In to Get Starter (${starterUsd}/mo)
             </Link>
           ) : (
             renderUpgradeActions("STARTER", starterUsd, starterAmount, "dark")
@@ -921,7 +927,7 @@ export function BillingView() {
                 Pro Unlimited
               </h2>
               <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2563EB]">
-                ~$2.69 / mo
+                ${proUsd} / mo
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
@@ -931,8 +937,7 @@ export function BillingView() {
             <p className="font-display mt-4 text-3xl font-bold text-slate-900">
               ${proUsd}
               <span className="text-xs font-medium text-slate-500">
-                {" "}
-                / mo ({currencyCode} {proAmount})
+                {showInrPrices ? ` / mo (${currencyCode} ${proAmount})` : " / mo · Stripe"}
               </span>
             </p>
             <ul className="mt-4 space-y-2 text-xs text-slate-700">
@@ -976,7 +981,7 @@ export function BillingView() {
               className="mt-6 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Sign In to Get Pro (${proUsd} · ₹{Math.round(Number(proAmount))})
+              Sign In to Get Pro (${proUsd}/mo)
             </Link>
           ) : (
             renderUpgradeActions("PRO", proUsd, proAmount, "blue")
