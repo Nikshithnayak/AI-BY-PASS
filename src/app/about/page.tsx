@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Code2, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { ArrowRight, Code2, Layers, ShieldCheck, UserCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
@@ -29,8 +29,9 @@ export default function AboutPage() {
         name: `${TITLE} | AI Content Remover`,
         url: `${siteUrl}/about`,
         datePublished: "2026-12-02",
-        dateModified: "2026-12-02",
+        dateModified: "2026-12-03",
         description: DESCRIPTION,
+        isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntity: {
           "@type": "Organization",
           "@id": `${siteUrl}/#organization`,
@@ -40,6 +41,7 @@ export default function AboutPage() {
           sameAs: ["https://github.com/Nikshithnayak"],
           founder: {
             "@type": "Person",
+            "@id": `${siteUrl}/authors/nikshith-nayak#person`,
             name: "Nikshith Nayak",
             url: `${siteUrl}/authors/nikshith-nayak`,
             sameAs: ["https://github.com/Nikshithnayak"],
@@ -60,12 +62,11 @@ export default function AboutPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "About Us" }]} />
 
-        <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Mission &amp; Deterministic Engineering</span>
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-medium text-[#2563EB]">
+            Deterministic Engineering &amp; Privacy
+          </p>
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             About AI Content Remover
           </h1>
           <p className="text-pretty-body mt-3 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -80,7 +81,7 @@ export default function AboutPage() {
         <section className="grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
             <h2 className="font-display flex items-center gap-2 text-base font-bold text-slate-900">
-              <Sparkles className="h-4 w-4 text-[#2563EB]" />
+              <Layers className="h-4 w-4 text-[#2563EB]" />
               What We Actually Verify &amp; Clean
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -109,8 +110,7 @@ export default function AboutPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-                <UserCheck className="h-3.5 w-3.5" />
+              <p className="text-xs font-medium text-[#2563EB]">
                 Founder &amp; Lead Maintainer
               </p>
               <h2 className="font-display text-lg font-bold text-slate-900">Nikshith Nayak</h2>
@@ -118,9 +118,20 @@ export default function AboutPage() {
                 Creator and maintainer of AI Content Remover (aicontentremover.in), building
                 verifiable Sharp/FFmpeg sanitization pipelines and browser forensic inspectors.
               </p>
-              <p className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
-                [Founder bio / portrait placeholder — add your full engineering story, city,
-                LinkedIn, and social profiles when ready]
+              <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
+                Inspect every supported pipeline in the{" "}
+                <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+                  engineering comparison
+                </Link>
+                , read byte-level container notes in{" "}
+                <Link href="/guides" className="font-semibold text-[#2563EB] hover:underline">
+                  Technical Guides
+                </Link>
+                , or automate batch sanitization through the{" "}
+                <Link href="/developers" className="font-semibold text-[#2563EB] hover:underline">
+                  REST API
+                </Link>
+                .
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-xs">

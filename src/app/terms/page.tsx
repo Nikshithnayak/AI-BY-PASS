@@ -34,6 +34,8 @@ export default function TermsOfServicePage() {
         url: `${siteUrl}/terms`,
         dateModified: ROUTE_LAST_MODIFIED.terms,
         description: DESCRIPTION,
+        isPartOf: { "@id": `${siteUrl}/#website` },
+        publisher: { "@id": `${siteUrl}/#organization` },
       },
     ],
   };

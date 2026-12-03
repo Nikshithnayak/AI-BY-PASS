@@ -220,17 +220,17 @@ export async function getBillingAndQuotaSummary(
 
 export type QuotaReservationResult =
   | {
-      allowed: true;
-      isPro: boolean;
-      isPaid: boolean;
-      plan: PlanTier;
-      dateKey: string;
-      reservedCount: number;
-    }
+    allowed: true;
+    isPro: boolean;
+    isPaid: boolean;
+    plan: PlanTier;
+    dateKey: string;
+    reservedCount: number;
+  }
   | {
-      allowed: false;
-      summary: BillingQuotaSummary;
-    };
+    allowed: false;
+    summary: BillingQuotaSummary;
+  };
 
 /**
  * Atomically checks Pro Unlimited / Starter monthly limits / Free daily limits
@@ -295,23 +295,23 @@ export async function reserveDailyQuota(
       const updated =
         kind === "IMAGE"
           ? await tx.monthlyQuotaUsage.updateMany({
-              where: { userId, monthKey, imageCount: { lte: maxAllowedBefore } },
-              data: { imageCount: { increment: count } },
-            })
+            where: { userId, monthKey, imageCount: { lte: maxAllowedBefore } },
+            data: { imageCount: { increment: count } },
+          })
           : kind === "VIDEO"
             ? await tx.monthlyQuotaUsage.updateMany({
-                where: { userId, monthKey, videoCount: { lte: maxAllowedBefore } },
-                data: { videoCount: { increment: count } },
-              })
+              where: { userId, monthKey, videoCount: { lte: maxAllowedBefore } },
+              data: { videoCount: { increment: count } },
+            })
             : kind === "AUDIO"
               ? await tx.monthlyQuotaUsage.updateMany({
-                  where: { userId, monthKey, audioCount: { lte: maxAllowedBefore } },
-                  data: { audioCount: { increment: count } },
-                })
+                where: { userId, monthKey, audioCount: { lte: maxAllowedBefore } },
+                data: { audioCount: { increment: count } },
+              })
               : await tx.monthlyQuotaUsage.updateMany({
-                  where: { userId, monthKey, documentCount: { lte: maxAllowedBefore } },
-                  data: { documentCount: { increment: count } },
-                });
+                where: { userId, monthKey, documentCount: { lte: maxAllowedBefore } },
+                data: { documentCount: { increment: count } },
+              });
 
       if (updated.count === 0) {
         return { allowed: false as const };
@@ -357,39 +357,39 @@ export async function reserveDailyQuota(
     const updated =
       kind === "IMAGE"
         ? await tx.dailyQuotaUsage.updateMany({
+          where: {
+            userId,
+            dateKey,
+            imageCount: { lte: maxAllowedBefore },
+          },
+          data: { imageCount: { increment: count } },
+        })
+        : kind === "VIDEO"
+          ? await tx.dailyQuotaUsage.updateMany({
             where: {
               userId,
               dateKey,
-              imageCount: { lte: maxAllowedBefore },
+              videoCount: { lte: maxAllowedBefore },
             },
-            data: { imageCount: { increment: count } },
+            data: { videoCount: { increment: count } },
           })
-        : kind === "VIDEO"
-          ? await tx.dailyQuotaUsage.updateMany({
+          : kind === "AUDIO"
+            ? await tx.dailyQuotaUsage.updateMany({
               where: {
                 userId,
                 dateKey,
-                videoCount: { lte: maxAllowedBefore },
+                audioCount: { lte: maxAllowedBefore },
               },
-              data: { videoCount: { increment: count } },
+              data: { audioCount: { increment: count } },
             })
-          : kind === "AUDIO"
-            ? await tx.dailyQuotaUsage.updateMany({
-                where: {
-                  userId,
-                  dateKey,
-                  audioCount: { lte: maxAllowedBefore },
-                },
-                data: { audioCount: { increment: count } },
-              })
             : await tx.dailyQuotaUsage.updateMany({
-                where: {
-                  userId,
-                  dateKey,
-                  documentCount: { lte: maxAllowedBefore },
-                },
-                data: { documentCount: { increment: count } },
-              });
+              where: {
+                userId,
+                dateKey,
+                documentCount: { lte: maxAllowedBefore },
+              },
+              data: { documentCount: { increment: count } },
+            });
 
     if (updated.count === 0) {
       return { allowed: false as const };

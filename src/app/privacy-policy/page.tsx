@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { SafeEmailLink } from "@/components/SafeEmailLink";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
@@ -34,6 +35,8 @@ export default function PrivacyPolicyPage() {
         url: `${siteUrl}/privacy-policy`,
         dateModified: ROUTE_LAST_MODIFIED.privacyPolicy,
         description: DESCRIPTION,
+        isPartOf: { "@id": `${siteUrl}/#website` },
+        publisher: { "@id": `${siteUrl}/#organization` },
       },
     ],
   };
@@ -109,10 +112,10 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-1.5">
-                <h2 className="font-display text-sm font-bold text-slate-900">
+              <h2 className="font-display text-sm font-bold text-slate-900">
                 4. Data Sharing &amp; 48-Hour Auto-Deletion
               </h2>
-                <p>
+              <p>
                 We do not sell or share your uploaded media or account records with third-party
                 advertisers. Free accounts receive 50 MB of workspace storage and archived media is
                 automatically deleted every 48 hours. Starter subscribers ($0.96/mo) receive
@@ -129,12 +132,7 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p>
                 For account deletion or privacy questions, contact{" "}
-                <a
-                  href="mailto:nikshithnayak6@gmail.com"
-                  className="font-semibold text-[#2563EB] hover:underline"
-                >
-                  nikshithnayak6@gmail.com
-                </a>
+                <SafeEmailLink />
                 . Review our{" "}
                 <Link href="/terms" className="font-semibold text-[#2563EB] hover:underline">
                   Terms of Service

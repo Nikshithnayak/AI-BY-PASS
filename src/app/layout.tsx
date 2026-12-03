@@ -34,9 +34,11 @@ const siteUrl = getSiteUrl();
 const headWebsiteJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
+  "@id": `${siteUrl}/#website`,
   name: "AI CONTENT REMOVER",
   alternateName: ["AI Content Remover", "aicontentremover", "aicontentremover.in"],
   url: `${siteUrl}/`,
+  publisher: { "@id": `${siteUrl}/#organization` },
 };
 
 export const metadata: Metadata = {

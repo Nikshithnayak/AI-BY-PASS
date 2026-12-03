@@ -39,7 +39,7 @@ export function inferPaidPlanFromPayment(input: {
     typeof input.amountCents === "number" &&
     input.amountCents > 0 &&
     Math.abs(input.amountCents - env.stripeStarterAmountCents) <
-      Math.abs(input.amountCents - env.stripeProAmountCents)
+    Math.abs(input.amountCents - env.stripeProAmountCents)
   ) {
     return "STARTER";
   }
@@ -110,7 +110,7 @@ export async function activateSubscriptionPlan(input: {
       where: { ownerId: input.userId },
       data: { storageQuotaBytes: targetStorage },
     })
-    .catch(() => {});
+    .catch(() => { });
 
   return subscription;
 }
@@ -201,17 +201,17 @@ export async function createStripeCheckoutSession(
   const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = priceId
     ? { price: priceId, quantity: 1 }
     : {
-        price_data: {
-          currency: "usd",
-          unit_amount: unitAmount,
-          product_data: {
-            name: title,
-            description,
-            metadata: { app: "aicontentremover", tier: plan },
-          },
+      price_data: {
+        currency: "usd",
+        unit_amount: unitAmount,
+        product_data: {
+          name: title,
+          description,
+          metadata: { app: "aicontentremover", tier: plan },
         },
-        quantity: 1,
-      };
+      },
+      quantity: 1,
+    };
 
   const session = await stripe.checkout.sessions.create(
     {

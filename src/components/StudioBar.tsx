@@ -8,7 +8,15 @@ import { HardDrive, LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react
 import { formatBytes } from "@/lib/format";
 import { springs } from "@/lib/motion-tokens";
 
-const TABS = [
+const PUBLIC_TABS = [
+  { href: "/", label: "Workbench" },
+  { href: "/tools/metadata-inspector", label: "Inspector" },
+  { href: "/compare", label: "Compare" },
+  { href: "/guides", label: "Guides" },
+  { href: "/billing", label: "Billing" },
+];
+
+const WORKSPACE_TABS = [
   { href: "/", label: "Workbench" },
   { href: "/library", label: "Archive" },
   { href: "/jobs", label: "Queue" },
@@ -177,7 +185,7 @@ export function StudioBar({
         aria-label="Studio navigation"
         className="order-3 flex w-full items-center justify-between gap-1 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1 sm:order-none sm:w-auto sm:justify-start"
       >
-        {TABS.map((t) => {
+        {(authInfo?.authenticated ? WORKSPACE_TABS : PUBLIC_TABS).map((t) => {
           const active =
             t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
           return (

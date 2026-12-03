@@ -55,7 +55,7 @@ export default function BillingPage() {
             priceCurrency: "USD",
             url: `${siteUrl}/billing`,
             description: "2 images, 2 docs, 2 audio, and 1 video per UTC day with 50 MB / 48h retention.",
-            offeredBy: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+            offeredBy: { "@id": `${siteUrl}/#organization` },
           },
           {
             "@type": "Offer",
@@ -66,7 +66,7 @@ export default function BillingPage() {
             url: `${siteUrl}/billing`,
             description:
               "20 images, 10 videos, 20 audio, 20 docs/mo plus corner watermark remover, HD/4K boost, 150 MB, and API keys.",
-            offeredBy: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+            offeredBy: { "@id": `${siteUrl}/#organization` },
           },
           {
             "@type": "Offer",
@@ -77,7 +77,7 @@ export default function BillingPage() {
             url: `${siteUrl}/billing`,
             description:
               "Unlimited media cleaning, corner watermark removal, 4K 60fps video boost, 250 MB storage, and 50-file ZIP batch export.",
-            offeredBy: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+            offeredBy: { "@id": `${siteUrl}/#organization` },
           },
         ],
       },

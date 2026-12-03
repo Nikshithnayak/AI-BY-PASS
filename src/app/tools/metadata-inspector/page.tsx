@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { MetadataInspectorClient } from "@/components/MetadataInspectorClient";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Free Browser AI Metadata Inspector";
+const TITLE = "Free Browser C2PA Metadata Inspector & Scrubber";
 const DESCRIPTION =
-  "Inspect PNG workflow chunks, JPEG EXIF/XMP/C2PA boxes, WebP tags, and invisible Unicode watermarks privately in your browser with zero uploads or signups.";
+  "Inspect and strip PNG workflow chunks, JPEG EXIF/XMP/C2PA boxes, WebP tags, and invisible Unicode watermarks locally in your browser with zero uploads.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -55,7 +55,7 @@ export default function MetadataInspectorPage() {
           price: "0",
           priceCurrency: "USD",
         },
-        provider: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+        provider: { "@id": `${siteUrl}/#organization` },
       },
       {
         "@type": "FAQPage",
@@ -84,19 +84,17 @@ export default function MetadataInspectorPage() {
           ]}
         />
 
-        <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Free Zero-Login Browser Tool</span>
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            AI Metadata, C2PA Chunk &amp; Unicode Watermark Inspector
+        <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-medium text-[#2563EB]">
+            Zero-Login Local Browser Tool
+          </p>
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            AI Metadata, C2PA Chunk &amp; Unicode Inspector + Cleaner
           </h1>
           <p className="text-pretty-body mt-3 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
-            Verify whether an image still carries embedded ComfyUI prompts, EXIF camera serials,
-            XMP software fields, or JUMBF/C2PA boxes—or scan drafted text for hidden zero-width
-            Unicode watermarks and Cyrillic homoglyphs—directly inside your browser before you post
-            or submit.
+            Inspect whether a PNG, JPEG, or WebP file carries embedded ComfyUI prompts, EXIF
+            serials, XMP tags, or JUMBF/C2PA boxes—then strip every metadata chunk cleanly in your
+            browser without uploading anything, or scrub invisible Unicode markers from text.
           </p>
         </header>
 

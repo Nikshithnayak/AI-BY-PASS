@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { sanitizeNextPath } from "@/lib/auth/safe-next";
 import { env } from "@/lib/env";
 
 export async function GET(req: NextRequest) {
@@ -7,8 +8,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${env.appUrl}/login?error=google_not_configured`);
   }
 
-  const nextPath = req.nextUrl.searchParams.get("next") || "/";
-  const safeNext = nextPath.startsWith("/") ? nextPath : "/";
+  const safeNext = sanitizeNextPath(req.nextUrl.searchParams.get("next"));
   const nonce = crypto.randomBytes(16).toString("hex");
   const payload = Buffer.from(
     JSON.stringify({ nonce, next: safeNext, exp: Date.now() + 10 * 60 * 1000 }),

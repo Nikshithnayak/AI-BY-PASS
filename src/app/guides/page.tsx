@@ -36,8 +36,9 @@ export default function GuidesHubPage() {
         name: "AI Content & Metadata Forensics Guides",
         description: DESCRIPTION,
         url: `${siteUrl}/guides`,
-        dateModified: ROUTE_LAST_MODIFIED.guides,
-        publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+        dateModified: "2026-12-03",
+        isPartOf: { "@id": `${siteUrl}/#website` },
+        publisher: { "@id": `${siteUrl}/#organization` },
       },
     ],
   };
@@ -53,12 +54,11 @@ export default function GuidesHubPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Technical Guides" }]} />
 
-        <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
-            <BookOpen className="h-3 w-3" />
-            <span>AI Content Remover Engineering Documentation</span>
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-medium text-[#2563EB]">
+            Engineering Documentation
+          </p>
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             How AI Metadata, C2PA Provenance &amp; Watermark Stripping Work
           </h1>
           <p className="text-pretty-body mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
@@ -84,19 +84,43 @@ export default function GuidesHubPage() {
             <code className="font-mono-tabular">JUMBF</code> boxes, EXIF GPS tags, H.264{" "}
             <code className="font-mono-tabular">SEI</code> NAL units, and ID3/RIFF headers) and
             surface/encoding traits (visible corner logos or invisible Unicode zero-width sequences).
-            Want to audit a file before cleaning? Use our zero-upload{" "}
+            Want to audit and strip image headers locally? Use our zero-upload{" "}
             <Link
               href="/tools/metadata-inspector"
               className="font-semibold text-[#2563EB] hover:underline"
             >
-              Free Browser Metadata Inspector
+              Free Browser Metadata Inspector &amp; Cleaner
             </Link>{" "}
             right in browser memory.
           </p>
-          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-900">
-            [Real user walkthrough placeholder — add verified before/after sample benchmarks and
-            customer case studies when collected]
-          </p>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-left text-[11px]">
+              <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
+                <tr>
+                  <th className="px-3 py-2.5">Format</th>
+                  <th className="px-3 py-2.5">Inspectable Signal</th>
+                  <th className="px-3 py-2.5">Sanitization Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-600">
+                <tr>
+                  <td className="px-3 py-2 font-semibold text-slate-900">PNG / JPG / WebP</td>
+                  <td className="px-3 py-2">tEXt/iTXt prompts, EXIF GPS, APP11 C2PA JUMBF, corner star</td>
+                  <td className="px-3 py-2">Clean sRGB pixel decode + optional corner texture reconstruction</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-semibold text-slate-900">MP4 / MOV / WebM</td>
+                  <td className="px-3 py-2">QuickTime encoder atoms, H.264/HEVC SEI NALUs, corner logos</td>
+                  <td className="px-3 py-2">FFmpeg container strip, bitstream filter_units, delogo mask</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-semibold text-slate-900">PDF / DOCX / PPTX</td>
+                  <td className="px-3 py-2">XMP creator tags, w:rsid revisions, U+200B &amp; U+E0000 Unicode</td>
+                  <td className="px-3 py-2">DocProps/XMP strip, XML attribute sanitization, ATS readability audit</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="grid gap-5 md:grid-cols-2">

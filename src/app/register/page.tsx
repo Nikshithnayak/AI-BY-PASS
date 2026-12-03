@@ -5,10 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
+import { sanitizeNextPath } from "@/lib/auth/safe-next";
 
 function NextQueryWatcher({ onNextPath }: { onNextPath: (next: string) => void }) {
   const searchParams = useSearchParams();
-  const nextParam = searchParams.get("next") || "/";
+  const nextParam = sanitizeNextPath(searchParams.get("next"));
   useEffect(() => {
     onNextPath(nextParam);
   }, [nextParam, onNextPath]);
@@ -51,7 +52,7 @@ function RegisterForm() {
         return;
       }
       window.dispatchEvent(new Event("acr:refresh-bar"));
-      router.push(nextPath.startsWith("/") ? nextPath : "/");
+      router.push(sanitizeNextPath(nextPath));
       router.refresh();
     } catch {
       setError("Network error while creating account.");
@@ -193,11 +194,17 @@ function RegisterForm() {
         <div className="mt-5 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
           Already have an account?{" "}
           <Link
-            href={`/login?next=${encodeURIComponent(nextPath)}`}
+            href={nextPath && nextPath !== "/" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}
+            rel="nofollow"
             className="font-semibold text-[#2563EB] hover:underline"
           >
             Sign in
           </Link>
+          <p className="mt-3 text-left text-[11px] leading-relaxed text-slate-500">
+            Every clean job strips inspectable PNG workflow chunks, C2PA provenance boxes, EXIF/GPS
+            metadata, H.264/HEVC SEI headers, audio generator tags, and invisible Unicode markers and
+            provides downloadable Before/After Proof JSON.
+          </p>
           <div className="mt-2 flex items-center justify-center gap-3 text-[11px] text-slate-400">
             <Link href="/privacy-policy" className="hover:text-slate-700 hover:underline">
               Privacy Policy

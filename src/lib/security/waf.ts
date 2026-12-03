@@ -43,26 +43,13 @@ export function inspectWafTarget(pathname: string, search: string): WafDecision 
   return { blocked: false };
 }
 
-export function isValidCsrfOrigin(input: {
-  method: string;
-  pathname: string;
-  originHeader: string | null;
-  hostHeader: string | null;
-}): boolean {
-  if (!input.pathname.startsWith("/api/")) return true;
-  if (input.pathname.startsWith("/api/v1/billing/webhooks/")) return true;
-  if (
-    input.method === "GET" ||
-    input.method === "HEAD" ||
-    input.method === "OPTIONS"
-  ) {
-    return true;
-  }
-  if (!input.originHeader) return true;
-
+function isAllowedOriginOrRefererHost(
+  urlStr: string,
+  hostHeader: string | null
+): boolean {
   try {
-    const originHost = new URL(input.originHeader).host.toLowerCase();
-    const expectedHost = (input.hostHeader || "").toLowerCase();
+    const originHost = new URL(urlStr).host.toLowerCase();
+    const expectedHost = (hostHeader || "").toLowerCase();
     if (expectedHost && originHost === expectedHost) {
       return true;
     }
@@ -74,6 +61,35 @@ export function isValidCsrfOrigin(input: {
   } catch {
     return false;
   }
+}
+
+export function isValidCsrfOrigin(input: {
+  method: string;
+  pathname: string;
+  originHeader: string | null;
+  hostHeader: string | null;
+  refererHeader?: string | null;
+  secFetchSite?: string | null;
+}): boolean {
+  if (!input.pathname.startsWith("/api/")) return true;
+  if (input.pathname.startsWith("/api/v1/billing/webhooks/")) return true;
+  if (
+    input.method === "GET" ||
+    input.method === "HEAD" ||
+    input.method === "OPTIONS"
+  ) {
+    return true;
+  }
+  if (input.secFetchSite?.trim().toLowerCase() === "cross-site") {
+    return false;
+  }
+  if (input.originHeader) {
+    return isAllowedOriginOrRefererHost(input.originHeader, input.hostHeader);
+  }
+  if (input.refererHeader) {
+    return isAllowedOriginOrRefererHost(input.refererHeader, input.hostHeader);
+  }
+  return true;
 }
 
 interface RateBucket {
@@ -122,7 +138,7 @@ export const OWASP_SECURITY_HEADERS: ReadonlyArray<[string, string]> = [
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com https://*.link.com",
+      `script-src 'self' 'unsafe-inline' ${process.env.NODE_ENV === "production" ? "" : "'unsafe-eval' "}https://js.stripe.com https://*.stripe.com https://*.link.com`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "media-src 'self' blob:",

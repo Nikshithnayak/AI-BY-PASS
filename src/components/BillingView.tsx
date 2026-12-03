@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
   CreditCard,
   Loader2,
   ShieldCheck,
-  Sparkles,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -121,6 +120,7 @@ async function safeReadJson<T = Record<string, unknown>>(res: Response): Promise
 }
 
 export function BillingView() {
+  const router = useRouter();
   const [me, setMe] = useState<AuthMeResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<"STARTER" | "PRO" | "verify" | null>(null);
@@ -154,13 +154,13 @@ export function BillingView() {
             error?: { message?: string };
           }>(r);
           if (r.ok && j.activated) {
-            setNotice(`Payment confirmed! ${j.plan} plan is now active.`);
+            setNotice(`Payment confirmed. ${j.plan} plan is now active.`);
             window.dispatchEvent(new Event("acr:refresh-bar"));
             await loadStatus();
           } else {
             setNotice(
               j?.error?.message ||
-                "Confirming payment automatically — refresh in a few seconds."
+              "Confirming payment automatically — refresh in a few seconds."
             );
           }
         })
@@ -279,18 +279,20 @@ export function BillingView() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link
-              href="/login?next=/billing"
+            <button
+              type="button"
+              onClick={() => router.push("/login?next=/billing")}
               className="rounded-lg bg-[#2563EB] px-4 py-2 font-semibold text-white hover:bg-[#1D4ED8]"
             >
               Sign In to Upgrade
-            </Link>
-            <Link
-              href="/register?next=/billing"
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/register?next=/billing")}
               className="rounded-lg border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
             >
               Create Free Account
-            </Link>
+            </button>
           </div>
         </div>
       ) : null}
@@ -479,13 +481,14 @@ export function BillingView() {
               All Starter perks included in Pro
             </div>
           ) : !billing ? (
-            <Link
-              href="/login?next=/billing"
+            <button
+              type="button"
+              onClick={() => router.push("/login?next=/billing")}
               className="mt-6 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
             >
               <CreditCard className="h-3.5 w-3.5" />
               Pay ${starterUsd} Instant
-            </Link>
+            </button>
           ) : (
             renderPayButton("STARTER", starterUsd, "dark")
           )}
@@ -496,7 +499,7 @@ export function BillingView() {
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-1.5 text-base font-bold text-slate-900">
-                <Sparkles className="h-4 w-4 text-[#2563EB]" />
+                <Zap className="h-4 w-4 text-[#2563EB]" />
                 Pro Unlimited
               </h2>
               <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2563EB]">
@@ -547,13 +550,14 @@ export function BillingView() {
                 : ""}
             </div>
           ) : !billing ? (
-            <Link
-              href="/login?next=/billing"
+            <button
+              type="button"
+              onClick={() => router.push("/login?next=/billing")}
               className="mt-6 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <CreditCard className="h-3.5 w-3.5" />
               Pay ${proUsd} Instant
-            </Link>
+            </button>
           ) : (
             renderPayButton("PRO", proUsd, "blue")
           )}

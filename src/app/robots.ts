@@ -33,8 +33,6 @@ const PRIVATE_DISALLOW = [
   "/library",
   "/jobs",
   "/uploads",
-  "/forgot-password",
-  "/reset-password",
 ];
 
 export default function robots(): MetadataRoute.Robots {

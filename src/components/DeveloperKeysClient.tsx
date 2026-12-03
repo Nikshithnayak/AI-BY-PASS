@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
@@ -14,6 +15,7 @@ interface ApiKeyItem {
 }
 
 export function DeveloperKeysClient() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [unauthenticated, setUnauthenticated] = useState(false);
   const [plan, setPlan] = useState<"FREE" | "STARTER" | "PRO">("FREE");
@@ -158,18 +160,20 @@ export function DeveloperKeysClient() {
               Sign in to generate and manage your Bearer API keys
             </p>
             <div className="mt-3 flex justify-center gap-2">
-              <Link
-                href="/login?next=/developers"
+              <button
+                type="button"
+                onClick={() => router.push("/login?next=/developers")}
                 className="rounded-lg bg-[#2563EB] px-4 py-2 font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 Sign In
-              </Link>
-              <Link
-                href="/register?next=/developers"
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/register?next=/developers")}
                 className="rounded-lg border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Create Account
-              </Link>
+              </button>
             </div>
           </div>
         ) : (

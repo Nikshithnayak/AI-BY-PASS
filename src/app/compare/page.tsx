@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Minus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Minus } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
@@ -12,7 +12,7 @@ import {
 
 const TITLE = "Compare AI Media Cleaning Tools";
 const DESCRIPTION =
-  "Side-by-side comparison of AI Content Remover against screenshot crops, basic EXIF viewers, and text-only rewriters across images, reels, audio, and resumes.";
+  "Side-by-side comparison of AI Content Remover against browser-only C2PA strippers, visual watermark removers, CLI ExifTool, and screenshot crops.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -23,38 +23,51 @@ export const metadata: Metadata = {
 const COMPARE_ROWS = [
   {
     feature: "Strips EXIF, XMP, PNG tEXt & C2PA JUMBF",
-    acr: "Yes (all in one export)",
-    exifTool: "Metadata only",
-    cropBlur: "Partial (often leaves PNG chunks)",
+    acr: "Yes (all in one export + browser inspector)",
+    c2paTool: "Yes (client-side metadata strip)",
+    exifTool: "Metadata only (CLI)",
+    cropBlur: "Partial (often keeps PNG chunks)",
   },
   {
     feature: "Visible Corner Watermark Removal (Gemini / Reels)",
-    acr: "Onion-Peel Smart Fill + Optional FAL Neural + Dual-Corner Video Delogo",
-    exifTool: "No",
-    cropBlur: "Destructive cropping or blurry box",
+    acr: "Onion-Peel Smart Fill + Optional Neural + Video Delogo",
+    c2paTool: "No pixel repair",
+    exifTool: "No pixel repair",
+    cropBlur: "Crops composition or blurs corner",
   },
   {
     feature: "Video SEI NAL & QuickTime Atom Cleaning + 4K 60fps",
     acr: "Yes (FFmpeg bitstream + container + 4K Boost)",
-    exifTool: "Limited metadata only",
+    c2paTool: "Mostly image-only",
+    exifTool: "Read-mostly / no bitstream filter",
+    cropBlur: "No",
+  },
+  {
+    feature: "Audio AI Tags (ElevenLabs / Suno / ID3 / Vorbis)",
+    acr: "Yes (tag strip + >18.5 kHz spectral attenuation)",
+    c2paTool: "No",
+    exifTool: "Metadata read/limited write",
     cropBlur: "No",
   },
   {
     feature: "Docs, Resumes & PPTX Unicode / w:rsid / PieceInfo",
-    acr: "Yes (PDF, DOCX, PPTX + Instant Text Cleaner)",
-    exifTool: "No Unicode/w:rsid scrubbing",
+    acr: "Yes (PDF, DOCX, PPTX + ATS check + Text Cleaner)",
+    c2paTool: "No Unicode/w:rsid scrubbing",
+    exifTool: "PDF/XMP metadata only",
     cropBlur: "No",
   },
   {
     feature: "Inspectable Before/After Diff & Proof Certificate JSON",
     acr: "Yes (Live Slider + Downloadable Proof JSON)",
-    exifTool: "CLI text output only",
+    c2paTool: "Usually inspect-only or strip-only",
+    exifTool: "CLI text dump only",
     cropBlur: "No proof",
   },
   {
     feature: "Transparent Claims Policy",
-    acr: "Honest: removes metadata, corner overlays & Unicode signatures; never fakes external AI detectors",
-    exifTool: "Technical only",
+    acr: "Removes container tags, corner marks & Unicode hints cleanly",
+    c2paTool: "Metadata scope only",
+    exifTool: "Technical reference",
     cropBlur: "Often overpromises",
   },
 ];
@@ -90,17 +103,19 @@ export default function ComparePage() {
         "@type": "WebPage",
         name: `${TITLE} | ${SITE_NAME}`,
         url: `${siteUrl}/compare`,
-        dateModified: ROUTE_LAST_MODIFIED.compare,
+        dateModified: "2026-12-03",
         description: DESCRIPTION,
         isPartOf: { "@id": `${siteUrl}/#website` },
+        publisher: { "@id": `${siteUrl}/#organization` },
       },
       {
         "@type": "ItemList",
         name: "AI Media Cleaning Approaches Compared",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "AI Content Remover Full-Stack Studio", url: `${siteUrl}/` },
-          { "@type": "ListItem", position: 2, name: "CLI Metadata Viewers (Tags Only)" },
-          { "@type": "ListItem", position: 3, name: "Screenshot & Destructive Crop Tools" },
+          { "@type": "ListItem", position: 2, name: "Browser-Only C2PA / Metadata Scrubbers" },
+          { "@type": "ListItem", position: 3, name: "CLI Metadata Viewers (Tags Only)" },
+          { "@type": "ListItem", position: 4, name: "Screenshot & Destructive Crop Tools" },
         ],
       },
       {
@@ -125,30 +140,30 @@ export default function ComparePage() {
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Compare Tools" }]} />
 
-        <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Honest Engineering Comparison</span>
-          </div>
-          <h1 className="font-display mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-medium text-[#2563EB]">
+            Engineering Capability Comparison
+          </p>
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             How AI CONTENT REMOVER Compares
           </h1>
           <p className="text-pretty-body mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
-            Compare full-stack media sanitization (C2PA, EXIF, SEI, Unicode, audio tags, and
-            directional corner watermark removal) against single-purpose scripts or destructive
-            cropping across images, reels, audio, and resumes.
+            Compare multi-format container sanitization (C2PA, EXIF, SEI, Unicode, audio tags, and
+            directional corner watermark removal) against single-purpose metadata strippers, CLI scripts,
+            and screenshot cropping.
           </p>
         </header>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                 <tr>
                   <th className="px-4 py-3.5">Capability</th>
                   <th className="px-4 py-3.5 text-[#2563EB]">AI CONTENT REMOVER</th>
-                  <th className="px-4 py-3.5">CLI Metadata Viewers</th>
-                  <th className="px-4 py-3.5">Screenshot / Crop Tools</th>
+                  <th className="px-4 py-3.5">Browser C2PA Strippers</th>
+                  <th className="px-4 py-3.5">CLI ExifTool</th>
+                  <th className="px-4 py-3.5">Screenshots / Crops</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -161,6 +176,7 @@ export default function ComparePage() {
                         <span>{row.acr}</span>
                       </span>
                     </td>
+                    <td className="px-4 py-3.5 text-slate-600">{row.c2paTool}</td>
                     <td className="px-4 py-3.5 text-slate-600">{row.exifTool}</td>
                     <td className="px-4 py-3.5 text-slate-500">
                       <span className="inline-flex items-center gap-1">
@@ -187,15 +203,50 @@ export default function ComparePage() {
           ))}
         </section>
 
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-xs text-amber-950">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
           <h2 className="font-display text-sm font-bold text-slate-900">
-            Independent Benchmarks &amp; Creator Case Studies
+            Verify Scrubbed Exports Independently on Your Own Machine
           </h2>
-          <p className="mt-1.5 leading-relaxed">
-            [User case study &amp; reproducible benchmark placeholder — add real before/after
-            metadata dumps, verified creator quotes, and workflow timings once collected. We publish
-            only reproducible file metrics rather than invented reviews.]
+          <p className="mt-1.5 leading-relaxed text-slate-600">
+            Rather than relying on score estimates, check any downloaded image, video, or audio file
+            directly in our{" "}
+            <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+              Zero-Upload Browser Inspector
+            </Link>{" "}
+            or with standard local inspection utilities:
           </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="font-semibold text-slate-900">1. Images (PNG / JPG / WebP)</p>
+              <code className="font-mono-tabular mt-1.5 block text-[11px] text-slate-600">
+                exiftool -a -u -g1 clean.png
+              </code>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Confirms zero <code className="font-mono-tabular">tEXt</code> prompt graphs, EXIF serials,
+                or JUMBF C2PA boxes remain.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="font-semibold text-slate-900">2. Video (MP4 / MOV / WebM)</p>
+              <code className="font-mono-tabular mt-1.5 block text-[11px] text-slate-600">
+                ffprobe -show_format -show_streams clean.mp4
+              </code>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Verifies removed QuickTime <code className="font-mono-tabular">encoder</code> atoms and
+                rebuilt H.264/HEVC streams.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="font-semibold text-slate-900">3. Docs &amp; Text</p>
+              <code className="font-mono-tabular mt-1.5 block text-[11px] text-slate-600">
+                Inspector → Unicode Tab
+              </code>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Confirms zero <code className="font-mono-tabular">U+200B</code>, Tag blocks, or Cyrillic
+                lookalike homoglyphs in exported text.
+              </p>
+            </div>
+          </div>
         </section>
 
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-6">

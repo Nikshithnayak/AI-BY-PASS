@@ -77,7 +77,7 @@ export async function GET() {
       ],
     },
     {
-      path: "/ai-image-cleaner",
+      path: "/ai-image-remover",
       images: [
         {
           loc: "/samples/before-gemini.webp",

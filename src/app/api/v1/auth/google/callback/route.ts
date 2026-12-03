@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { sanitizeNextPath } from "@/lib/auth/safe-next";
 import {
   createSessionForUser,
   extractSignupClientSignals,
@@ -25,7 +26,7 @@ function verifyState(state: string): { next: string } | null {
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (!parsed.exp || Date.now() > parsed.exp) return null;
-    const next = typeof parsed.next === "string" && parsed.next.startsWith("/") ? parsed.next : "/";
+    const next = sanitizeNextPath(typeof parsed.next === "string" ? parsed.next : "/");
     return { next };
   } catch {
     return null;

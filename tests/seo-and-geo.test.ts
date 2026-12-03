@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { GET as getGuideMd1 } from "@/app/guides/strip-c2pa-exif-ai-metadata/md/route";
 import { GET as getGuideMd2 } from "@/app/guides/clean-ai-watermarks-pdf-resumes-audio/md/route";
+import { GET as getImageSitemap } from "@/app/image-sitemap.xml/route";
 import { GET as getLlmsFullTxt } from "@/app/llms-full.txt/route";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import robots from "@/app/robots";
@@ -117,5 +118,13 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     const catalog = JSON.parse(catalogRaw);
     expect(catalog.name).toBe("AI CONTENT REMOVER");
     expect(catalog.tools.some((t: { id: string }) => t.id === "text_cleaner")).toBe(true);
+  });
+
+  it("serves valid image-sitemap URLs without 404 routes", async () => {
+    const imgXmlRes = await getImageSitemap();
+    expect(imgXmlRes.status).toBe(200);
+    const imgXml = await imgXmlRes.text();
+    expect(imgXml).toContain("https://www.aicontentremover.in/ai-image-remover");
+    expect(imgXml).not.toContain("/ai-image-cleaner");
   });
 });

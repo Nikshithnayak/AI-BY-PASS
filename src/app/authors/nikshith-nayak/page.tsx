@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Code2, Mail, UserCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Code2, UserCheck } from "lucide-react";
+import { SafeEmailLink } from "@/components/SafeEmailLink";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME, TECHNICAL_GUIDES } from "@/lib/seo";
@@ -28,8 +29,9 @@ export default function AuthorNikshithNayakPage() {
       {
         "@type": "ProfilePage",
         dateCreated: "2026-12-02",
-        dateModified: "2026-12-02",
+        dateModified: "2026-12-03",
         url: `${siteUrl}/authors/nikshith-nayak`,
+        isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntity: {
           "@type": "Person",
           "@id": `${siteUrl}/authors/nikshith-nayak#person`,
@@ -40,6 +42,7 @@ export default function AuthorNikshithNayakPage() {
           sameAs: ["https://github.com/Nikshithnayak"],
           worksFor: {
             "@type": "Organization",
+            "@id": `${siteUrl}/#organization`,
             name: SITE_NAME,
             url: siteUrl,
           },
@@ -74,11 +77,11 @@ export default function AuthorNikshithNayakPage() {
         <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB]">
                 <UserCheck className="h-3.5 w-3.5" />
                 Technical Author &amp; Founder
               </p>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
                 Nikshith Nayak
               </h1>
               <p className="max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -90,10 +93,28 @@ export default function AuthorNikshithNayakPage() {
                 pipelines, FFmpeg bitstream filters, OOXML/PDF Unicode sanitizers, and browser
                 metadata forensics tools.
               </p>
-              <p className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
-                [Author bio expansion placeholder — add experience summary, headshot image, and
-                LinkedIn / X profile links before final publication]
-              </p>
+              <div className="mt-3 grid gap-2.5 pt-2 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
+                  <p className="font-semibold text-slate-900">Container &amp; Bitstream Focus</p>
+                  <p className="mt-1 leading-relaxed">
+                    Implements binary parsers for PNG <code className="font-mono-tabular">tEXt</code>/
+                    <code className="font-mono-tabular">iTXt</code>/
+                    <code className="font-mono-tabular">caBX</code>, JPEG{" "}
+                    <code className="font-mono-tabular">APP11</code> JUMBF boxes, QuickTime metadata atoms,
+                    and FFmpeg H.264/HEVC SEI <code className="font-mono-tabular">filter_units</code>.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
+                  <p className="font-semibold text-slate-900">Reproducible Transparency</p>
+                  <p className="mt-1 leading-relaxed">
+                    Maintains the{" "}
+                    <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+                      Zero-Upload Browser Inspector
+                    </Link>{" "}
+                    and downloadable Proof JSON diffs so creators verify stripped fields directly.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs">
@@ -106,13 +127,10 @@ export default function AuthorNikshithNayakPage() {
                 <Code2 className="h-3.5 w-3.5" />
                 GitHub
               </a>
-              <a
-                href="mailto:nikshithnayak6@gmail.com"
+              <SafeEmailLink
+                label="Email Maintainer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-semibold text-slate-700 hover:bg-white"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                Email
-              </a>
+              />
             </div>
           </div>
         </header>

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   buildBreadcrumbListJsonLd,
   getSiteUrl,
-  SITE_NAME,
   TECHNICAL_GUIDES,
   TOOL_HUBS,
   type ToolHubConfig,
@@ -60,11 +59,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
           price: "0",
           priceCurrency: "USD",
         },
-        provider: {
-          "@type": "Organization",
-          name: SITE_NAME,
-          url: siteUrl,
-        },
+        provider: { "@id": `${siteUrl}/#organization` },
       },
       {
         "@type": "FAQPage",
@@ -91,12 +86,11 @@ export function ToolHubPage({ slug }: { slug: string }) {
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 p-4 sm:p-6 sm:py-10">
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: hub.navLabel }]} />
 
-        <header className="liquid-glass-card rounded-2xl border border-slate-200 p-6 sm:p-8">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
-            <Sparkles className="h-3 w-3" />
-            <span>AI Content Remover Studio</span>
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <p className="text-xs font-medium text-[#2563EB]">
+            AI Content Remover Studio
+          </p>
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             {hub.h1}
           </h1>
           <p className="text-pretty-body mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">

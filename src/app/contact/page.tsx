@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Code2, Mail, ShieldCheck } from "lucide-react";
+import { Code2, Mail } from "lucide-react";
+import { SafeEmailLink } from "@/components/SafeEmailLink";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
@@ -28,10 +29,12 @@ export default function ContactPage() {
         "@type": "ContactPage",
         name: `${TITLE} | AI Content Remover`,
         url: `${siteUrl}/contact`,
-        dateModified: "2026-12-02",
+        dateModified: "2026-12-03",
         description: DESCRIPTION,
+        isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntity: {
           "@type": "Organization",
+          "@id": `${siteUrl}/#organization`,
           name: SITE_NAME,
           url: siteUrl,
           email: "nikshithnayak6@gmail.com",
@@ -59,11 +62,8 @@ export default function ContactPage() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Contact" }]} />
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#2563EB]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Direct Maintainer Contact</span>
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <p className="text-xs font-medium text-[#2563EB]">Direct Maintainer Support</p>
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             Contact AI Content Remover
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -78,15 +78,10 @@ export default function ContactPage() {
                 Support &amp; Billing Email
               </div>
               <p className="mt-2">
-                <a
-                  href="mailto:nikshithnayak6@gmail.com"
-                  className="font-mono-tabular font-semibold text-[#2563EB] hover:underline"
-                >
-                  nikshithnayak6@gmail.com
-                </a>
+                <SafeEmailLink className="font-mono-tabular font-semibold text-[#2563EB] hover:underline" />
               </p>
               <p className="mt-1.5 text-slate-500">
-                Include your account email and Stripe order ID for billing inquiries.
+                Include your account email and Stripe session or charge details for billing checks.
               </p>
             </div>
 
@@ -115,10 +110,33 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-[11px] leading-relaxed text-amber-900">
-            [Business location &amp; support hours placeholder — add official mailing city/country
-            and response SLA hours here if applicable]
-          </p>
+          <div className="mt-6 grid gap-3 border-t border-slate-200 pt-5 text-xs text-slate-600 sm:grid-cols-2">
+            <div>
+              <h2 className="font-display font-bold text-slate-900">Account &amp; Workspace Removal</h2>
+              <p className="mt-1 leading-relaxed">
+                Free workspaces purge uploaded originals and exports automatically every 48 hours.
+                For immediate manual deletion or billing assistance, email the maintainer address above
+                from your registered account email.
+              </p>
+            </div>
+            <div>
+              <h2 className="font-display font-bold text-slate-900">Security &amp; API Diagnostics</h2>
+              <p className="mt-1 leading-relaxed">
+                Security researchers can check{" "}
+                <a
+                  href="/.well-known/security.txt"
+                  className="font-semibold text-[#2563EB] hover:underline"
+                >
+                  /.well-known/security.txt
+                </a>{" "}
+                for disclosure coordinates, or consult the{" "}
+                <Link href="/developers" className="font-semibold text-[#2563EB] hover:underline">
+                  REST API Reference
+                </Link>{" "}
+                before integrating presigned upload endpoints.
+              </p>
+            </div>
+          </div>
 
           <nav
             aria-label="Helpful links"

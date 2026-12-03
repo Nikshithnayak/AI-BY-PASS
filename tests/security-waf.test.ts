@@ -6,6 +6,7 @@ import { getBillingAndQuotaSummary, isUnlimitedAdminEmail, reserveDailyQuota } f
 import { prisma } from "@/lib/db";
 import { checkPersistentRateLimit } from "@/lib/security/rate-limit";
 import { checkSlidingRateLimit, inspectWafTarget, isValidCsrfOrigin } from "@/lib/security/waf";
+import { sanitizeNextPath } from "@/lib/auth/safe-next";
 
 describe("SafeLine-style WAF, OWASP headers/CSRF & Unlimited Admin Access", () => {
   const createdEmails: string[] = [];
@@ -54,6 +55,35 @@ describe("SafeLine-style WAF, OWASP headers/CSRF & Unlimited Admin Access", () =
         hostHeader: "www.aicontentremover.in",
       })
     ).toBe(true);
+
+    // Reject cross-site Sec-Fetch-Site or foreign Referer even when Origin header is omitted
+    expect(
+      isValidCsrfOrigin({
+        method: "POST",
+        pathname: "/api/v1/uploads/presign",
+        originHeader: null,
+        hostHeader: "www.aicontentremover.in",
+        secFetchSite: "cross-site",
+      })
+    ).toBe(false);
+
+    expect(
+      isValidCsrfOrigin({
+        method: "POST",
+        pathname: "/api/v1/uploads/presign",
+        originHeader: null,
+        hostHeader: "www.aicontentremover.in",
+        refererHeader: "https://evil.example/form.html",
+      })
+    ).toBe(false);
+
+    // Block open redirect payloads (//evil.com, /\evil.com, external origins)
+    expect(sanitizeNextPath("/billing")).toBe("/billing");
+    expect(sanitizeNextPath("/login?verified=1#top")).toBe("/login?verified=1#top");
+    expect(sanitizeNextPath("//evil.com")).toBe("/");
+    expect(sanitizeNextPath("/\\evil.com")).toBe("/");
+    expect(sanitizeNextPath("https://evil.com")).toBe("/");
+    expect(sanitizeNextPath(null)).toBe("/");
 
     const key = `test-rate-${Date.now()}`;
     expect(checkSlidingRateLimit(key, 2, 60_000, 1000).allowed).toBe(true);

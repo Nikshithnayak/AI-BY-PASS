@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
+import { sanitizeNextPath } from "@/lib/auth/safe-next";
 
 function QueryErrorBanner({
   onNextPath,
@@ -14,7 +15,7 @@ function QueryErrorBanner({
   onStatus: (error: string | null, verified: boolean) => void;
 }) {
   const searchParams = useSearchParams();
-  const nextParam = searchParams.get("next") || "/";
+  const nextParam = sanitizeNextPath(searchParams.get("next"));
   const oauthError = searchParams.get("error");
   const verifiedOk = searchParams.get("verified") === "1";
 
@@ -77,7 +78,7 @@ function LoginForm() {
         return;
       }
       window.dispatchEvent(new Event("acr:refresh-bar"));
-      router.push(nextPath.startsWith("/") ? nextPath : "/");
+      router.push(sanitizeNextPath(nextPath));
       router.refresh();
     } catch {
       setError("Network error while signing in.");
@@ -112,7 +113,7 @@ function LoginForm() {
 
         {verifiedOk ? (
           <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
-            Email verified successfully! You can sign in below.
+            Email verified. You can sign in below.
           </div>
         ) : null}
 
@@ -176,6 +177,7 @@ function LoginForm() {
               </label>
               <Link
                 href="/forgot-password"
+                rel="nofollow"
                 className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
                 Forgot password?
@@ -207,11 +209,17 @@ function LoginForm() {
         <div className="mt-5 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
           Don&apos;t have an account yet?{" "}
           <Link
-            href={`/register?next=${encodeURIComponent(nextPath)}`}
+            href={nextPath && nextPath !== "/" ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}
+            rel="nofollow"
             className="font-semibold text-[#2563EB] hover:underline"
           >
             Create free account
           </Link>
+          <p className="mt-3 text-left text-[11px] leading-relaxed text-slate-500">
+            Workspace sessions stay encrypted via HTTP-only cookies. Free accounts retain uploaded
+            media for up to 48 hours within a 50 MB workspace quota, while Starter (\$0.96/mo, 150 MB)
+            and Pro Unlimited (\$2.69/mo, 250 MB) extend archive retention to 30 days.
+          </p>
           <div className="mt-2 flex items-center justify-center gap-3 text-[11px] text-slate-400">
             <Link href="/privacy-policy" className="hover:text-slate-700 hover:underline">
               Privacy Policy

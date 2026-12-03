@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
   Copy,
+  Download,
   FileSearch,
   Image as ImageIcon,
+  Loader2,
   ShieldCheck,
+  Sparkles,
   Type,
   UploadCloud,
 } from "lucide-react";
@@ -317,7 +320,13 @@ function inspectText(input: string): TextInspectionResult {
 
 export function MetadataInspectorClient() {
   const [tab, setTab] = useState<"image" | "text">("image");
+  const [imgFile, setImgFile] = useState<File | null>(null);
   const [imgResult, setImgResult] = useState<ImageInspectionResult | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [scrubError, setScrubError] = useState<string | null>(null);
+  const [cleanDownloadUrl, setCleanDownloadUrl] = useState<string | null>(null);
+  const [cleanFileName, setCleanFileName] = useState<string | null>(null);
+  const [cleanResult, setCleanResult] = useState<ImageInspectionResult | null>(null);
   const [rawText, setRawText] = useState(
     "Here is a sample AI draft\u200B containing invisible zero-width\u200D markers and Cyrillic \u043E homoglyphs.\u{E0001}"
   );
@@ -325,11 +334,72 @@ export function MetadataInspectorClient() {
 
   const textResult = inspectText(rawText);
 
+  useEffect(() => {
+    return () => {
+      if (cleanDownloadUrl) URL.revokeObjectURL(cleanDownloadUrl);
+    };
+  }, [cleanDownloadUrl]);
+
   async function onFileSelect(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (cleanDownloadUrl) URL.revokeObjectURL(cleanDownloadUrl);
+    setCleanDownloadUrl(null);
+    setCleanFileName(null);
+    setCleanResult(null);
+    setScrubError(null);
+    setImgFile(file);
     const buf = new Uint8Array(await file.arrayBuffer());
     setImgResult(inspectBytes(buf, file.name));
+  }
+
+  async function stripMetadataLocally() {
+    if (!imgFile || !imgResult || imgResult.format === "Unknown") return;
+    setScrubbing(true);
+    setScrubError(null);
+    try {
+      const bitmap = await createImageBitmap(imgFile);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas 2D context unavailable.");
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close();
+
+      const outMime =
+        imgResult.format === "PNG"
+          ? "image/png"
+          : imgResult.format === "WebP"
+            ? "image/webp"
+            : "image/jpeg";
+      const outExt =
+        imgResult.format === "PNG" ? ".png" : imgResult.format === "WebP" ? ".webp" : ".jpg";
+
+      const cleanBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("Could not encode clean image in browser."));
+          },
+          outMime,
+          outMime === "image/png" ? undefined : 0.95
+        );
+      });
+
+      const cleanBuf = new Uint8Array(await cleanBlob.arrayBuffer());
+      const baseName = imgFile.name.replace(/\.[^.]+$/, "");
+      const outName = `${baseName}-clean${outExt}`;
+      const url = URL.createObjectURL(cleanBlob);
+      if (cleanDownloadUrl) URL.revokeObjectURL(cleanDownloadUrl);
+      setCleanDownloadUrl(url);
+      setCleanFileName(outName);
+      setCleanResult(inspectBytes(cleanBuf, outName));
+    } catch (err) {
+      setScrubError(err instanceof Error ? err.message : "Local image scrubbing failed.");
+    } finally {
+      setScrubbing(false);
+    }
   }
 
   return (
@@ -440,15 +510,75 @@ export function MetadataInspectorClient() {
                 </ul>
               ) : null}
 
+              {imgResult.format !== "Unknown" ? (
+                <div className="space-y-3 rounded-xl border border-blue-200/80 bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-display text-xs font-bold text-slate-900">
+                        Instant Zero-Upload Clean Export
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        Re-encodes pixels in your browser canvas to drop PNG prompts, EXIF, XMP, and
+                        C2PA boxes locally without touching any server.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={scrubbing}
+                        onClick={() => void stripMetadataLocally()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
+                      >
+                        {scrubbing ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5" />
+                        )}
+                        {scrubbing ? "Scrubbing Locally..." : "Strip All Metadata Locally"}
+                      </button>
+                      {cleanDownloadUrl && cleanFileName ? (
+                        <a
+                          href={cleanDownloadUrl}
+                          download={cleanFileName}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download Clean {imgResult.format}
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {scrubError ? (
+                    <p className="text-[11px] font-medium text-rose-700">{scrubError}</p>
+                  ) : null}
+
+                  {cleanResult ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-[11px] text-emerald-900">
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        Verified Export: {cleanResult.findings.length} metadata chunks remaining
+                      </span>
+                      <span className="font-mono-tabular text-emerald-800">
+                        {(cleanResult.sizeBytes / 1024).toFixed(1)} KB ·{" "}
+                        {cleanResult.width && cleanResult.height
+                          ? `${cleanResult.width}×${cleanResult.height}px`
+                          : cleanResult.format}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
                 <p className="text-[11px] text-slate-600">
-                  Want to strip these metadata chunks or erase a corner Gemini logo cleanly?
+                  Need visible corner Gemini watermark removal, MP4 SEI cleaning, or audio/PDF workflows?
                 </p>
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-[#2563EB] hover:text-[#2563EB]"
                 >
-                  Open Studio Cleaner
+                  Open Full Studio
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>

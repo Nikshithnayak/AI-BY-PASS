@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Admin Console",
-  alternates: { canonical: "/admin" },
   robots: {
     index: false,
     follow: false,

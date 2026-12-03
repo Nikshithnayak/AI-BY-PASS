@@ -41,10 +41,12 @@ export default function CleanWatermarksDocsAudioGuidePage() {
         dateModified: "2026-12-02",
         author: {
           "@type": "Person",
+          "@id": `${siteUrl}/authors/nikshith-nayak#person`,
           name: "Nikshith Nayak",
           url: `${siteUrl}/authors/nikshith-nayak`,
         },
-        publisher: { "@type": "Organization", name: SITE_NAME, url: siteUrl },
+        publisher: { "@id": `${siteUrl}/#organization` },
+        isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntityOfPage: `${siteUrl}/guides/${SLUG}`,
       },
     ],

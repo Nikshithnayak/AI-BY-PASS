@@ -1154,18 +1154,12 @@ export function Workbench() {
       ) : !currentAsset ? (
         /* Liquid Glass Studio Hero & Interactive Sample Pipeline Stage */
         <main className="studio-shader-mesh relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6 sm:py-12">
-          <div
-            aria-hidden="true"
-            className="studio-hero-aura pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-blue-400/20 via-sky-300/15 to-indigo-400/20 blur-3xl"
-          />
-
           <div className="relative z-10 w-full max-w-5xl space-y-6">
             <div className="mx-auto max-w-3xl text-center">
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#2563EB] shadow-2xs backdrop-blur-xs">
-                <Sparkles className="h-3 w-3" />
-                <span>AI Content Remover · Private Creator Studio</span>
+              <p className="text-xs font-medium text-[#2563EB]">
+                AI Content Remover · Image, Video, Audio &amp; Document Sanitizer
               </p>
-              <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              <h1 className="font-display mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
                 {currentHero.headline}
               </h1>
               <p className="text-pretty-body mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -1308,7 +1302,7 @@ export function Workbench() {
                       </button>
                       {authenticated === false ? (
                         <Link
-                          href="/login?next=/"
+                          href="/login"
                           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
                         >
                           <LogIn className="h-3.5 w-3.5" />
@@ -1557,7 +1551,7 @@ export function Workbench() {
                   <strong>Guest Trial Active</strong> — Process &amp; download now. Save exports up to 48h &amp; unlock more cleans with a free account.
                 </span>
                 <Link
-                  href="/register?next=/"
+                  href="/register"
                   className="font-semibold text-[#2563EB] hover:underline"
                 >
                   Create Free Account →
@@ -1987,33 +1981,29 @@ export function Workbench() {
             {/* Active Job Strip */}
             {activeJob && (jobRunning || activeJob.status === "FAILED") ? (
               <div
-                className={`shrink-0 border-b px-4 py-3 text-xs ${
-                  activeJob.status === "FAILED"
-                    ? "border-rose-200 bg-rose-50/80"
-                    : "border-slate-200 bg-blue-50/70"
-                }`}
+                className={`shrink-0 border-b px-4 py-3 text-xs ${activeJob.status === "FAILED"
+                  ? "border-rose-200 bg-rose-50/80"
+                  : "border-slate-200 bg-blue-50/70"
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className={`font-semibold ${
-                      activeJob.status === "FAILED" ? "text-rose-800" : "text-slate-800"
-                    }`}
+                    className={`font-semibold ${activeJob.status === "FAILED" ? "text-rose-800" : "text-slate-800"
+                      }`}
                   >
                     {activeJob.statusDetail || activeJob.status}
                   </span>
                   <span
-                    className={`font-mono-tabular font-semibold ${
-                      activeJob.status === "FAILED" ? "text-rose-700" : "text-[#2563EB]"
-                    }`}
+                    className={`font-mono-tabular font-semibold ${activeJob.status === "FAILED" ? "text-rose-700" : "text-[#2563EB]"
+                      }`}
                   >
                     {activeJob.progress}%
                   </span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blue-100">
                   <div
-                    className={`h-full transition-all ${
-                      activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
-                    }`}
+                    className={`h-full transition-all ${activeJob.status === "FAILED" ? "bg-rose-500" : "bg-[#2563EB]"
+                      }`}
                     style={{ width: `${activeJob.progress}%` }}
                   />
                 </div>
@@ -3204,14 +3194,14 @@ export function Workbench() {
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <Link
-                href="/login?next=/"
+                href="/login"
                 className="flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign In
               </Link>
               <Link
-                href="/register?next=/"
+                href="/register"
                 className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 <UserPlus className="h-3.5 w-3.5" />
@@ -3253,7 +3243,7 @@ export function Workbench() {
               </Link>
               {userPlan === "FREE" ? (
                 <Link
-                  href="/register?next=/"
+                  href="/register"
                   className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <UserPlus className="h-3.5 w-3.5" />

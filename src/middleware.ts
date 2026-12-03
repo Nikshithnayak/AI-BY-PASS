@@ -61,6 +61,8 @@ export function middleware(req: NextRequest) {
       pathname,
       originHeader: req.headers.get("origin"),
       hostHeader,
+      refererHeader: req.headers.get("referer"),
+      secFetchSite: req.headers.get("sec-fetch-site"),
     })
   ) {
     const forbidden = NextResponse.json(
