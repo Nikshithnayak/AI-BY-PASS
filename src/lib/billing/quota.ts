@@ -42,8 +42,7 @@ export interface BillingQuotaSummary {
     starter: {
       plan: "STARTER";
       name: string;
-      inr: string;
-      usdApprox: string;
+      usd: string;
       storageMb: number;
       retentionDays: number;
       limits: { images: number; videos: number; documents: number; audio: number };
@@ -51,27 +50,16 @@ export interface BillingQuotaSummary {
     pro: {
       plan: "PRO";
       name: string;
-      inr: string;
-      usdApprox: string;
+      usd: string;
       storageMb: number;
       retentionDays: number;
     };
   };
   gateways: {
-    youpiEnabled: boolean;
-    youpiPaymentMethod: "UPI" | "MANUAL_UPI";
-    youpiAmount: string;
-    youpiStarterAmount: string;
-    youpiProAmount: string;
-    youpiCurrency: string;
     stripeEnabled: boolean;
     stripePublishableKey?: string;
     stripeStarterUsd: string;
     stripeProUsd: string;
-    razorpayEnabled: boolean;
-    razorpayKeyId: string;
-    razorpayStarterAmount: string;
-    razorpayProAmount: string;
   };
 }
 
@@ -203,8 +191,7 @@ export async function getBillingAndQuotaSummary(
       starter: {
         plan: "STARTER",
         name: "Starter Creator",
-        inr: env.youpiStarterAmount,
-        usdApprox: "0.96",
+        usd: (env.stripeStarterAmountCents / 100).toFixed(2),
         storageMb: Math.round(env.starterWorkspaceStorageBytes / (1024 * 1024)),
         retentionDays: Math.round(env.proArchiveRetentionHours / 24),
         limits: {
@@ -217,27 +204,16 @@ export async function getBillingAndQuotaSummary(
       pro: {
         plan: "PRO",
         name: "Pro Unlimited",
-        inr: env.youpiProAmount,
-        usdApprox: "2.69",
+        usd: (env.stripeProAmountCents / 100).toFixed(2),
         storageMb: Math.round(env.proWorkspaceStorageBytes / (1024 * 1024)),
         retentionDays: Math.round(env.proArchiveRetentionHours / 24),
       },
     },
     gateways: {
-      youpiEnabled: env.youpiEnabled,
-      youpiPaymentMethod: env.youpiPaymentMethod,
-      youpiAmount: env.youpiProAmount,
-      youpiStarterAmount: env.youpiStarterAmount,
-      youpiProAmount: env.youpiProAmount,
-      youpiCurrency: env.youpiCurrency,
       stripeEnabled: env.stripeEnabled,
       stripePublishableKey: env.stripePublishableKey,
       stripeStarterUsd: (env.stripeStarterAmountCents / 100).toFixed(2),
       stripeProUsd: (env.stripeProAmountCents / 100).toFixed(2),
-      razorpayEnabled: env.razorpayEnabled,
-      razorpayKeyId: env.razorpayKeyId,
-      razorpayStarterAmount: (env.razorpayStarterPaise / 100).toFixed(2),
-      razorpayProAmount: (env.razorpayProPaise / 100).toFixed(2),
     },
   };
 }
@@ -511,7 +487,7 @@ export async function requirePaidFeature(
       {
         error: {
           code: "SUBSCRIPTION_REQUIRED",
-          message: `${featureLabel} is available on Starter (₹${summary.tiers.starter.inr} · ~$${summary.tiers.starter.usdApprox}/mo) and Pro Unlimited (₹${summary.tiers.pro.inr} · ~$${summary.tiers.pro.usdApprox}/mo).`,
+          message: `${featureLabel} is available on Starter ($${summary.tiers.starter.usd}/mo) and Pro Unlimited ($${summary.tiers.pro.usd}/mo).`,
           upgradeUrl: "/billing",
           billing: summary,
         },
@@ -552,8 +528,8 @@ export function quotaExceededResponse(
 
   const message =
     summary.plan === "STARTER"
-      ? `Starter monthly allowance reached (${used}/${limit} ${noun} this month). Upgrade to Pro Unlimited (₹${summary.tiers.pro.inr} · ~$${summary.tiers.pro.usdApprox}/mo via YouPI-PG UPI) for unlimited runs & 250 MB storage.`
-      : `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Starter (₹${summary.tiers.starter.inr} · ~$${summary.tiers.starter.usdApprox}/mo) or Pro Unlimited (₹${summary.tiers.pro.inr} · ~$${summary.tiers.pro.usdApprox}/mo via YouPI-PG UPI).`;
+      ? `Starter monthly allowance reached (${used}/${limit} ${noun} this month). Upgrade to Pro Unlimited ($${summary.tiers.pro.usd}/mo) for unlimited runs & 250 MB storage.`
+      : `Daily free limit reached (${used}/${limit} ${noun} today). Upgrade to Starter ($${summary.tiers.starter.usd}/mo) or Pro Unlimited ($${summary.tiers.pro.usd}/mo).`;
 
   return NextResponse.json(
     {

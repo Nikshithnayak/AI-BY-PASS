@@ -132,7 +132,7 @@ export function ArchiveView() {
       const json = await res.json();
       if (res.status === 402 || json?.error?.code === "SUBSCRIPTION_REQUIRED") {
         setError(
-          `${json?.error?.message || "Plan quota reached."} Upgrade to Starter (₹89 / ~$0.96) or Pro Unlimited (₹249 / ~$2.69).`
+          `${json?.error?.message || "Plan quota reached."} Upgrade to Starter ($0.96/mo) or Pro Unlimited ($2.69/mo).`
         );
         return;
       }
@@ -231,7 +231,7 @@ export function ArchiveView() {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
             <span>{error}</span>
             <Link href="/billing" className="font-semibold text-[#2563EB] underline">
-              Upgrade (Starter ₹89 · Pro ₹249)
+              Upgrade (Starter $0.96 · Pro $2.69)
             </Link>
           </div>
         ) : null}

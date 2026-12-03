@@ -240,68 +240,6 @@ export const env = {
     const n = Number(process.env.STARTER_MONTHLY_AUDIO_LIMIT || "20");
     return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 20;
   },
-  get youpiApiUrl(): string {
-    const raw =
-      process.env.YOUPI_API_URL?.trim() ||
-      process.env.BASE_PAYMENT_API_URL?.trim() ||
-      "";
-    return raw.replace(/\/+$/, "");
-  },
-  get youpiCheckoutUrl(): string {
-    const raw =
-      process.env.YOUPI_CHECKOUT_URL?.trim() ||
-      process.env.BASE_CHECKOUT_URL?.trim() ||
-      "";
-    return raw.replace(/\/+$/, "");
-  },
-  get youpiMerchantId(): string {
-    return process.env.YOUPI_MERCHANT_ID?.trim() || "";
-  },
-  get youpiMerchantKey(): string {
-    return (
-      process.env.YOUPI_MERCHANT_KEY?.trim() ||
-      process.env.YOUPI_MERCHANT_API_KEY?.trim() ||
-      ""
-    );
-  },
-  get youpiWebhookSecret(): string {
-    return process.env.YOUPI_WEBHOOK_SECRET?.trim() || "";
-  },
-  get youpiPaymentMethod(): "UPI" | "MANUAL_UPI" {
-    return process.env.YOUPI_PAYMENT_METHOD?.trim().toUpperCase() === "MANUAL_UPI"
-      ? "MANUAL_UPI"
-      : "UPI";
-  },
-  get youpiCurrency(): string {
-    return (process.env.YOUPI_CURRENCY?.trim() || "INR").toUpperCase();
-  },
-  get youpiStarterAmount(): string {
-    const raw = process.env.YOUPI_STARTER_AMOUNT?.trim() || "89.00";
-    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "89.00";
-  },
-  get youpiProAmount(): string {
-    const raw = process.env.YOUPI_PRO_AMOUNT?.trim() || "249.00";
-    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "249.00";
-  },
-  get youpiAmount(): string {
-    const raw = process.env.YOUPI_AMOUNT?.trim() || this.youpiProAmount;
-    return /^\d+(\.\d{1,2})?$/.test(raw) && Number(raw) > 0 ? raw : "249.00";
-  },
-  get youpiAcceptObservedSuccess(): boolean {
-    return (
-      process.env.YOUPI_ACCEPT_OBSERVED_SUCCESS?.trim().toLowerCase() === "true"
-    );
-  },
-  get youpiEnabled(): boolean {
-    if (process.env.YOUPI_ENABLED?.trim().toLowerCase() === "false") {
-      return false;
-    }
-    return Boolean(
-      this.youpiApiUrl &&
-      this.youpiMerchantId &&
-      (this.youpiMerchantKey || this.youpiWebhookSecret)
-    );
-  },
   get stripeSecretKey(): string {
     return process.env.STRIPE_SECRET_KEY?.trim() || "";
   },
@@ -331,26 +269,6 @@ export const env = {
   },
   get stripeEnabled(): boolean {
     return Boolean(this.stripeSecretKey);
-  },
-  get razorpayKeyId(): string {
-    return process.env.RAZORPAY_KEY_ID?.trim() || "";
-  },
-  get razorpayKeySecret(): string {
-    return process.env.RAZORPAY_KEY_SECRET?.trim() || "";
-  },
-  get razorpayWebhookSecret(): string {
-    return process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
-  },
-  get razorpayStarterPaise(): number {
-    const n = Number(process.env.RAZORPAY_STARTER_PAISE || "8900");
-    return Number.isFinite(n) && n >= 100 ? Math.floor(n) : 8900;
-  },
-  get razorpayProPaise(): number {
-    const n = Number(process.env.RAZORPAY_PRO_PAISE || "24900");
-    return Number.isFinite(n) && n >= 100 ? Math.floor(n) : 24900;
-  },
-  get razorpayEnabled(): boolean {
-    return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
   },
   get falKey(): string {
     return process.env.FAL_KEY?.trim() || "";

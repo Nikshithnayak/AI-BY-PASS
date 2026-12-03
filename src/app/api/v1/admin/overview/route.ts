@@ -4,19 +4,6 @@ import { isUnlimitedAdminEmail } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 
-interface ManualUtrClaim {
-  id: string;
-  userId: string;
-  email: string;
-  plan: "STARTER" | "PRO";
-  amount: string;
-  currency: string;
-  orderId: string | null;
-  paymentId: string | null;
-  utr: string;
-  submittedAt: string;
-}
-
 export async function GET() {
   const auth = await requireApiAuth();
   if (!auth.ok) return auth.response;
@@ -36,8 +23,6 @@ export async function GET() {
     recentUsers,
     recentFailedJobs,
     recentSubscriptions,
-    utrSubmittedLogs,
-    utrApprovedLogs,
     storageAgg,
     versionStorageAgg,
   ] = await Promise.all([
@@ -104,52 +89,9 @@ export async function GET() {
         user: { select: { email: true, name: true } },
       },
     }),
-    prisma.auditLog.findMany({
-      where: { action: "YOUPI_MANUAL_UTR_SUBMITTED" },
-      orderBy: { createdAt: "desc" },
-      take: 30,
-      select: { id: true, targetId: true, detailJson: true, createdAt: true },
-    }),
-    prisma.auditLog.findMany({
-      where: { action: "YOUPI_MANUAL_UTR_APPROVED" },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: { targetId: true, detailJson: true },
-    }),
     prisma.mediaAsset.aggregate({ _sum: { sizeBytes: true } }),
     prisma.mediaVersion.aggregate({ _sum: { sizeBytes: true } }),
   ]);
-
-  const approvedKeys = new Set<string>();
-  for (const row of utrApprovedLogs) {
-    if (row.targetId) approvedKeys.add(row.targetId);
-    try {
-      const parsed = JSON.parse(row.detailJson) as { paymentId?: string; orderId?: string };
-      if (parsed.paymentId) approvedKeys.add(parsed.paymentId);
-      if (parsed.orderId) approvedKeys.add(parsed.orderId);
-    } catch {}
-  }
-
-  const pendingManualUpi: ManualUtrClaim[] = [];
-  for (const row of utrSubmittedLogs) {
-    try {
-      const d = JSON.parse(row.detailJson) as Partial<ManualUtrClaim>;
-      const refKey = d.paymentId || row.targetId || d.orderId || row.id;
-      if (approvedKeys.has(refKey) || (d.orderId && approvedKeys.has(d.orderId))) continue;
-      pendingManualUpi.push({
-        id: row.id,
-        userId: d.userId || "",
-        email: d.email || "",
-        plan: d.plan === "STARTER" ? "STARTER" : "PRO",
-        amount: d.amount || (d.plan === "STARTER" ? env.youpiStarterAmount : env.youpiProAmount),
-        currency: d.currency || env.youpiCurrency,
-        orderId: d.orderId || null,
-        paymentId: d.paymentId || null,
-        utr: d.utr || "",
-        submittedAt: d.submittedAt || row.createdAt.toISOString(),
-      });
-    } catch {}
-  }
 
   const totalBytesStored =
     (storageAgg._sum.sizeBytes ?? 0) + (versionStorageAgg._sum.sizeBytes ?? 0);
@@ -161,9 +103,11 @@ export async function GET() {
       guestUsers,
       starterSubscribers,
       proSubscribers,
-      estimatedMonthlyInr:
-        starterSubscribers * Number(env.youpiStarterAmount) +
-        proSubscribers * Number(env.youpiProAmount),
+      estimatedMonthlyUsd: (
+        (starterSubscribers * env.stripeStarterAmountCents +
+          proSubscribers * env.stripeProAmountCents) /
+        100
+      ).toFixed(2),
       totalAssets: totalMediaAssets,
       totalMediaAssets,
       totalCleanVersions,
@@ -180,23 +124,24 @@ export async function GET() {
       r2Configured: Boolean(env.s3Endpoint && env.s3Bucket && env.s3AccessKeyId),
       emailDriver: env.emailProvider,
       googleOAuthEnabled: env.googleOAuthEnabled,
-      youpiEnabled: env.youpiEnabled,
-      youpiPaymentMethod: env.youpiPaymentMethod,
       stripeEnabled: env.stripeEnabled,
-      razorpayEnabled: env.razorpayEnabled,
       neuralInpaintEnabled: env.neuralInpaintEnabled,
     },
-    pendingManualUpi,
-    recentPayments: recentSubscriptions.map((sub) => ({
-      id: sub.id,
-      provider: sub.provider || "youpi-pg",
-      plan: sub.plan,
-      amount: sub.plan === "STARTER" ? env.youpiStarterAmount : env.youpiProAmount,
-      currency: env.youpiCurrency,
-      status: sub.status,
-      createdAt: sub.updatedAt.toISOString(),
-      user: sub.user,
-    })),
+    recentPayments: recentSubscriptions.map((sub) => {
+      const cents =
+        sub.amountUsdCents ||
+        (sub.plan === "STARTER" ? env.stripeStarterAmountCents : env.stripeProAmountCents);
+      return {
+        id: sub.id,
+        provider: sub.provider || "stripe",
+        plan: sub.plan,
+        amount: (cents / 100).toFixed(2),
+        currency: "USD",
+        status: sub.status,
+        createdAt: sub.updatedAt.toISOString(),
+        user: sub.user,
+      };
+    }),
     recentUsers,
     recentFailedJobs,
   });

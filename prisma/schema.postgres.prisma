@@ -290,7 +290,7 @@ model Subscription {
   plan                   String    @default("FREE") // FREE | STARTER | PRO
   pendingPlan            String?   // STARTER | PRO (most recent initiated checkout)
   status                 String    @default("INACTIVE") // INACTIVE | ACTIVE | PAST_DUE | CANCELED
-  provider               String?   // youpi-pg
+  provider               String?   // stripe | admin-unlimited
   providerCustomerId     String?
   providerSubscriptionId String?
   providerOrderId        String?

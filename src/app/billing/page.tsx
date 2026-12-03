@@ -11,9 +11,9 @@ import {
 
 const BILLING_FAQS = [
   {
-    question: "How does automatic payment confirmation and Stripe Invoicing work?",
+    question: "How fast does my plan activate after paying?",
     answer:
-      "Every payment via Stripe Checkout (Visa, Mastercard, Amex, Apple Pay, Google Pay, and Link) or Stripe Hosted Invoices is confirmed automatically by verified webhooks — zero manual UTR submission or admin approval required. Every purchase also generates a downloadable Stripe Invoice PDF.",
+      "Payments through Stripe Checkout confirm automatically via signed webhooks and activate Starter or Pro Unlimited immediately.",
   },
   {
     question: "How does storage retention differ between Free, Starter, and Pro?",
@@ -105,46 +105,15 @@ export default function BillingPage() {
 
         <header>
           <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Plans &amp; Billing (Instant Auto-Confirm &amp; Stripe Invoicing)
+            Plans &amp; Billing
           </h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">
             Start free with 2 images, 1 video, 2 audio tracks, and 2 documents per UTC day (50 MB
-            workspace · 48h auto-delete). Upgrade in seconds via Stripe Instant Checkout or
-            downloadable Stripe Invoices with automatic instant activation and zero manual review.
+            workspace · 48h auto-delete), or upgrade instantly via Stripe with automatic activation.
           </p>
         </header>
 
         <BillingView />
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
-          <h2 className="font-display text-sm font-bold text-slate-900">
-            Automatic Payment Gateways &amp; Invoicing Policy
-          </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <div>
-              <h3 className="font-semibold text-slate-900">Stripe Instant Checkout</h3>
-              <p className="mt-1 leading-relaxed text-slate-600">
-                Cards, Apple Pay, Google Pay, Link, and regional payment methods via Stripe
-                Checkout confirm automatically via webhook with zero manual UTR approval.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-900">Automated Stripe Invoicing</h3>
-              <p className="mt-1 leading-relaxed text-slate-600">
-                Every Checkout purchase issues a finalized PDF invoice, and businesses can generate
-                on-demand Hosted Stripe Invoices (PDF &amp; email) that auto-unlock plans when paid.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-900">Workspace Storage &amp; Auto-Delete</h3>
-              <p className="mt-1 leading-relaxed text-slate-600">
-                Free workspaces retain processed artifacts for 48 hours up to 50 MB. Starter
-                includes 150 MB storage and Pro includes 250 MB storage with 30-day archive
-                retention.
-              </p>
-            </div>
-          </div>
-        </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
           <h2 className="font-display text-sm font-bold text-slate-900">Billing FAQ</h2>

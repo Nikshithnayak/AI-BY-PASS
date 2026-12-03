@@ -3,7 +3,6 @@ import type Stripe from "stripe";
 import { apiError } from "@/lib/auth/api-guard";
 import {
   activateSubscriptionPlan,
-  fetchStripeInvoiceById,
   inferPaidPlanFromPayment,
   type PaidPlanChoice,
   recordStripeBillingAudit,
@@ -66,20 +65,10 @@ function resolvePlanFromStripeEvent(input: {
   pendingPlan?: string | null;
   amountCents?: number | null;
 }): PaidPlanChoice {
-  const meta = (input.metaPlan || "").trim().toUpperCase();
-  if (meta === "STARTER" || meta === "STARTER_MONTHLY") return "STARTER";
-  if (meta === "PRO" || meta === "PRO_MONTHLY") return "PRO";
-  if (
-    typeof input.amountCents === "number" &&
-    input.amountCents > 0 &&
-    Math.abs(input.amountCents - env.stripeStarterAmountCents) <
-      Math.abs(input.amountCents - env.stripeProAmountCents)
-  ) {
-    return "STARTER";
-  }
   return inferPaidPlanFromPayment({
     metaPlan: input.metaPlan,
     pendingPlan: input.pendingPlan,
+    amountCents: input.amountCents,
   });
 }
 
@@ -120,14 +109,12 @@ export async function POST(req: NextRequest) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as Stripe.Checkout.Session;
-      // Do not fulfill unpaid sessions (e.g., delayed-notification payment methods before settlement)
       if (session.payment_status === "unpaid") {
         break;
       }
 
       const customerId = extractId(session.customer);
       const paymentIntentId = extractId(session.payment_intent);
-      const invoiceId = extractId(session.invoice);
       const sub = await resolveUserFromStripeGraph({
         customerId,
         orderId: session.id,
@@ -152,14 +139,6 @@ export async function POST(req: NextRequest) {
           paymentId: paymentIntentId ?? session.id,
         });
 
-        let hostedInvoiceUrl: string | null = null;
-        let invoicePdf: string | null = null;
-        if (invoiceId && env.stripeEnabled) {
-          const inv = await fetchStripeInvoiceById(invoiceId).catch(() => null);
-          hostedInvoiceUrl = inv?.hosted_invoice_url ?? null;
-          invoicePdf = inv?.invoice_pdf ?? null;
-        }
-
         await recordStripeBillingAudit({
           userId,
           action: "STRIPE_PAYMENT_CONFIRMED",
@@ -173,9 +152,6 @@ export async function POST(req: NextRequest) {
                 ? (session.amount_total / 100).toFixed(2)
                 : null,
             paymentIntentId,
-            invoiceId,
-            hostedInvoiceUrl,
-            invoicePdf,
           },
         });
       }
@@ -205,125 +181,6 @@ export async function POST(req: NextRequest) {
           targetType: "checkout_session",
           targetId: session.id,
           detail: { eventType: event.type, status: session.payment_status },
-        });
-      }
-      break;
-    }
-
-    case "invoice.finalized": {
-      const inv = event.data.object as Stripe.Invoice;
-      const customerId = extractId(inv.customer);
-      const sub = await resolveUserFromStripeGraph({
-        customerId,
-        subscriptionId: extractId(inv.parent?.subscription_details?.subscription),
-        metaUserId:
-          inv.metadata?.userId ||
-          inv.parent?.subscription_details?.metadata?.userId ||
-          null,
-      });
-      const userId = sub?.userId || inv.metadata?.userId || null;
-      if (userId) {
-        await recordStripeBillingAudit({
-          userId,
-          action: "STRIPE_INVOICE_FINALIZED",
-          targetType: "invoice",
-          targetId: inv.id,
-          detail: {
-            invoiceId: inv.id,
-            number: inv.number ?? null,
-            status: inv.status ?? "open",
-            hostedInvoiceUrl: inv.hosted_invoice_url ?? null,
-            invoicePdf: inv.invoice_pdf ?? null,
-          },
-        });
-      }
-      break;
-    }
-
-    case "invoice.paid": {
-      const inv = event.data.object as Stripe.Invoice;
-      const customerId = extractId(inv.customer);
-      const subscriptionId = extractId(inv.parent?.subscription_details?.subscription);
-      const sub = await resolveUserFromStripeGraph({
-        customerId,
-        subscriptionId,
-        metaUserId:
-          inv.metadata?.userId ||
-          inv.parent?.subscription_details?.metadata?.userId ||
-          null,
-      });
-      const userId =
-        sub?.userId ||
-        inv.metadata?.userId ||
-        inv.parent?.subscription_details?.metadata?.userId ||
-        null;
-
-      if (userId) {
-        const plan = resolvePlanFromStripeEvent({
-          metaPlan:
-            inv.metadata?.plan || inv.parent?.subscription_details?.metadata?.plan,
-          pendingPlan: sub?.pendingPlan,
-          amountCents: inv.amount_paid || inv.total,
-        });
-
-        const firstPayment = inv.payments?.data?.[0]?.payment;
-        const paymentId =
-          extractId(firstPayment?.payment_intent) ||
-          extractId(firstPayment?.charge) ||
-          inv.id;
-
-        await activateSubscriptionPlan({
-          userId,
-          plan,
-          provider: "stripe",
-          customerId,
-          subscriptionId,
-          orderId: inv.id,
-          paymentId,
-        });
-
-        await recordStripeBillingAudit({
-          userId,
-          action: "STRIPE_INVOICE_PAID",
-          targetType: "invoice",
-          targetId: inv.id,
-          detail: {
-            invoiceId: inv.id,
-            number: inv.number ?? null,
-            plan,
-            amountPaidUsd: ((inv.amount_paid || inv.total || 0) / 100).toFixed(2),
-            hostedInvoiceUrl: inv.hosted_invoice_url ?? null,
-            invoicePdf: inv.invoice_pdf ?? null,
-          },
-        });
-      }
-      break;
-    }
-
-    case "invoice.payment_failed": {
-      const inv = event.data.object as Stripe.Invoice;
-      const sub = await resolveUserFromStripeGraph({
-        customerId: extractId(inv.customer),
-        subscriptionId: extractId(inv.parent?.subscription_details?.subscription),
-        metaUserId: inv.metadata?.userId || null,
-      });
-      if (sub) {
-        await prisma.subscription
-          .update({
-            where: { id: sub.id },
-            data: { status: "PAST_DUE" },
-          })
-          .catch(() => {});
-        await recordStripeBillingAudit({
-          userId: sub.userId,
-          action: "STRIPE_INVOICE_FAILED",
-          targetType: "invoice",
-          targetId: inv.id,
-          detail: {
-            invoiceId: inv.id,
-            number: inv.number ?? null,
-            hostedInvoiceUrl: inv.hosted_invoice_url ?? null,
-          },
         });
       }
       break;

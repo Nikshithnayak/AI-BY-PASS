@@ -258,7 +258,7 @@ export function StudioBar({
 
                 <Link
                   href="/billing"
-                  title="Quota & Plans (Starter ₹89 · Pro ₹249)"
+                  title="Quota & Plans (Starter $0.96 · Pro $2.69)"
                   className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono-tabular text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px] md:inline-flex ${authInfo.billing.isPro
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                     : authInfo.billing.plan === "STARTER"

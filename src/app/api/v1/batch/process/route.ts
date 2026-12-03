@@ -32,8 +32,8 @@ export async function POST(req: NextRequest) {
       402,
       "SUBSCRIPTION_REQUIRED",
       auth.ctx.user.plan === "STARTER"
-        ? "Starter accounts can batch up to 15 files at once. Upgrade to Pro Unlimited (₹249 · ~$2.69/mo) for 50-file bulk batches."
-        : "Free accounts can batch up to 3 files at once. Upgrade to Starter (₹89 · ~$0.96/mo) or Pro Unlimited (₹249 · ~$2.69/mo)."
+        ? "Starter accounts can batch up to 15 files at once. Upgrade to Pro Unlimited ($2.69/mo) for 50-file bulk batches."
+        : "Free accounts can batch up to 3 files at once. Upgrade to Starter ($0.96/mo) or Pro Unlimited ($2.69/mo)."
     );
   }
 

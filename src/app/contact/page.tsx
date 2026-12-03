@@ -67,7 +67,7 @@ export default function ContactPage() {
             Contact AI Content Remover
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-            Questions about UPI/Razorpay/Stripe subscriptions, workspace data deletion, security
+            Questions about Stripe subscriptions, workspace data deletion, security
             disclosures, or REST API keys go directly to the maintainer.
           </p>
 
@@ -86,7 +86,7 @@ export default function ContactPage() {
                 </a>
               </p>
               <p className="mt-1.5 text-slate-500">
-                Include your account email and UPI/Razorpay/Stripe order ID for billing inquiries.
+                Include your account email and Stripe order ID for billing inquiries.
               </p>
             </div>
 

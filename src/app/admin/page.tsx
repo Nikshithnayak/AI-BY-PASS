@@ -14,19 +14,6 @@ import {
 import { StudioBar } from "@/components/StudioBar";
 import { formatBytes } from "@/lib/format";
 
-interface ManualUtrClaim {
-  id: string;
-  userId: string;
-  email: string;
-  plan: "STARTER" | "PRO";
-  amount: string;
-  currency: string;
-  orderId: string | null;
-  paymentId: string | null;
-  utr: string;
-  submittedAt: string;
-}
-
 interface OverviewData {
   metrics: {
     registeredUsers: number;
@@ -39,12 +26,8 @@ interface OverviewData {
     totalBytesStored: number;
   };
   integrations?: {
-    youpiEnabled?: boolean;
-    youpiPaymentMethod?: string;
     stripeEnabled?: boolean;
-    razorpayEnabled?: boolean;
   };
-  pendingManualUpi?: ManualUtrClaim[];
   recentPayments: Array<{
     id: string;
     provider: string;
@@ -107,29 +90,18 @@ export default function AdminDashboardPage() {
 
   async function setPlan(
     userId: string,
-    plan: "FREE" | "STARTER" | "PRO",
-    claim?: { paymentId?: string | null; orderId?: string | null; utr?: string }
+    plan: "FREE" | "STARTER" | "PRO"
   ) {
     setBusyUserId(userId);
     setNotice(null);
     const res = await fetch("/api/v1/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userId,
-        plan,
-        ...(claim?.paymentId ? { paymentId: claim.paymentId } : {}),
-        ...(claim?.orderId ? { orderId: claim.orderId } : {}),
-        ...(claim?.utr ? { utr: claim.utr } : {}),
-      }),
+      body: JSON.stringify({ userId, plan }),
     });
     setBusyUserId(null);
     if (res.ok) {
-      setNotice(
-        claim?.utr
-          ? `Approved UTR ${claim.utr} and activated ${plan}!`
-          : `Updated plan to ${plan}.`
-      );
+      setNotice(`Updated plan to ${plan}.`);
       await loadAdmin(query);
     } else {
       const errJson = await res.json().catch(() => null);
@@ -238,26 +210,7 @@ export default function AdminDashboardPage() {
 
             {overview?.integrations ? (
               <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[11px] shadow-xs">
-                <span className="font-semibold text-slate-700">Payment Gateways:</span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                    overview.integrations.youpiEnabled
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-amber-50 text-amber-800"
-                  }`}
-                >
-                  YouPI-PG ({overview.integrations.youpiPaymentMethod || "UPI"}):{" "}
-                  {overview.integrations.youpiEnabled ? "Connected" : "Off"}
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                    overview.integrations.razorpayEnabled
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  Razorpay: {overview.integrations.razorpayEnabled ? "On" : "Off"}
-                </span>
+                <span className="font-semibold text-slate-700">Payment Gateway:</span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 font-semibold ${
                     overview.integrations.stripeEnabled
@@ -267,54 +220,6 @@ export default function AdminDashboardPage() {
                 >
                   Stripe: {overview.integrations.stripeEnabled ? "On" : "Off"}
                 </span>
-              </div>
-            ) : null}
-
-            {overview?.pendingManualUpi && overview.pendingManualUpi.length > 0 ? (
-              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-5 text-xs shadow-xs">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-sm font-bold text-slate-900">
-                      Pending Manual UPI Claims ({overview.pendingManualUpi.length})
-                    </h2>
-                    <p className="text-[11px] text-amber-900">
-                      Match the 12-digit UTR in your SBI UPI statement (`nikshithnayak6@oksbi`), then
-                      click Approve to activate Starter or Pro immediately.
-                    </p>
-                  </div>
-                </div>
-                <div className="divide-y divide-amber-200/70 rounded-xl border border-amber-200 bg-white">
-                  {overview.pendingManualUpi.map((claim) => (
-                    <div
-                      key={claim.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                    >
-                      <div>
-                        <p className="font-semibold text-slate-900">
-                          {claim.email || claim.userId} · {claim.plan} ({claim.currency} {claim.amount})
-                        </p>
-                        <p className="mt-0.5 font-mono-tabular text-[11px] text-slate-600">
-                          UTR: <strong className="text-slate-950">{claim.utr || "N/A"}</strong> · Order{" "}
-                          {claim.orderId || "-"} · {new Date(claim.submittedAt).toLocaleString()}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={!claim.userId || busyUserId === claim.userId}
-                        onClick={() =>
-                          void setPlan(claim.userId, claim.plan, {
-                            paymentId: claim.paymentId,
-                            orderId: claim.orderId,
-                            utr: claim.utr,
-                          })
-                        }
-                        className="rounded-lg bg-emerald-600 px-3.5 py-2 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                      >
-                        Approve &amp; Activate {claim.plan}
-                      </button>
-                    </div>
-                  ))}
-                </div>
               </div>
             ) : null}
 
@@ -396,7 +301,7 @@ export default function AdminDashboardPage() {
             {overview && overview.recentPayments.length > 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs">
                 <h2 className="font-display mb-3 text-sm font-bold text-slate-900">
-                  Recent Payments (YouPI-PG · Stripe · Razorpay)
+                  Recent Payments (Stripe)
                 </h2>
                 <div className="divide-y divide-slate-100">
                   {overview.recentPayments.map((p) => (

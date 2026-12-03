@@ -125,7 +125,7 @@ export default function DevelopersPage() {
             <code className="font-mono-tabular text-slate-800">
               Authorization: Bearer acr_live_...
             </code>{" "}
-            on Starter (₹89 / ~$0.96/mo) and Pro Unlimited (₹249 / ~$2.69/mo) plans.
+            on Starter ($0.96/mo) and Pro Unlimited ($2.69/mo) plans.
           </p>
         </header>
 

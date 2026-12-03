@@ -12,7 +12,6 @@ const AdminPlanUpdateSchema = z.object({
   plan: z.enum(["FREE", "STARTER", "PRO"]),
   paymentId: z.string().trim().optional(),
   orderId: z.string().trim().optional(),
-  utr: z.string().trim().optional(),
 }).refine((val) => Boolean(val.email || val.userId), {
   message: "Provide valid user email or userId.",
 });
@@ -138,12 +137,12 @@ export async function POST(req: NextRequest) {
   await activateSubscriptionPlan({
     userId: user.id,
     plan: parsed.data.plan,
-    provider: parsed.data.utr || parsed.data.paymentId ? "youpi-pg" : "admin-unlimited",
+    provider: "admin-unlimited",
     orderId: parsed.data.orderId,
     paymentId: parsed.data.paymentId,
   });
 
-  if (parsed.data.paymentId || parsed.data.orderId || parsed.data.utr) {
+  if (parsed.data.paymentId || parsed.data.orderId) {
     const workspace = await prisma.workspace.findFirst({
       where: { ownerId: user.id },
       select: { id: true },
@@ -153,7 +152,7 @@ export async function POST(req: NextRequest) {
         data: {
           workspaceId: workspace.id,
           userId: user.id,
-          action: "YOUPI_MANUAL_UTR_APPROVED",
+          action: "ADMIN_PLAN_UPDATED",
           targetType: "Subscription",
           targetId: parsed.data.paymentId || parsed.data.orderId || user.id,
           detailJson: JSON.stringify({
@@ -161,7 +160,6 @@ export async function POST(req: NextRequest) {
             plan: parsed.data.plan,
             paymentId: parsed.data.paymentId || null,
             orderId: parsed.data.orderId || null,
-            utr: parsed.data.utr || null,
           }),
         },
       });

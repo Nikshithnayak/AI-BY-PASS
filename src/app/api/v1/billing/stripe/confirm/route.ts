@@ -70,8 +70,6 @@ export async function POST(req: NextRequest) {
 
     const customerId = extractId(session.customer);
     const paymentId = extractId(session.payment_intent) ?? session.id ?? sessionId;
-    const invoiceObj =
-      session.invoice && typeof session.invoice === "object" ? session.invoice : null;
 
     const updated = await activateSubscriptionPlan({
       userId: auth.ctx.user.id,
@@ -88,8 +86,6 @@ export async function POST(req: NextRequest) {
       status: updated.status,
       provider: updated.provider,
       currentPeriodEnd: updated.currentPeriodEnd?.toISOString() ?? null,
-      invoiceUrl: invoiceObj?.hosted_invoice_url ?? null,
-      invoicePdf: invoiceObj?.invoice_pdf ?? null,
     });
   } catch (err) {
     return apiError(

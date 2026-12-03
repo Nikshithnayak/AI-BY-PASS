@@ -11,7 +11,7 @@ import {
 
 const TITLE = "Privacy Policy & Data Cleanup";
 const DESCRIPTION =
-  "Learn how AI Content Remover isolates uploaded files, runs 48-hour Free and 30-day Pro auto-cleanup, stores hashed rate limits, and verifies UPI orders.";
+  "Learn how AI Content Remover isolates uploaded files, runs 48-hour Free and 30-day Pro auto-cleanup, stores hashed rate limits, and verifies Stripe orders.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -96,16 +96,15 @@ export default function PrivacyPolicyPage() {
 
             <section className="space-y-1.5">
               <h2 className="font-display text-sm font-bold text-slate-900">
-                3. Quotas &amp; Billing (YouPI-PG, Razorpay &amp; Stripe)
+                3. Quotas &amp; Billing (Stripe)
               </h2>
               <p>
                 Free accounts track daily UTC usage counts and optional Guest Sandbox sessions track
                 per-IP trial limits cleanly. When upgrading to Starter or Pro Unlimited via{" "}
-                <strong>YouPI-PG</strong>, <strong>Razorpay</strong>, or <strong>Stripe</strong>,
-                payment checkout is handled directly by those gateways. AI Content Remover never
-                collects or stores credit card numbers, bank passwords, or UPI PINs—we store only
-                order IDs, payment session IDs, and subscription status verified via signed webhook
-                signatures.
+                <strong>Stripe</strong>, payment checkout is handled directly by Stripe. AI Content
+                Remover never collects or stores credit card numbers, bank passwords, or PINs—we
+                store only checkout session IDs, customer IDs, and subscription status verified via
+                signed Stripe webhook signatures.
               </p>
             </section>
 
@@ -116,8 +115,8 @@ export default function PrivacyPolicyPage() {
                 <p>
                 We do not sell or share your uploaded media or account records with third-party
                 advertisers. Free accounts receive 50 MB of workspace storage and archived media is
-                automatically deleted every 48 hours. Starter subscribers (₹89/mo · ~$0.96) receive
-                150 MB and Pro subscribers (₹249/mo · ~$2.69) receive 250 MB of workspace storage
+                automatically deleted every 48 hours. Starter subscribers ($0.96/mo) receive
+                150 MB and Pro subscribers ($2.69/mo) receive 250 MB of workspace storage
                 with 1-month (30-day) automatic retention. Only one account is allowed per
                 IP address or device (verified using salted cryptographic hashes), and you may
                 manually clear your files at any time from Settings.

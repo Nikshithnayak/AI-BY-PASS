@@ -79,8 +79,8 @@ function RegisterForm() {
               Create your studio account
             </h1>
             <p className="text-xs text-slate-500">
-              Free tier: 2 images, 2 docs, 2 audio &amp; 1 video/day (50 MB / 48h) · Starter ₹89
-              (~$0.96/mo) · Pro ₹249 (~$2.69/mo) unlimited.
+              Free tier: 2 images, 2 docs, 2 audio &amp; 1 video/day (50 MB / 48h) · Starter
+              $0.96/mo · Pro $2.69/mo unlimited.
             </p>
           </div>
         </div>

@@ -19,28 +19,28 @@ const CAPABILITY_ROWS = [
     category: "Images (PNG, JPG, WebP)",
     signalsRemoved: "Gemini corner stars, PNG prompts (ComfyUI/A1111), OpenAI C2PA, EXIF & GPS",
     bonusTools: "Watermark Remover + HD Image Enhance + IMG → MP4 (Paid)",
-    quota: "2/day Free · 20/mo ₹89 · Unlimited ₹249",
+    quota: "2/day Free · 20/mo $0.96 · Unlimited $2.69",
     href: "/ai-image-remover",
   },
   {
     category: "Videos & Reels (MP4, MOV, WebM)",
     signalsRemoved: "Corner logos (Veo/Sora/Kling), H.264/HEVC SEI NALs, QuickTime GPS atoms",
     bonusTools: "Corner Delogo + HD & 4K 60fps Video Boost (Paid)",
-    quota: "1/day Free · 10/mo ₹89 · Unlimited ₹249",
+    quota: "1/day Free · 10/mo $0.96 · Unlimited $2.69",
     href: "/ai-video-cleaner",
   },
   {
     category: "Music & Voice (MP3, WAV, M4A, OGG, FLAC)",
     signalsRemoved: "ID3/Vorbis/MP4 generator tags (ElevenLabs, Suno, Udio) + >18.5 kHz band",
     bonusTools: "Lossy/Lossless export (MP3, WAV, M4A, OGG, FLAC)",
-    quota: "2/day Free · 20/mo ₹89 · Unlimited ₹249",
+    quota: "2/day Free · 20/mo $0.96 · Unlimited $2.69",
     href: "/ai-audio-cleaner",
   },
   {
     category: "Documents & PPTX (PDF, DOCX, PPTX)",
     signalsRemoved: "Zero-width Unicode (U+200B/TAG), homoglyphs, w:rsid trails, PPTX notes",
     bonusTools: "Real ATS Resume Readiness Audit + AI Cliché Check",
-    quota: "2/day Free · 20/mo ₹89 · Unlimited ₹249",
+    quota: "2/day Free · 20/mo $0.96 · Unlimited $2.69",
     href: "/resume-pdf-ai-remover",
   },
 ];
@@ -316,9 +316,9 @@ export function SeoLandingSection() {
             <p className="text-pretty-body mt-2 text-xs leading-relaxed text-slate-600">
               Unlike opaque rewriters, <strong>AI CONTENT REMOVER</strong> audits actual file chunks,
               SEI streams, Unicode characters, and corner regions before and after cleaning. Free
-              accounts include 50 MB workspace storage (48h auto-delete); Starter (₹89 / ~$0.96/mo)
+              accounts include 50 MB workspace storage (48h auto-delete); Starter ($0.96/mo)
               unlocks 20 images + 10 videos + 20 audio + 20 docs, Watermark Remover &amp; HD/4K Boost
-              (150 MB); Pro Unlimited (₹249 / ~$2.69/mo) unlocks unlimited runs &amp; 250 MB (30-day
+              (150 MB); Pro Unlimited ($2.69/mo) unlocks unlimited runs &amp; 250 MB (30-day
               retention).
             </p>
             <div className="mt-4">

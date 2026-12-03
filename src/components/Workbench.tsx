@@ -1328,8 +1328,8 @@ export function Workbench() {
                 )}
 
                 <p className="mt-3 text-center text-[11px] font-medium text-slate-500">
-                  Instant Guest Trial · Starter ₹89 (~$0.96/mo): 20 IMG + 10 VID + Watermark &amp;
-                  4K · Pro ₹249 (~$2.69/mo): Unlimited &amp; 250 MB
+                  Instant Guest Trial · Starter $0.96/mo: 20 IMG + 10 VID + Watermark &amp;
+                  4K · Pro $2.69/mo: Unlimited &amp; 250 MB
                 </p>
               </div>
 
@@ -1456,7 +1456,7 @@ export function Workbench() {
                     href="/billing"
                     className="font-semibold text-[#2563EB] hover:underline"
                   >
-                    Starter ₹89 · Pro ₹249 →
+                    Starter $0.96 · Pro $2.69 →
                   </Link>
                 </div>
               </div>
@@ -2404,7 +2404,7 @@ export function Workbench() {
                           href="/billing"
                           className="block text-[10px] font-medium text-amber-700 hover:underline"
                         >
-                          Included in Starter (₹89) &amp; Pro (₹249) →
+                          Included in Starter ($0.96) &amp; Pro ($2.69) →
                         </Link>
                       ) : null}
                     </div>
@@ -2455,7 +2455,7 @@ export function Workbench() {
                           href="/billing"
                           className="block text-[10px] font-medium text-amber-700 hover:underline"
                         >
-                          Included in Starter (₹89) &amp; Pro (₹249) →
+                          Included in Starter ($0.96) &amp; Pro ($2.69) →
                         </Link>
                       ) : null}
                     </div>
@@ -3198,8 +3198,8 @@ export function Workbench() {
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
               Free accounts include 2 images, 1 video, 2 audio, and 2 docs per day with 50 MB
-              storage (48h auto-delete). Starter (₹89 / ~$0.96/mo) unlocks 20 images, 10 videos,
-              Watermark Remover &amp; 4K Boost. Pro (₹249 / ~$2.69/mo) gives 250 MB storage &amp;
+              storage (48h auto-delete). Starter ($0.96/mo) unlocks 20 images, 10 videos,
+              Watermark Remover &amp; 4K Boost. Pro ($2.69/mo) gives 250 MB storage &amp;
               unlimited scrubs.
             </p>
             <div className="mt-5 flex flex-col gap-2">
@@ -3248,8 +3248,8 @@ export function Workbench() {
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {userPlan === "STARTER"
-                  ? "Upgrade to Pro Unlimited (₹249 / ~$2.69)"
-                  : "See Starter (₹89 / ~$0.96) & Pro (₹249 / ~$2.69)"}
+                  ? "Upgrade to Pro Unlimited ($2.69/mo)"
+                  : "See Starter ($0.96/mo) & Pro ($2.69/mo)"}
               </Link>
               {userPlan === "FREE" ? (
                 <Link

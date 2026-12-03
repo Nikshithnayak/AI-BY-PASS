@@ -10,7 +10,7 @@ export async function GET() {
     "",
     "> Dedicated browser studio for removing AI watermarks, C2PA tags, H.264/HEVC SEI atoms, ElevenLabs/Suno voice watermarks, and PDF/DOCX/PPTX Unicode watermarks, plus HD and 4K 60fps enhancement.",
     "",
-    "Plans: Free ($0, 50 MB storage, 48h auto-delete, daily limits, no AI Enhance/Watermark Remover); Starter (INR 89 / ~$0.96/mo, 20 images + 10 videos + 20 audio + 20 docs, Gemini & video watermark remover + HD/4K boost, 150 MB); Pro Unlimited (INR 249 / ~$2.69/mo, unlimited cleaning & 4K 60fps enhancers, 250 MB storage, 30-day retention).",
+    "Plans: Free ($0, 50 MB storage, 48h auto-delete, daily limits, no AI Enhance/Watermark Remover); Starter ($0.96/mo, 20 images + 10 videos + 20 audio + 20 docs, Gemini & video watermark remover + HD/4K boost, 150 MB); Pro Unlimited ($2.69/mo, unlimited cleaning & 4K 60fps enhancers, 250 MB storage, 30-day retention).",
     "",
     "## Cleaning & Enhancement Tools",
     `- [Studio Workbench](${siteUrl}/): Upload Images, MP4/MOV/WebM Videos, MP3/WAV/M4A Audio, or PDF/DOCX/PPTX Resumes to audit AI Risk Score and clean in one click`,
@@ -33,7 +33,7 @@ export async function GET() {
     `- [Developer REST API](${siteUrl}/developers): Bearer acr_live_* API documentation & text-cleaning endpoint`,
     `- [Full LLMs Documentation](${siteUrl}/llms-full.txt): Extended technical specification, FAQs, and JSON catalog`,
     `- [Agentic JSON Tool Catalog](${siteUrl}/.well-known/ai-catalog.json): Machine-readable tool discovery schema`,
-    `- [Plans & Billing](${siteUrl}/billing): Compare Free ($0, 50 MB / 48h), Starter (₹89 · ~$0.96/mo, 150 MB), and Pro Unlimited (₹249 · ~$2.69/mo, 250 MB / 30-day retention)`,
+    `- [Plans & Billing](${siteUrl}/billing): Compare Free ($0, 50 MB / 48h), Starter ($0.96/mo, 150 MB), and Pro Unlimited ($2.69/mo, 250 MB / 30-day retention)`,
     `- [Privacy Policy](${siteUrl}/privacy-policy): Automatic purge rules, isolated workspaces, and hashed abuse-prevention policy`,
     `- [Terms of Service](${siteUrl}/terms): Acceptable use and ownership terms`,
   ];

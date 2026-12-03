@@ -11,7 +11,7 @@ import {
 
 const TITLE = "Terms of Service & Fair Usage";
 const DESCRIPTION =
-  "Read the AI Content Remover Terms of Service covering honest metadata stripping scope, Free 50 MB and Pro 250 MB quotas, and YouPI-PG/Razorpay/Stripe billing.";
+  "Read the AI Content Remover Terms of Service covering honest metadata stripping scope, Free 50 MB and Pro 250 MB quotas, and Stripe billing.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -84,8 +84,8 @@ export default function TermsOfServicePage() {
                 Free accounts include up to 2 image scrubs/exports, 2 document cleans, 2 audio
                 cleans, and 1 video render per UTC day, 50 MB of workspace storage, and automatic
                 deletion every 48 hours (excluding AI Enhance &amp; Visible Watermark Removal).
-                Starter subscribers (₹89/mo · ~$0.96) receive 20 images, 10 videos, 20 docs, 20 audio
-                tracks/mo, 150 MB storage &amp; AI enhancers. Pro subscribers (₹249/mo · ~$2.69)
+                Starter subscribers ($0.96/mo) receive 20 images, 10 videos, 20 docs, 20 audio
+                tracks/mo, 150 MB storage &amp; AI enhancers. Pro subscribers ($2.69/mo)
                 receive 250 MB of workspace storage, 1-month (30-day) retention, priority queue
                 processing, and unlimited usage. Only one account may be created per IP address or
                 device.
@@ -94,12 +94,12 @@ export default function TermsOfServicePage() {
 
             <section className="space-y-1.5">
               <h2 className="font-display text-sm font-bold text-slate-900">
-                3. Subscriptions &amp; UPI Payments (YouPI-PG)
+                3. Subscriptions &amp; Payments (Stripe)
               </h2>
               <p>
-                Starter (₹89/mo · ~$0.96) and Pro Unlimited (₹249/mo · ~$2.69) activate for a 30-day
-                period upon confirmed payment through <strong>YouPI-PG</strong>. Access activates once
-                payment is reconciled/confirmed by the payment gateway webhook or server-side
+                Starter ($0.96/mo) and Pro Unlimited ($2.69/mo) activate for a 30-day
+                period upon confirmed payment through <strong>Stripe</strong>. Access activates
+                automatically once payment is confirmed by the Stripe webhook or server-side session
                 verification on{" "}
                 <Link href="/billing" className="font-semibold text-[#2563EB] hover:underline">
                   Plans &amp; Billing

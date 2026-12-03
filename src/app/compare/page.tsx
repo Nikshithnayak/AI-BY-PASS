@@ -204,8 +204,7 @@ export default function ComparePage() {
               Try Guest Trial or Instant Text Cleaner Right Now
             </h2>
             <p className="mt-1 text-xs text-slate-600">
-              Starter is ₹89 (~$0.96/mo) and Pro Unlimited is ₹249 (~$2.69/mo) via YouPI-PG UPI,
-              Razorpay, or Stripe.
+              Starter is $0.96/mo and Pro Unlimited is $2.69/mo via instant Stripe Checkout.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">

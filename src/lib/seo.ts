@@ -166,7 +166,7 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     faqs: [
       {
         question: "How long are uploaded videos stored?",
-        answer: "Free workspace archives are deleted automatically after 48 hours. Starter (₹89 · ~$0.96/mo) includes 150 MB & Pro Unlimited (₹249 · ~$2.69/mo) includes 250 MB storage, 250 MB video uploads, and 1-month retention.",
+        answer: "Free workspace archives are deleted automatically after 48 hours. Starter ($0.96/mo) includes 150 MB & Pro Unlimited ($2.69/mo) includes 250 MB storage, 250 MB video uploads, and 1-month retention.",
       },
       {
         question: "Can I extract a thumbnail or image from my video?",
@@ -338,7 +338,7 @@ export const TOOL_HUBS: ToolHubConfig[] = [
       },
       {
         question: "What storage limits apply to conversions?",
-        answer: "Free accounts include 50 MB workspace storage (48h auto-delete); Starter (₹89 · ~$0.96/mo) includes 150 MB & Pro Unlimited (₹249 · ~$2.69/mo) unlocks 250 MB storage, 30-day retention & priority queue.",
+        answer: "Free accounts include 50 MB workspace storage (48h auto-delete); Starter ($0.96/mo) includes 150 MB & Pro Unlimited ($2.69/mo) unlocks 250 MB storage, 30-day retention & priority queue.",
       },
     ],
   },
@@ -521,7 +521,7 @@ export const LANDING_FAQS = [
   {
     question: "Can AI CONTENT REMOVER remove visible Gemini stars and video corner watermarks?",
     answer:
-      "Yes. Starter (₹89 · ~$0.96/mo) and Pro Unlimited (₹249 · ~$2.69/mo) unlock the Visible Watermark Remover for Gemini corner stars, video corner badges, and custom regions using boundary-guided harmonic pixel reconstruction on images and temporal delogo + grain/SEI sanitization on videos.",
+      "Yes. Starter ($0.96/mo) and Pro Unlimited ($2.69/mo) unlock the Visible Watermark Remover for Gemini corner stars, video corner badges, and custom regions using boundary-guided harmonic pixel reconstruction on images and temporal delogo + grain/SEI sanitization on videos.",
   },
   {
     question: "Why do AI images and videos still get flagged after cropping or renaming?",
@@ -544,9 +544,9 @@ export const LANDING_FAQS = [
       "Every file runs inside an isolated workspace accessible only via your authenticated session or signed URLs. Free tier workspaces (50 MB) automatically purge files after 48 hours, while Starter (150 MB) and Pro Unlimited (250 MB) retain archives for 30 days, and you can delete files anytime.",
   },
   {
-    question: "What do the Free, Starter (₹89), and Pro Unlimited (₹249) plans include?",
+    question: "What do the Free, Starter ($0.96/mo), and Pro Unlimited ($2.69/mo) plans include?",
     answer:
-      "Free gives 50 MB storage (48h auto-delete) plus daily trial limits (without AI Enhance or Visible Watermark Removal). Starter (₹89 / ~$0.96/mo) includes 20 images + 10 videos + 20 music/voice + 20 docs/mo with Watermark Removal & HD/4K Boost (150 MB). Pro Unlimited (₹249 / ~$2.69/mo) gives unlimited usage, 250 MB storage, 1-month retention, and bulk ZIP exports.",
+      "Free gives 50 MB storage (48h auto-delete) plus daily trial limits (without AI Enhance or Visible Watermark Removal). Starter ($0.96/mo) includes 20 images + 10 videos + 20 music/voice + 20 docs/mo with Watermark Removal & HD/4K Boost (150 MB). Pro Unlimited ($2.69/mo) gives unlimited usage, 250 MB storage, 1-month retention, and bulk ZIP exports.",
   },
   {
     question: "What are the honest technical limits of AI content removal?",
@@ -643,14 +643,14 @@ export function buildHomepageJsonLd() {
           },
           {
             "@type": "Offer",
-            name: "Starter Plan (INR 89/mo)",
+            name: "Starter Plan ($0.96/mo)",
             price: "0.96",
             priceCurrency: "USD",
             description: "20 images + 10 videos + 20 music/voice + 20 docs/mo, Watermark Remover & HD/4K Boost, 150 MB",
           },
           {
             "@type": "Offer",
-            name: "Pro Unlimited (INR 249/mo)",
+            name: "Pro Unlimited ($2.69/mo)",
             price: "2.69",
             priceCurrency: "USD",
             description: "Unlimited cleaning, watermark removal & 4K 60fps Boost, 250 MB storage, 30-day retention & priority queue",

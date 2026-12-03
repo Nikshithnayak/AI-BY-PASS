@@ -10,8 +10,7 @@ export async function GET() {
     starter: {
       plan: "STARTER",
       name: "Starter Creator",
-      inr: env.youpiStarterAmount,
-      usdApprox: "0.96",
+      usd: (env.stripeStarterAmountCents / 100).toFixed(2),
       storageMb: Math.round(env.starterWorkspaceStorageBytes / (1024 * 1024)),
       retentionDays: Math.round(env.proArchiveRetentionHours / 24),
       limits: {
@@ -24,8 +23,7 @@ export async function GET() {
     pro: {
       plan: "PRO",
       name: "Pro Unlimited",
-      inr: env.youpiProAmount,
-      usdApprox: "2.69",
+      usd: (env.stripeProAmountCents / 100).toFixed(2),
       storageMb: Math.round(env.proWorkspaceStorageBytes / (1024 * 1024)),
       retentionDays: Math.round(env.proArchiveRetentionHours / 24),
     },

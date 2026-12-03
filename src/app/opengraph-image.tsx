@@ -65,8 +65,8 @@ export default function OpenGraphImage() {
           }}
         >
           <span>• Free 50 MB</span>
-          <span>• Starter ₹89 (~$0.96)</span>
-          <span>• Pro Unlimited ₹249 (~$2.69)</span>
+          <span>• Starter $0.96/mo</span>
+          <span>• Pro Unlimited $2.69/mo</span>
         </div>
       </div>
     ),

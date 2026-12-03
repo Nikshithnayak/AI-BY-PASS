@@ -143,7 +143,7 @@ export function DeveloperKeysClient() {
               href="/billing"
               className="rounded-lg bg-amber-50 px-3 py-1.5 font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
             >
-              Upgrade to Starter (₹89) or Pro (₹249) to create keys →
+              Upgrade to Starter ($0.96/mo) or Pro ($2.69/mo) to create keys →
             </Link>
           ) : null}
         </div>

@@ -94,7 +94,7 @@ async function pollJob(baseUrl: string, cookie: string, jobId: string, maxTries 
   return job;
 }
 
-describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & YouPI-PG E2E Flow", () => {
+describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Stripe E2E Flow", () => {
   const port = 3199;
   const baseUrl = `http://127.0.0.1:${port}`;
   let serverProc: ChildProcess | null = null;
