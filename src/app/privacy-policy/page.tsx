@@ -90,10 +90,10 @@ export default function PrivacyPolicyPage() {
                 Images and videos you upload are stored in your private workspace storage solely to
                 inspect EXIF/XMP/PNG/MP4 metadata, scrub personal tags, and render exports requested
                 by you. Original and processed files are isolated to your workspace and served only
-                via authenticated routes or short-lived signed URLs. You can delete individual assets
-                in the <Link href="/library" className="font-semibold text-[#2563EB] hover:underline">Archive</Link>{" "}
-                or wipe your workspace media at any time in{" "}
-                <Link href="/settings" className="font-semibold text-[#2563EB] hover:underline">Settings</Link>.
+                via authenticated routes or short-lived signed URLs. Once signed in, you can delete
+                individual assets in the Archive (<code className="font-mono-tabular">/library</code>)
+                or wipe your workspace media at any time in Settings (
+                <code className="font-mono-tabular">/settings</code>).
               </p>
             </section>
 
