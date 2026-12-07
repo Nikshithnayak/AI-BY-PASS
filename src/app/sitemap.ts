@@ -37,6 +37,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       "weekly",
       0.92
     ),
+    makeEntry(
+      siteUrl,
+      "/tools/unicode-text-cleaner",
+      ROUTE_LAST_MODIFIED.unicodeTextCleaner,
+      "weekly",
+      0.9
+    ),
+    makeEntry(
+      siteUrl,
+      "/tools/video-metadata-checker",
+      ROUTE_LAST_MODIFIED.videoMetadataChecker,
+      "weekly",
+      0.9
+    ),
     ...TOOL_HUBS.map((hub) =>
       makeEntry(siteUrl, `/${hub.slug}`, hub.lastModified, "weekly", 0.9)
     ),

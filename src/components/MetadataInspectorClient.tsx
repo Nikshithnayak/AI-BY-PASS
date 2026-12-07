@@ -17,6 +17,7 @@ import {
   Type,
   UploadCloud,
 } from "lucide-react";
+import { inspectUnicodeText } from "@/lib/client-forensics";
 
 interface ChunkFinding {
   id: string;
@@ -33,38 +34,6 @@ interface ImageInspectionResult {
   height: number | null;
   findings: ChunkFinding[];
 }
-
-interface TextInspectionResult {
-  cleaned: string;
-  zeroWidthCount: number;
-  unicodeTagCount: number;
-  homoglyphCount: number;
-  examples: string[];
-}
-
-const HOMOGLYPH_MAP: Record<string, string> = {
-  "\u0410": "A",
-  "\u0412": "B",
-  "\u0415": "E",
-  "\u041A": "K",
-  "\u041C": "M",
-  "\u041D": "H",
-  "\u041E": "O",
-  "\u0420": "P",
-  "\u0421": "C",
-  "\u0422": "T",
-  "\u0425": "X",
-  "\u0430": "a",
-  "\u0435": "e",
-  "\u043E": "o",
-  "\u0440": "p",
-  "\u0441": "c",
-  "\u0443": "y",
-  "\u0445": "x",
-};
-
-const INVISIBLE_RE =
-  /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD\u202F]/g;
 
 function readUint32BE(b: Uint8Array, offset: number): number {
   return (
@@ -285,39 +254,6 @@ function inspectBytes(b: Uint8Array, fileName: string): ImageInspectionResult {
   };
 }
 
-function inspectText(input: string): TextInspectionResult {
-  let zeroWidthCount = 0;
-  let unicodeTagCount = 0;
-  let homoglyphCount = 0;
-  const examples: string[] = [];
-
-  let cleaned = "";
-  for (const ch of input) {
-    const cp = ch.codePointAt(0) ?? 0;
-    if (cp >= 0xe0000 && cp <= 0xe007f) {
-      unicodeTagCount++;
-      if (examples.length < 8) examples.push(`U+${cp.toString(16).toUpperCase()} (Tag)`);
-      continue;
-    }
-    if (new RegExp(INVISIBLE_RE.source).test(ch)) {
-      zeroWidthCount++;
-      if (examples.length < 8) examples.push(`U+${cp.toString(16).toUpperCase()} (Invisible)`);
-      continue;
-    }
-    if (HOMOGLYPH_MAP[ch]) {
-      homoglyphCount++;
-      if (examples.length < 8) {
-        examples.push(`U+${cp.toString(16).toUpperCase()} "${ch}" -> "${HOMOGLYPH_MAP[ch]}"`);
-      }
-      cleaned += HOMOGLYPH_MAP[ch];
-      continue;
-    }
-    cleaned += ch;
-  }
-
-  return { cleaned, zeroWidthCount, unicodeTagCount, homoglyphCount, examples };
-}
-
 export function MetadataInspectorClient() {
   const [tab, setTab] = useState<"image" | "text">("image");
   const [imgFile, setImgFile] = useState<File | null>(null);
@@ -332,7 +268,7 @@ export function MetadataInspectorClient() {
   );
   const [copied, setCopied] = useState(false);
 
-  const textResult = inspectText(rawText);
+  const textResult = inspectUnicodeText(rawText);
 
   useEffect(() => {
     return () => {

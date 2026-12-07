@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { formatBytes } from "@/lib/format";
 
@@ -9,6 +10,14 @@ export interface WatermarkOverlayBox {
   yPct: number;
   wPct: number;
   hPct: number;
+}
+
+function isDynamicImageSrc(src: string): boolean {
+  return (
+    src.startsWith("/api/") ||
+    src.startsWith("blob:") ||
+    src.startsWith("data:")
+  );
 }
 
 export function CanvasCompare({
@@ -40,6 +49,7 @@ export function CanvasCompare({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const containerRectRef = useRef<DOMRect | null>(null);
   const [splitPct, setSplitPct] = useState(50);
   const [dragging, setDragging] = useState(false);
   const [imgBox, setImgBox] = useState<{
@@ -49,34 +59,60 @@ export function CanvasCompare({
     height: number;
   } | null>(null);
 
-  function syncImageBox() {
-    const cont = containerRef.current;
-    const img = imgRef.current;
-    if (!cont || !img) return;
-    const contRect = cont.getBoundingClientRect();
-    const imgRect = img.getBoundingClientRect();
-    if (imgRect.width <= 0 || imgRect.height <= 0) return;
-    setImgBox({
-      left: imgRect.left - contRect.left,
-      top: imgRect.top - contRect.top,
-      width: imgRect.width,
-      height: imgRect.height,
+  const hasWatermarkOverlay = Boolean(watermarkOverlay);
+
+  const scheduleSyncImageBox = useCallback(() => {
+    if (!hasWatermarkOverlay) return;
+    requestAnimationFrame(() => {
+      const cont = containerRef.current;
+      const img = imgRef.current;
+      if (!cont || !img) return;
+      const contRect = cont.getBoundingClientRect();
+      containerRectRef.current = contRect;
+      const imgRect = img.getBoundingClientRect();
+      if (imgRect.width <= 0 || imgRect.height <= 0) return;
+      setImgBox({
+        left: imgRect.left - contRect.left,
+        top: imgRect.top - contRect.top,
+        width: imgRect.width,
+        height: imgRect.height,
+      });
     });
-  }
+  }, [hasWatermarkOverlay]);
 
   useEffect(() => {
-    syncImageBox();
     const el = containerRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const obs = new ResizeObserver(() => syncImageBox());
+    if (!el) return;
+    let rafId = 0;
+    if (hasWatermarkOverlay) {
+      rafId = requestAnimationFrame(() => scheduleSyncImageBox());
+    }
+    if (typeof ResizeObserver === "undefined") {
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
+    const obs = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        containerRectRef.current = el.getBoundingClientRect();
+      }
+      if (hasWatermarkOverlay) {
+        scheduleSyncImageBox();
+      }
+    });
     obs.observe(el);
-    return () => obs.disconnect();
-  }, [originalSrc, processedSrc, mode]);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      obs.disconnect();
+    };
+  }, [originalSrc, processedSrc, mode, hasWatermarkOverlay, scheduleSyncImageBox]);
 
   function updateFromClientX(clientX: number) {
     const el = containerRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = containerRectRef.current ?? el.getBoundingClientRect();
+    containerRectRef.current = rect;
     if (rect.width <= 0) return;
     const pct = ((clientX - rect.left) / rect.width) * 100;
     setSplitPct(Math.max(2, Math.min(98, Math.round(pct))));
@@ -85,6 +121,7 @@ export function CanvasCompare({
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (!processedSrc || mode !== "split") return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    containerRectRef.current = containerRef.current?.getBoundingClientRect() ?? null;
     setDragging(true);
     updateFromClientX(e.clientX);
   }
@@ -102,13 +139,9 @@ export function CanvasCompare({
   }
 
   const effectiveMode = !processedSrc ? "original" : mode;
-  const imgPerfProps = {
-    width,
-    height,
-    loading: (priority ? "eager" : "lazy") as "eager" | "lazy",
-    decoding: (priority ? "sync" : "async") as "sync" | "async",
-    ...(priority ? { fetchPriority: "high" as const } : {}),
-  };
+  const imgWidth = width ?? 960;
+  const imgHeight = height ?? 600;
+  const commonSizes = "(max-width: 640px) calc(100vw - 56px), 491px";
 
   return (
     <div className="studio-dot-backdrop relative flex h-full w-full items-center justify-center overflow-hidden p-4 sm:p-6">
@@ -117,6 +150,15 @@ export function CanvasCompare({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        role={processedSrc && effectiveMode === "split" ? "slider" : undefined}
+        aria-label={
+          processedSrc && effectiveMode === "split"
+            ? "Before and after image comparison slider"
+            : undefined
+        }
+        aria-valuemin={processedSrc && effectiveMode === "split" ? 2 : undefined}
+        aria-valuemax={processedSrc && effectiveMode === "split" ? 98 : undefined}
+        aria-valuenow={processedSrc && effectiveMode === "split" ? splitPct : undefined}
         tabIndex={processedSrc && effectiveMode === "split" ? 0 : undefined}
         onKeyDown={(e) => {
           if (!processedSrc || effectiveMode !== "split") return;
@@ -127,34 +169,52 @@ export function CanvasCompare({
           }`}
       >
         {effectiveMode === "original" ? (
-          <img
+          <Image
             ref={imgRef}
-            onLoad={syncImageBox}
+            onLoad={scheduleSyncImageBox}
             src={originalSrc}
             alt={originalAlt}
-            {...imgPerfProps}
+            width={imgWidth}
+            height={imgHeight}
+            sizes={commonSizes}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            unoptimized={isDynamicImageSrc(originalSrc)}
             draggable={false}
+            style={{ width: "auto", height: "auto" }}
             className="max-h-full max-w-full object-contain"
           />
         ) : effectiveMode === "processed" && processedSrc ? (
-          <img
+          <Image
             ref={imgRef}
-            onLoad={syncImageBox}
+            onLoad={scheduleSyncImageBox}
             src={processedSrc}
             alt={processedAlt}
-            {...imgPerfProps}
+            width={imgWidth}
+            height={imgHeight}
+            sizes={commonSizes}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            unoptimized={isDynamicImageSrc(processedSrc)}
             draggable={false}
+            style={{ width: "auto", height: "auto" }}
             className="max-h-full max-w-full object-contain"
           />
         ) : (
           <div className="relative flex h-full w-full items-center justify-center">
-            <img
+            <Image
               ref={imgRef}
-              onLoad={syncImageBox}
+              onLoad={scheduleSyncImageBox}
               src={processedSrc!}
               alt={processedAlt}
-              {...imgPerfProps}
+              width={imgWidth}
+              height={imgHeight}
+              sizes={commonSizes}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              unoptimized={isDynamicImageSrc(processedSrc!)}
               draggable={false}
+              style={{ width: "auto", height: "auto" }}
               className="max-h-full max-w-full object-contain"
             />
 
@@ -162,11 +222,17 @@ export function CanvasCompare({
               className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
               style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
             >
-              <img
+              <Image
                 src={originalSrc}
                 alt={originalAlt}
-                {...imgPerfProps}
+                width={imgWidth}
+                height={imgHeight}
+                sizes={commonSizes}
+                loading={priority ? "eager" : "lazy"}
+                decoding="async"
+                unoptimized={isDynamicImageSrc(originalSrc)}
                 draggable={false}
+                style={{ width: "auto", height: "auto" }}
                 className="max-h-full max-w-full object-contain"
               />
             </div>

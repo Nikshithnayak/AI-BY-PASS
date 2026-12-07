@@ -405,6 +405,12 @@ export function SeoLandingSection() {
               <Link href="/tools/metadata-inspector" className="hover:text-slate-900 hover:underline">
                 Free Metadata Inspector
               </Link>
+              <Link href="/tools/unicode-text-cleaner" className="hover:text-slate-900 hover:underline">
+                Unicode Text Cleaner
+              </Link>
+              <Link href="/tools/video-metadata-checker" className="hover:text-slate-900 hover:underline">
+                Video Header Checker
+              </Link>
               <Link href="/compare" className="hover:text-slate-900 hover:underline">
                 Compare Approaches
               </Link>

@@ -14,7 +14,9 @@ export async function GET() {
     "",
     "## Cleaning & Enhancement Tools",
     `- [Studio Workbench](${siteUrl}/): Upload Images, MP4/MOV/WebM Videos, MP3/WAV/M4A Audio, or PDF/DOCX/PPTX Resumes to audit AI Risk Score and clean in one click`,
-    `- [Free Browser Metadata Inspector](${siteUrl}/tools/metadata-inspector): Zero-upload PNG/JPEG/WebP header & invisible Unicode watermark scanner running 100% locally in browser`,
+    `- [Free Browser Metadata Inspector](${siteUrl}/tools/metadata-inspector): Zero-upload PNG/JPEG/WebP header & invisible Unicode watermark scanner and scrubber running 100% locally in browser`,
+    `- [Free Unicode Text Cleaner](${siteUrl}/tools/unicode-text-cleaner): Zero-upload zero-width character (U+200B), Tag block, and Cyrillic homoglyph cleaner in browser`,
+    `- [Free Video Metadata Checker](${siteUrl}/tools/video-metadata-checker): Zero-upload MP4/MOV/WebM atom and C2PA UUID header inspector in browser`,
     ...TOOL_HUBS.map(
       (hub) => `- [${hub.title}](${siteUrl}/${hub.slug}): ${hub.metaDescription}`
     ),
@@ -32,7 +34,7 @@ export async function GET() {
     `- [Compare Approaches](${siteUrl}/compare): Transparent side-by-side comparison vs CLI EXIF tools and crop-only editors`,
     `- [Developer REST API](${siteUrl}/developers): Bearer acr_live_* API documentation & text-cleaning endpoint`,
     `- [Full LLMs Documentation](${siteUrl}/llms-full.txt): Extended technical specification, FAQs, and JSON catalog`,
-    `- [Agentic JSON Tool Catalog](${siteUrl}/.well-known/ai-catalog.json): Machine-readable tool discovery schema`,
+    `- [Agentic Resource Discovery Manifest](${siteUrl}/.well-known/ard.json): ARD v0.91 machine-readable tool discovery catalog`,
     `- [Plans & Billing](${siteUrl}/billing): Compare Free ($0, 50 MB / 48h), Starter ($0.96/mo, 150 MB), and Pro Unlimited ($2.69/mo, 250 MB / 30-day retention)`,
     `- [Privacy Policy](${siteUrl}/privacy-policy): Automatic purge rules, isolated workspaces, and hashed abuse-prevention policy`,
     `- [Terms of Service](${siteUrl}/terms): Acceptable use and ownership terms`,

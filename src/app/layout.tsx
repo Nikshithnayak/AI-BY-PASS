@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import {
   getSiteUrl,
@@ -18,16 +19,19 @@ const inter = Inter({
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-jakarta",
-  weight: ["500", "600", "700", "800"],
+  weight: ["600", "700"],
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600"],
   display: "swap",
+  preload: false,
 });
+
+const cfAnalyticsToken = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN?.trim() || "";
 
 const siteUrl = getSiteUrl();
 
@@ -114,6 +118,11 @@ export default function RootLayout({
       className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <head>
+        <link
+          rel="ard"
+          href="/.well-known/ard.json"
+          type="application/json"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(headWebsiteJsonLd) }}
@@ -121,6 +130,13 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[#F4F6F9] text-[#0F172A] antialiased selection:bg-[#2563EB]/15 selection:text-[#0F172A]">
         {children}
+        {cfAnalyticsToken ? (
+          <Script
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: cfAnalyticsToken })}
+            strategy="afterInteractive"
+          />
+        ) : null}
       </body>
     </html>
   );

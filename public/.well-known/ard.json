@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:aicontentremover.in:skill:media-cleaner",
+      "displayName": "AI Content Remover Studio & Metadata Scrubber",
+      "description": "Inspect AI risk scores, scrub C2PA Content Credentials, EXIF/GPS/IPTC/XMP tags, PNG workflow prompts, H.264/HEVC SEI atoms, ElevenLabs/Suno audio tags, and document Unicode watermarks, remove visible Gemini corner watermarks, and optimize or upscale images and videos.",
+      "type": "application/agent-skills+md",
+      "url": "https://www.aicontentremover.in/llms.txt",
+      "representativeQueries": [
+        "Remove Gemini corner watermark and C2PA metadata from an AI image",
+        "Strip EXIF GPS, XMP, and PNG ComfyUI prompts without losing quality",
+        "Clean H.264 SEI encoder atoms and corner logos from an MP4 reel",
+        "Scrub invisible zero-width Unicode watermarks from ChatGPT text and DOCX resumes"
+      ]
+    }
+  ]
+}

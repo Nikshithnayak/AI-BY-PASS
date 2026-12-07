@@ -710,5 +710,7 @@ export const ROUTE_LAST_MODIFIED = {
   about: "2026-12-02",
   contact: "2026-12-02",
   authors: "2026-12-02",
-  metadataInspector: "2026-12-02",
+  metadataInspector: "2026-12-07",
+  unicodeTextCleaner: "2026-12-07",
+  videoMetadataChecker: "2026-12-07",
 } as const;

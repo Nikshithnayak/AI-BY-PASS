@@ -50,6 +50,8 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     }
     expect(urls.some((u) => u.endsWith("/guides"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/tools/metadata-inspector"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/tools/unicode-text-cleaner"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/tools/video-metadata-checker"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/about"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/contact"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/authors/nikshith-nayak"))).toBe(true);
@@ -93,7 +95,7 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(body.split("\n").length).toBeLessThan(120);
   });
 
-  it("serves /llms-full.txt, markdown guides, and .well-known/ai-catalog.json", async () => {
+  it("serves /llms-full.txt, markdown guides, and valid ARD v0.91 .well-known/ard.json", async () => {
     const fullRes = await getLlmsFullTxt();
     expect(fullRes.status).toBe(200);
     expect(fullRes.headers.get("content-type")).toContain("text/markdown");
@@ -101,6 +103,7 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(fullBody).toContain("# AI CONTENT REMOVER");
     expect(fullBody).toContain("gemini-watermark-remover");
     expect(fullBody).toContain("chatgpt-claude-invisible-watermark-remover");
+    expect(fullBody).toContain("/.well-known/ard.json");
 
     const md1 = await getGuideMd1();
     expect(md1.status).toBe(200);
@@ -111,13 +114,18 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(md2.status).toBe(200);
     expect(await md2.text()).toContain("Zero-Width");
 
-    const catalogRaw = fs.readFileSync(
-      path.resolve("public/.well-known/ai-catalog.json"),
+    const ardRaw = fs.readFileSync(
+      path.resolve("public/.well-known/ard.json"),
       "utf8"
     );
-    const catalog = JSON.parse(catalogRaw);
-    expect(catalog.name).toBe("AI CONTENT REMOVER");
-    expect(catalog.tools.some((t: { id: string }) => t.id === "text_cleaner")).toBe(true);
+    const ard = JSON.parse(ardRaw);
+    expect(Array.isArray(ard.entries)).toBe(true);
+    expect(ard.entries.length).toBeGreaterThanOrEqual(1);
+    expect(ard.entries[0]["@context"]).toBe("https://agenticresourcediscovery.org/context/v1");
+    expect(ard.entries[0].identifier).toBe("urn:air:aicontentremover.in:skill:media-cleaner");
+    expect(ard.entries[0].type).toBe("application/agent-skills+md");
+    expect(ard.entries[0].url).toBe("https://www.aicontentremover.in/llms.txt");
+    expect(Array.isArray(ard.entries[0].representativeQueries)).toBe(true);
   });
 
   it("serves valid image-sitemap URLs without 404 routes", async () => {

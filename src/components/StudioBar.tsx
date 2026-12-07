@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { HardDrive, LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react";
 import { formatBytes } from "@/lib/format";
-import { springs } from "@/lib/motion-tokens";
 
 const PUBLIC_TABS = [
   { href: "/", label: "Workbench" },
@@ -61,7 +59,6 @@ export function StudioBar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const reduced = useReducedMotion();
   const [activeJobs, setActiveJobs] = useState(0);
   const [ffmpegOk, setFfmpegOk] = useState<boolean | null>(null);
   const [authInfo, setAuthInfo] = useState<AuthSnapshot | null>(null);
@@ -194,17 +191,10 @@ export function StudioBar({
               href={t.href}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors sm:flex-none sm:px-3 sm:text-sm ${active
-                ? "font-semibold text-slate-900"
+                ? "bg-white font-semibold text-slate-900 shadow-xs"
                 : "font-medium text-slate-600 hover:text-slate-900"
                 }`}
             >
-              {active ? (
-                <motion.span
-                  layoutId={reduced ? undefined : "studio-bar-active"}
-                  transition={springs.pill}
-                  className="absolute inset-0 rounded-lg bg-white shadow-xs"
-                />
-              ) : null}
               <span className="relative z-10">{t.label}</span>
               {t.href === "/jobs" && activeJobs > 0 ? (
                 <span className="relative z-10 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#2563EB] px-1 font-mono-tabular text-[11px] font-semibold text-white">
@@ -295,49 +285,52 @@ export function StudioBar({
                 <button
                   type="button"
                   onClick={signOut}
+                  aria-label="Sign out"
                   title={`Sign out (${authInfo.user?.email || ""})`}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
                 >
-                  <LogOut className="h-4 w-4 text-slate-500" />
+                  <LogOut className="h-4 w-4 text-slate-500" aria-hidden="true" />
                   <span className="hidden sm:inline">Sign Out</span>
                 </button>
               </>
             )}
           </>
-        ) : authInfo ? (
+        ) : (
           <>
             <Link
               href="/login"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
+              className="inline-flex min-h-[38px] min-w-[84px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
             >
-              <LogIn className="h-4 w-4 text-slate-500" />
+              <LogIn className="h-4 w-4 text-slate-500" aria-hidden="true" />
               <span>Sign In</span>
             </Link>
             <Link
               href="/register"
               className="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-[#2563EB] transition-colors hover:bg-blue-100 sm:inline-flex sm:text-sm"
             >
-              <UserPlus className="h-4 w-4" />
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>Sign Up</span>
             </Link>
           </>
-        ) : null}
+        )}
 
         {onAddMedia ? (
           <button
             type="button"
             onClick={onAddMedia}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#1D4ED8] sm:px-4 sm:text-sm"
+            aria-label="Add media file"
+            className="inline-flex min-h-[38px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#1D4ED8] sm:px-4 sm:text-sm"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Add Media</span>
           </button>
         ) : (
           <Link
             href="/"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#1D4ED8] sm:px-4 sm:text-sm"
+            aria-label="Open Studio"
+            className="inline-flex min-h-[38px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#1D4ED8] sm:px-4 sm:text-sm"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Open Studio</span>
           </Link>
         )}

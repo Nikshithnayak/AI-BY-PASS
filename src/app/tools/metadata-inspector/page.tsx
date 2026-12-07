@@ -150,6 +150,12 @@ export default function MetadataInspectorPage() {
         </section>
 
         <footer className="flex flex-wrap items-center gap-4 border-t border-slate-200 pt-5 text-xs text-slate-500">
+          <Link href="/tools/unicode-text-cleaner" className="hover:text-[#2563EB] hover:underline">
+            Unicode Text Cleaner
+          </Link>
+          <Link href="/tools/video-metadata-checker" className="hover:text-[#2563EB] hover:underline">
+            Video Metadata Checker
+          </Link>
           <Link href="/ai-image-remover" className="hover:text-[#2563EB] hover:underline">
             Image AI Remover
           </Link>
