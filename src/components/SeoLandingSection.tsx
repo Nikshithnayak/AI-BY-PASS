@@ -12,35 +12,41 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { PricingStrip } from "@/components/PricingStrip";
+import {
+  FREE_QUOTA_DEFAULTS,
+  PRO_PLAN_DEFAULTS,
+  STARTER_PLAN_DEFAULTS,
+} from "@/lib/pricing";
 import { LANDING_FAQS, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
 
 const CAPABILITY_ROWS = [
   {
     category: "Images (PNG, JPG, WebP)",
-    signalsRemoved: "Gemini corner stars, PNG prompts (ComfyUI/A1111), OpenAI C2PA, EXIF & GPS",
+    signalsRemoved: "Instagram AI Info IPTC tags, Gemini corner stars, ComfyUI PNG prompts, EXIF & C2PA",
     bonusTools: "Watermark Remover + HD Image Enhance + IMG → MP4 (Paid)",
-    quota: "2/day Free · 20/mo $0.96 · Unlimited $2.69",
+    quota: `${FREE_QUOTA_DEFAULTS.imagesPerDay}/day Free · 20/mo $${STARTER_PLAN_DEFAULTS.priceUsdFormatted} · Unlimited $${PRO_PLAN_DEFAULTS.priceUsdFormatted}`,
     href: "/ai-image-remover",
   },
   {
     category: "Videos & Reels (MP4, MOV, WebM)",
-    signalsRemoved: "Corner logos (Veo/Sora/Kling), H.264/HEVC SEI NALs, QuickTime GPS atoms",
+    signalsRemoved: "Corner logos (Veo/Sora/Kling), H.264/HEVC SEI NALs, QuickTime GPS & Lavf strings",
     bonusTools: "Corner Delogo + HD & 4K 60fps Video Boost (Paid)",
-    quota: "1/day Free · 10/mo $0.96 · Unlimited $2.69",
+    quota: `${FREE_QUOTA_DEFAULTS.videosPerDay}/day Free · 10/mo $${STARTER_PLAN_DEFAULTS.priceUsdFormatted} · Unlimited $${PRO_PLAN_DEFAULTS.priceUsdFormatted}`,
     href: "/ai-video-cleaner",
   },
   {
     category: "Music & Voice (MP3, WAV, M4A, OGG, FLAC)",
     signalsRemoved: "ID3/Vorbis/MP4 generator tags (ElevenLabs, Suno, Udio) + >18.5 kHz band",
     bonusTools: "Lossy/Lossless export (MP3, WAV, M4A, OGG, FLAC)",
-    quota: "2/day Free · 20/mo $0.96 · Unlimited $2.69",
+    quota: `${FREE_QUOTA_DEFAULTS.audioPerDay}/day Free · 20/mo $${STARTER_PLAN_DEFAULTS.priceUsdFormatted} · Unlimited $${PRO_PLAN_DEFAULTS.priceUsdFormatted}`,
     href: "/ai-audio-cleaner",
   },
   {
     category: "Documents & PPTX (PDF, DOCX, PPTX)",
     signalsRemoved: "Zero-width Unicode (U+200B/TAG), homoglyphs, w:rsid trails, PPTX notes",
     bonusTools: "Real ATS Resume Readiness Audit + AI Cliché Check",
-    quota: "2/day Free · 20/mo $0.96 · Unlimited $2.69",
+    quota: `${FREE_QUOTA_DEFAULTS.documentsPerDay}/day Free · 20/mo $${STARTER_PLAN_DEFAULTS.priceUsdFormatted} · Unlimited $${PRO_PLAN_DEFAULTS.priceUsdFormatted}`,
     href: "/resume-pdf-ai-remover",
   },
 ];
@@ -219,7 +225,7 @@ export function SeoLandingSection() {
               Supported AI Platforms, Watermarks &amp; File Signals Cleaned
             </h2>
             <span className="text-[11px] font-medium text-slate-500">
-              Updated December 2026 · Deterministic Inspection Proof
+              Updated December 2026 · Before/After File Header Verification
             </span>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
@@ -306,28 +312,37 @@ export function SeoLandingSection() {
           </div>
         </div>
 
+        <PricingStrip />
+
         {/* Plans & Engineering Methodology */}
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
             <h2 className="font-display flex items-center gap-2 text-base font-bold text-slate-900">
               <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
-              Why Choose AI CONTENT REMOVER? Private Storage &amp; Honest Proof
+              Why Creators Use AI Content Remover Before Publishing
             </h2>
             <p className="text-pretty-body mt-2 text-xs leading-relaxed text-slate-600">
-              Unlike opaque rewriters, <strong>AI CONTENT REMOVER</strong> audits actual file chunks,
-              SEI streams, Unicode characters, and corner regions before and after cleaning. Free
-              accounts include 50 MB workspace storage (48h auto-delete); Starter ($0.96/mo)
-              unlocks 20 images + 10 videos + 20 audio + 20 docs, Watermark Remover &amp; HD/4K Boost
-              (150 MB); Pro Unlimited ($2.69/mo) unlocks unlimited runs &amp; 250 MB (30-day
-              retention).
+              Instead of opaque screenshots, <strong>AI Content Remover</strong> strips Instagram{" "}
+              <code className="font-mono-tabular">DigitalSourceType</code> tags, LinkedIn/Adobe C2PA
+              manifests, ComfyUI workflow chunks, and camera GPS EXIF data while showing a live
+              before/after report. Browser inspection is unlimited free; server scrubbing runs{" "}
+              {FREE_QUOTA_DEFAULTS.imagesPerDay} images, {FREE_QUOTA_DEFAULTS.documentsPerDay} docs,{" "}
+              {FREE_QUOTA_DEFAULTS.audioPerDay} audio &amp; {FREE_QUOTA_DEFAULTS.videosPerDay}{" "}
+              video/day free with zero sign-up.
             </p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-2.5">
               <Link
-                href="/billing"
+                href="/metadata-inspector"
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Compare Free, Starter &amp; Pro Plans
+                Inspect Any Photo or Video Locally (0 Upload)
+              </Link>
+              <Link
+                href="/billing"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:border-[#2563EB]"
+              >
+                Compare Starter (${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) &amp; Pro
               </Link>
             </div>
           </div>
@@ -402,8 +417,11 @@ export function SeoLandingSection() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>AI CONTENT REMOVER · aicontentremover.in</span>
             <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
+              <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+                C2PA &amp; EXIF Metadata Inspector
+              </Link>
               <Link href="/tools/metadata-inspector" className="hover:text-slate-900 hover:underline">
-                Free Metadata Inspector
+                PNG Chunk &amp; Unicode Tool
               </Link>
               <Link href="/tools/unicode-text-cleaner" className="hover:text-slate-900 hover:underline">
                 Unicode Text Cleaner

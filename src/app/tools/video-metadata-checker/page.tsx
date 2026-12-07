@@ -6,9 +6,9 @@ import { StudioBar } from "@/components/StudioBar";
 import { VideoMetadataCheckerClient } from "@/components/VideoMetadataCheckerClient";
 import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Free Browser MP4, MOV & WebM AI Metadata Checker";
+const TITLE = "Free MP4, MOV & WebM Metadata Checker";
 const DESCRIPTION =
-  "Inspect MP4, MOV, and WebM video header and tail atoms locally in your browser for QuickTime location tags, C2PA UUID boxes, and Sora/Veo/Lavf encoder markers with zero upload.";
+  "Inspect MP4, MOV, and WebM header atoms locally in your browser for QuickTime GPS tags, C2PA UUID boxes, and Sora, Veo, or Lavf strings cleanly.";
 
 export const metadata: Metadata = {
   title: TITLE,

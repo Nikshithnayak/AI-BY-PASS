@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { LogIn, Sparkles, UserPlus } from "lucide-react";
+import {
+  FREE_QUOTA_DEFAULTS,
+  PRO_PLAN_DEFAULTS,
+  STARTER_PLAN_DEFAULTS,
+} from "@/lib/pricing";
 
 export function WorkbenchModals({
   authModalOpen,
@@ -30,13 +35,17 @@ export function WorkbenchModals({
               id="auth-modal-title"
               className="font-display text-base font-bold text-slate-900"
             >
-              Sign in required to process media
+              Daily guest trial limit reached
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Free accounts include 2 images, 1 video, 2 audio, and 2 docs per day with 50 MB
-              storage (48h auto-delete). Starter ($0.96/mo) unlocks 20 images, 10 videos,
-              Watermark Remover &amp; 4K Boost. Pro ($2.69/mo) gives 250 MB storage &amp;
-              unlimited scrubs.
+              Free accounts include {FREE_QUOTA_DEFAULTS.imagesPerDay} images,{" "}
+              {FREE_QUOTA_DEFAULTS.videosPerDay} video, {FREE_QUOTA_DEFAULTS.audioPerDay} audio,
+              and {FREE_QUOTA_DEFAULTS.documentsPerDay} docs per UTC day with{" "}
+              {FREE_QUOTA_DEFAULTS.storageMb} MB storage ({FREE_QUOTA_DEFAULTS.retentionHours}h
+              auto-delete). Starter (${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlocks 20
+              images, 10 videos, Watermark Remover &amp; 4K Boost. Pro ($
+              {PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) gives {PRO_PLAN_DEFAULTS.storageMb} MB storage
+              &amp; unlimited cleans.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <Link
@@ -92,8 +101,8 @@ export function WorkbenchModals({
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 {userPlan === "STARTER"
-                  ? "Upgrade to Pro Unlimited ($2.69/mo)"
-                  : "See Starter ($0.96/mo) & Pro ($2.69/mo)"}
+                  ? `Upgrade to Pro Unlimited ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo)`
+                  : `See Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) & Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo)`}
               </Link>
               {userPlan === "FREE" ? (
                 <Link

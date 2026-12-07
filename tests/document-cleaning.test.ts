@@ -185,7 +185,7 @@ describe("Document, Resume, PDF & PPTX AI detection & watermark cleaner", () => 
     expect(after.documentAudit.textPreview).toContain("35%");
   });
 
-  it("inspects and cleans PPTX slides & enforces 2 documents/day free quota", async () => {
+  it("inspects and cleans PPTX slides & enforces 3 documents/day free quota", async () => {
     const rawPptx = await createAiPptxBuffer();
     expect((await detectOoxmlArchiveSignature(rawPptx))?.format).toBe("pptx");
 
@@ -207,6 +207,7 @@ describe("Document, Resume, PDF & PPTX AI detection & watermark cleaner", () => 
     const user = await prisma.user.create({
       data: { email, name: "Doc Quota User" },
     });
+    expect((await reserveDailyQuota(user.id, "DOCUMENT", 1)).allowed).toBe(true);
     expect((await reserveDailyQuota(user.id, "DOCUMENT", 1)).allowed).toBe(true);
     expect((await reserveDailyQuota(user.id, "DOCUMENT", 1)).allowed).toBe(true);
     expect((await reserveDailyQuota(user.id, "DOCUMENT", 1)).allowed).toBe(false);

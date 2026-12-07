@@ -83,7 +83,7 @@ export default function TermsOfServicePage() {
                 2. Accounts &amp; Usage Quotas
               </h2>
               <p>
-                Free accounts include up to 2 image scrubs/exports, 2 document cleans, 2 audio
+                Free accounts include up to 3 image scrubs/exports, 3 document cleans, 3 audio
                 cleans, and 1 video render per UTC day, 50 MB of workspace storage, and automatic
                 deletion every 48 hours (excluding AI Enhance &amp; Visible Watermark Removal).
                 Starter subscribers ($0.96/mo) receive 20 images, 10 videos, 20 docs, 20 audio

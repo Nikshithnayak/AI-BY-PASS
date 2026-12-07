@@ -34,7 +34,7 @@ describe("Stripe Billing Verification & Plan Quotas", () => {
     }
   });
 
-  it("enforces 2 images + 1 video/day free quota atomically, refunds failures, deduplicates webhooks, and unlocks unlimited on Pro", async () => {
+  it("enforces 3 images + 1 video/day free quota atomically, refunds failures, deduplicates webhooks, and unlocks unlimited on Pro", async () => {
     const email = `quota-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
     testEmails.push(email);
 
@@ -49,9 +49,11 @@ describe("Stripe Billing Verification & Plan Quotas", () => {
     const img1 = await reserveDailyQuota(user.id, "IMAGE", 1);
     const img2 = await reserveDailyQuota(user.id, "IMAGE", 1);
     const img3 = await reserveDailyQuota(user.id, "IMAGE", 1);
+    const img4 = await reserveDailyQuota(user.id, "IMAGE", 1);
     expect(img1.allowed).toBe(true);
     expect(img2.allowed).toBe(true);
-    expect(img3.allowed).toBe(false);
+    expect(img3.allowed).toBe(true);
+    expect(img4.allowed).toBe(false);
 
     const vid1 = await reserveDailyQuota(user.id, "VIDEO", 1);
     const vid2 = await reserveDailyQuota(user.id, "VIDEO", 1);

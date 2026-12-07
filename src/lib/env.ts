@@ -209,20 +209,20 @@ export const env = {
     return process.env.EMAIL_FROM?.trim() || this.smtpUser || "no-reply@aicontentremover.in";
   },
   get freeDailyImageLimit(): number {
-    const n = Number(process.env.FREE_DAILY_IMAGE_LIMIT || "2");
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
+    const n = Number(process.env.FREE_DAILY_IMAGE_LIMIT || "3");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 3;
   },
   get freeDailyVideoLimit(): number {
     const n = Number(process.env.FREE_DAILY_VIDEO_LIMIT || "1");
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
   },
   get freeDailyDocumentLimit(): number {
-    const n = Number(process.env.FREE_DAILY_DOCUMENT_LIMIT || "2");
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
+    const n = Number(process.env.FREE_DAILY_DOCUMENT_LIMIT || "3");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 3;
   },
   get freeDailyAudioLimit(): number {
-    const n = Number(process.env.FREE_DAILY_AUDIO_LIMIT || "2");
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 2;
+    const n = Number(process.env.FREE_DAILY_AUDIO_LIMIT || "3");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 3;
   },
   get starterMonthlyImageLimit(): number {
     const n = Number(process.env.STARTER_MONTHLY_IMAGE_LIMIT || "20");

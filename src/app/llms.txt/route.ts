@@ -1,3 +1,8 @@
+import {
+  FREE_QUOTA_DEFAULTS,
+  PRO_PLAN_DEFAULTS,
+  STARTER_PLAN_DEFAULTS,
+} from "@/lib/pricing";
 import { getSiteUrl, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -8,13 +13,14 @@ export async function GET() {
   const lines = [
     "# AI Content Remover",
     "",
-    "> Dedicated browser studio for removing AI watermarks, C2PA tags, H.264/HEVC SEI atoms, ElevenLabs/Suno voice watermarks, and PDF/DOCX/PPTX Unicode watermarks, plus HD and 4K 60fps enhancement.",
+    "> Zero-signup browser C2PA/EXIF metadata inspector and dedicated studio to remove Instagram AI Info tags, Gemini corner watermarks, ComfyUI PNG prompts, H.264/HEVC SEI atoms, voice tags, and Unicode text watermarks.",
     "",
-    "Plans: Free ($0, 50 MB storage, 48h auto-delete, daily limits, no AI Enhance/Watermark Remover); Starter ($0.96/mo, 20 images + 10 videos + 20 audio + 20 docs, Gemini & video watermark remover + HD/4K boost, 150 MB); Pro Unlimited ($2.69/mo, unlimited cleaning & 4K 60fps enhancers, 250 MB storage, 30-day retention).",
+    `Plans: Free ($0, ${FREE_QUOTA_DEFAULTS.imagesPerDay} images/${FREE_QUOTA_DEFAULTS.documentsPerDay} docs/${FREE_QUOTA_DEFAULTS.audioPerDay} audio/${FREE_QUOTA_DEFAULTS.videosPerDay} video per day, 50 MB storage, 48h auto-delete, unlimited local browser inspection); Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo, 20 images + 10 videos + 20 audio + 20 docs, Gemini & video watermark remover + HD/4K boost, 150 MB); Pro Unlimited ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo, unlimited cleaning & 4K 60fps enhancers, 250 MB storage, 30-day retention).`,
     "",
-    "## Cleaning & Enhancement Tools",
-    `- [Studio Workbench](${siteUrl}/): Upload Images, MP4/MOV/WebM Videos, MP3/WAV/M4A Audio, or PDF/DOCX/PPTX Resumes to audit AI Risk Score and clean in one click`,
-    `- [Free Browser Metadata Inspector](${siteUrl}/tools/metadata-inspector): Zero-upload PNG/JPEG/WebP header & invisible Unicode watermark scanner and scrubber running 100% locally in browser`,
+    "## Cleaning, Inspection & Enhancement Tools",
+    `- [Studio Workbench](${siteUrl}/): Upload Images, MP4/MOV/WebM Videos, MP3/WAV/M4A Audio, or PDF/DOCX/PPTX Resumes without signing up`,
+    `- [Free AI Metadata & C2PA Inspector](${siteUrl}/metadata-inspector): Zero-upload browser inspector for EXIF, IPTC DigitalSourceType, XMP, PNG prompt chunks, C2PA boxes & MP4 atoms with copyable JSON report`,
+    `- [Browser PNG Chunk & Unicode Tool](${siteUrl}/tools/metadata-inspector): Zero-upload PNG/JPEG/WebP header & invisible Unicode scanner`,
     `- [Free Unicode Text Cleaner](${siteUrl}/tools/unicode-text-cleaner): Zero-upload zero-width character (U+200B), Tag block, and Cyrillic homoglyph cleaner in browser`,
     `- [Free Video Metadata Checker](${siteUrl}/tools/video-metadata-checker): Zero-upload MP4/MOV/WebM atom and C2PA UUID header inspector in browser`,
     ...TOOL_HUBS.map(

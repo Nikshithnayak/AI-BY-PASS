@@ -179,10 +179,20 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
       "/guides/strip-c2pa-exif-ai-metadata/md",
       "/guides/clean-ai-watermarks-pdf-resumes-audio",
       "/guides/clean-ai-watermarks-pdf-resumes-audio/md",
+      "/guides/remove-instagram-ai-info-label",
+      "/guides/remove-instagram-ai-info-label/md",
+      "/guides/remove-comfyui-midjourney-png-prompts",
+      "/guides/remove-comfyui-midjourney-png-prompts/md",
+      "/guides/does-stripping-exif-remove-synthid",
+      "/guides/does-stripping-exif-remove-synthid/md",
+      "/guides/strip-ai-video-metadata-ffmpeg",
+      "/guides/strip-ai-video-metadata-ffmpeg/md",
       "/llms.txt",
       "/llms-full.txt",
       "/.well-known/security.txt",
       "/.well-known/ard.json",
+      "/metadata-inspector",
+      "/tools/metadata-inspector",
       "/tools/unicode-text-cleaner",
       "/tools/video-metadata-checker",
       "/samples/before-gemini.webp",
@@ -204,8 +214,8 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
       if (route === "/") {
         const html = await pageRes.text();
         expect(html).toContain("<h1");
-        expect(html).toContain("<title>AI CONTENT REMOVER</title>");
-        expect(html).toContain('property="og:title" content="AI CONTENT REMOVER"');
+        expect(html).toContain("Free AI Metadata &amp; Gemini Watermark Remover");
+        expect(html).toContain("| AI Content Remover</title>");
         expect(html).toContain('property="og:site_name" content="AI CONTENT REMOVER"');
         expect(html).toContain("application/ld+json");
         expect(html).toContain("FAQPage");
@@ -459,7 +469,20 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
     const imgJob = await pollJob(baseUrl, cookieA, (await imgProcRes.json()).job.id);
     expect(imgJob.status).toBe("COMPLETED");
 
-    // Image #3 -> 402 SUBSCRIPTION_REQUIRED
+    // Image #3/3 (clean PNG export)
+    const imgProc3Res = await fetch(`${baseUrl}/api/v1/image/process`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieA },
+      body: JSON.stringify({
+        assetId: imageAssetId,
+        params: { format: "png", consentToDropProvenance: true },
+      }),
+    });
+    expect(imgProc3Res.status).toBe(202);
+    const imgJob3 = await pollJob(baseUrl, cookieA, (await imgProc3Res.json()).job.id);
+    expect(imgJob3.status).toBe("COMPLETED");
+
+    // Image #4 -> 402 SUBSCRIPTION_REQUIRED
     const imgBlockedRes = await fetch(`${baseUrl}/api/v1/image/process`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieA },

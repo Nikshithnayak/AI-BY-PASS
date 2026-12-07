@@ -6,9 +6,9 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { MetadataInspectorClient } from "@/components/MetadataInspectorClient";
 import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Free Browser C2PA Metadata Inspector & Scrubber";
+const TITLE = "Browser PNG Chunk & Unicode Scrubber";
 const DESCRIPTION =
-  "Inspect and strip PNG workflow chunks, JPEG EXIF/XMP/C2PA boxes, WebP tags, and invisible Unicode watermarks locally in your browser with zero uploads.";
+  "Scan PNG ComfyUI prompts, JPEG EXIF/C2PA boxes, and invisible zero-width Unicode characters locally in your browser without uploading files to any server.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -133,20 +133,28 @@ export default function MetadataInspectorPage() {
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-6">
           <div>
             <h2 className="font-display text-sm font-bold text-slate-900">
-              Need Full Video SEI, Audio, PDF/DOCX, or Corner Watermark Removal?
+              Need Unified Video C2PA Inspection, Copyable JSON Report, or Gemini Logo Cleanup?
             </h2>
             <p className="mt-1 text-xs text-slate-600">
-              Use the main Studio Workbench to strip binary headers, rebuild corner pixels, and
-              download verified Proof JSON.
+              Inspect both photos &amp; videos with JSON export in our unified inspector, or strip
+              hidden headers and corner marks cleanly.
             </p>
           </div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
-          >
-            Launch Full Cleaner
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/metadata-inspector"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-4 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-50"
+            >
+              Open Photo + Video C2PA Inspector
+            </Link>
+            <Link
+              href="/ai-image-remover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+            >
+              Strip Image C2PA &amp; EXIF Tags
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </section>
 
         <footer className="flex flex-wrap items-center gap-4 border-t border-slate-200 pt-5 text-xs text-slate-500">

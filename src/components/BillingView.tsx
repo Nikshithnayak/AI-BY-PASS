@@ -11,6 +11,11 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
+import {
+  FREE_QUOTA_DEFAULTS,
+  PRO_PLAN_DEFAULTS,
+  STARTER_PLAN_DEFAULTS,
+} from "@/lib/pricing";
 
 export interface BillingSummary {
   plan: "FREE" | "STARTER" | "PRO";
@@ -355,7 +360,7 @@ export function BillingView() {
             <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
               {billing.isPro
                 ? `${billing.quota.audioUsed ?? 0} / Unlimited`
-                : `${billing.quota.audioUsed ?? 0} / ${billing.quota.audioLimit ?? 2}`}
+                : `${billing.quota.audioUsed ?? 0} / ${billing.quota.audioLimit ?? FREE_QUOTA_DEFAULTS.audioPerDay}`}
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
               MP3, WAV, M4A, OGG &amp; FLAC
@@ -369,7 +374,7 @@ export function BillingView() {
             <p className="font-mono-tabular mt-1 text-lg font-bold text-slate-900">
               {billing.isPro
                 ? `${billing.quota.documentUsed ?? 0} / Unlimited`
-                : `${billing.quota.documentUsed ?? 0} / ${billing.quota.documentLimit ?? 2}`}
+                : `${billing.quota.documentUsed ?? 0} / ${billing.quota.documentLimit ?? FREE_QUOTA_DEFAULTS.documentsPerDay}`}
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
               PDF, DOCX resumes &amp; PPTX decks
@@ -393,19 +398,19 @@ export function BillingView() {
             <ul className="mt-4 space-y-2 text-xs text-slate-600">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                2 images &amp; 1 video scrub per UTC day
+                {FREE_QUOTA_DEFAULTS.imagesPerDay} images &amp; {FREE_QUOTA_DEFAULTS.videosPerDay} video scrub per UTC day
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                2 audio &amp; 2 doc/PPTX scrubs per UTC day
+                {FREE_QUOTA_DEFAULTS.audioPerDay} audio &amp; {FREE_QUOTA_DEFAULTS.documentsPerDay} doc/PPTX scrubs per UTC day
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                50 MB workspace · auto-deleted every 48h
+                {FREE_QUOTA_DEFAULTS.storageMb} MB workspace · auto-deleted every {FREE_QUOTA_DEFAULTS.retentionHours}h
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                Max 50 MB upload · up to 3 files per batch
+                Max {FREE_QUOTA_DEFAULTS.maxUploadMb} MB upload · up to {FREE_QUOTA_DEFAULTS.maxBatchFiles} files per batch · Unlimited browser inspection
               </li>
               <li className="flex items-center gap-2 text-slate-400">
                 <XCircle className="h-4 w-4 shrink-0 text-slate-400" />

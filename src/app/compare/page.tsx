@@ -260,17 +260,17 @@ export default function ComparePage() {
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link
-              href="/"
+              href="/ai-image-remover"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
             >
-              Open Workbench
+              Strip Image C2PA &amp; EXIF Free
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
-              href="/billing"
+              href="/metadata-inspector"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              See Plans
+              Inspect C2PA Tags Offline
             </Link>
           </div>
         </section>

@@ -77,20 +77,20 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: `${siteUrl}/`,
     siteName: "AI CONTENT REMOVER",
-    title: "AI CONTENT REMOVER",
+    title: SITE_BRAND_TITLE,
     description: SITE_TAGLINE,
     images: [
       {
         url: `${siteUrl}/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: "AI CONTENT REMOVER — Clean Images, Videos, Audio & Resumes in One Click",
+        alt: "AI Content Remover — Clean Images, Videos, Audio & Resumes in One Click",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI CONTENT REMOVER",
+    title: SITE_BRAND_TITLE,
     description: SITE_TAGLINE,
     images: [`${siteUrl}/twitter-image`],
   },

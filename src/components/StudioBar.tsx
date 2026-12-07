@@ -5,10 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { HardDrive, LogIn, LogOut, Plus, Sparkles, UserPlus } from "lucide-react";
 import { formatBytes } from "@/lib/format";
+import {
+  FREE_QUOTA_DEFAULTS,
+  PRO_PLAN_DEFAULTS,
+  STARTER_PLAN_DEFAULTS,
+} from "@/lib/pricing";
 
 const PUBLIC_TABS = [
   { href: "/", label: "Workbench" },
-  { href: "/tools/metadata-inspector", label: "Inspector" },
+  { href: "/metadata-inspector", label: "Inspector" },
   { href: "/compare", label: "Compare" },
   { href: "/guides", label: "Guides" },
   { href: "/billing", label: "Billing" },
@@ -256,7 +261,7 @@ export function StudioBar({
 
                 <Link
                   href="/billing"
-                  title="Quota & Plans (Starter $0.96 · Pro $2.69)"
+                  title={`Quota & Plans (Starter $${STARTER_PLAN_DEFAULTS.priceUsdFormatted} · Pro $${PRO_PLAN_DEFAULTS.priceUsdFormatted})`}
                   className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono-tabular text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px] md:inline-flex ${authInfo.billing.isPro
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                     : authInfo.billing.plan === "STARTER"
@@ -276,8 +281,10 @@ export function StudioBar({
                     <span>
                       {authInfo.billing.quota.imageUsed}/{authInfo.billing.quota.imageLimit} IMG ·{" "}
                       {authInfo.billing.quota.videoUsed}/{authInfo.billing.quota.videoLimit} VID ·{" "}
-                      {authInfo.billing.quota.audioUsed ?? 0}/{authInfo.billing.quota.audioLimit ?? 2} AUD ·{" "}
-                      {authInfo.billing.quota.documentUsed ?? 0}/{authInfo.billing.quota.documentLimit ?? 2} DOC
+                      {authInfo.billing.quota.audioUsed ?? 0}/
+                      {authInfo.billing.quota.audioLimit ?? FREE_QUOTA_DEFAULTS.audioPerDay} AUD ·{" "}
+                      {authInfo.billing.quota.documentUsed ?? 0}/
+                      {authInfo.billing.quota.documentLimit ?? FREE_QUOTA_DEFAULTS.documentsPerDay} DOC
                     </span>
                   )}
                 </Link>

@@ -54,7 +54,7 @@ export default function BillingPage() {
             price: "0",
             priceCurrency: "USD",
             url: `${siteUrl}/billing`,
-            description: "2 images, 2 docs, 2 audio, and 1 video per UTC day with 50 MB / 48h retention.",
+            description: "3 images, 3 docs, 3 audio, and 1 video per UTC day with 50 MB / 48h retention.",
             offeredBy: { "@id": `${siteUrl}/#organization` },
           },
           {
@@ -108,8 +108,8 @@ export default function BillingPage() {
             Plans &amp; Billing
           </h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">
-            Start free with 2 images, 1 video, 2 audio tracks, and 2 documents per UTC day (50 MB
-            workspace · 48h auto-delete), or upgrade instantly via Stripe with automatic activation.
+            Start free with 3 images, 3 audio tracks, 3 documents, and 1 video per UTC day (50 MB
+            workspace · 48h auto-delete) plus unlimited zero-upload browser metadata inspection.
           </p>
         </header>
 

@@ -32,10 +32,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     makeEntry(siteUrl, "/", ROUTE_LAST_MODIFIED.home, "daily", 1.0),
     makeEntry(
       siteUrl,
+      "/metadata-inspector",
+      ROUTE_LAST_MODIFIED.canonicalMetadataInspector,
+      "weekly",
+      0.95
+    ),
+    makeEntry(
+      siteUrl,
       "/tools/metadata-inspector",
       ROUTE_LAST_MODIFIED.metadataInspector,
       "weekly",
-      0.92
+      0.9
     ),
     makeEntry(
       siteUrl,

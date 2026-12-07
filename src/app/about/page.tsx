@@ -5,9 +5,9 @@ import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
 
-const TITLE = "About AI Content Remover";
+const TITLE = "About Us & Deterministic Architecture";
 const DESCRIPTION =
-  "Meet AI Content Remover founder Nikshith Nayak and learn how our deterministic Sharp and FFmpeg media cleaning architecture works honestly and privately.";
+  "Meet founder Nikshith Nayak and learn how our deterministic Sharp and FFmpeg media cleaning architecture strips C2PA, EXIF, and watermarks cleanly.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -26,7 +26,7 @@ export default function AboutPage() {
       ]),
       {
         "@type": "AboutPage",
-        name: `${TITLE} | AI Content Remover`,
+        name: "About Us & Deterministic Architecture | AI Content Remover",
         url: `${siteUrl}/about`,
         datePublished: "2026-12-02",
         dateModified: "2026-12-03",

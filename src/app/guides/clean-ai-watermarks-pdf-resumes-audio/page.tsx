@@ -161,20 +161,20 @@ export default function CleanWatermarksDocsAudioGuidePage() {
                 href="/chatgpt-claude-invisible-watermark-remover"
                 className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
               >
-                Text Cleaner Tool
+                Scrub Invisible Unicode Text Tokens
               </Link>
               <Link
-                href="/compare"
+                href="/ai-audio-cleaner"
                 className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
               >
-                Compare Tools
+                Clean ElevenLabs &amp; Suno Audio Tags
               </Link>
             </div>
             <Link
-              href="/"
+              href="/resume-pdf-ai-remover"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
             >
-              <span>Inspect &amp; Clean File Free</span>
+              <span>Strip Hidden Resume &amp; PDF Tags</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </footer>

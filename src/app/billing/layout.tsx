@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Plans: Free, Starter ($0.96/mo) & Pro ($2.69/mo)",
+  title: "Plans & Pricing — Free, $0.96 & $2.69",
   description:
-    "Compare Free (50 MB, 48h auto-delete), Starter ($0.96/mo: watermark remover & 4K boost), and Pro Unlimited ($2.69/mo: unlimited runs and 250 MB storage) with instant Stripe billing.",
+    "Compare Free (3 images, 3 docs, 3 audio, 1 video/day), Starter ($0.96/mo with Gemini watermark remover), and Pro Unlimited ($2.69/mo) via Stripe billing.",
   alternates: { canonical: "/billing" },
 };
 

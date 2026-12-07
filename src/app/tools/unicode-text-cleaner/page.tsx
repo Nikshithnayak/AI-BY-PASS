@@ -6,9 +6,9 @@ import { StudioBar } from "@/components/StudioBar";
 import { UnicodeTextCleanerClient } from "@/components/UnicodeTextCleanerClient";
 import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Free Zero-Width Unicode & Homoglyph Text Cleaner";
+const TITLE = "Zero-Width Unicode & Homoglyph Cleaner";
 const DESCRIPTION =
-  "Detect and remove invisible ChatGPT, Claude, and Gemini zero-width spaces (U+200B), Unicode Tag blocks (U+E0000), and Cyrillic homoglyphs privately in your browser.";
+  "Detect and strip invisible ChatGPT, Claude, and Gemini zero-width spaces (U+200B), Tag characters (U+E0000), and Cyrillic homoglyphs cleanly in browser.";
 
 export const metadata: Metadata = {
   title: TITLE,

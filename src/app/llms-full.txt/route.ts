@@ -38,6 +38,7 @@ export async function GET() {
     `- Watermark Eraser (Starter/Pro): POST ${siteUrl}/api/v1/media/{id}/watermark`,
     "",
     "## Free Micro-Tools & Trust Pages",
+    `- Free AI Metadata & C2PA Inspector (Images & Videos, zero upload, JSON export): ${siteUrl}/metadata-inspector`,
     `- Browser Metadata & Unicode Inspector (no upload): ${siteUrl}/tools/metadata-inspector`,
     `- Browser Unicode Text Cleaner (no upload): ${siteUrl}/tools/unicode-text-cleaner`,
     `- Browser Video Metadata Checker (no upload): ${siteUrl}/tools/video-metadata-checker`,

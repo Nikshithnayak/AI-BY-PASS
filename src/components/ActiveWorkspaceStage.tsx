@@ -130,6 +130,8 @@ export function ActiveWorkspaceStage({
   userPlan,
   canUsePaidTools,
   neuralInpaintEnabled,
+  initialInspectorTab = "inspect",
+  initialWmPreset = "gemini_br",
   onSetAssets,
   onSelectId,
   onActiveVersionChange,
@@ -145,6 +147,8 @@ export function ActiveWorkspaceStage({
   userPlan: "FREE" | "STARTER" | "PRO";
   canUsePaidTools: boolean;
   neuralInpaintEnabled: boolean;
+  initialInspectorTab?: "inspect" | "export" | "history";
+  initialWmPreset?: "gemini_br" | "br" | "bl" | "tr" | "tl" | "custom";
   onSetAssets: (updater: MediaAssetItem[] | ((prev: MediaAssetItem[]) => MediaAssetItem[])) => void;
   onSelectId: (id: string) => void;
   onActiveVersionChange: (id: string) => void;
@@ -160,7 +164,9 @@ export function ActiveWorkspaceStage({
     onActiveVersionChange(id);
   }, [onActiveVersionChange]);
   const [viewMode, setViewMode] = useState<"split" | "original" | "processed">("split");
-  const [inspectorTab, setInspectorTab] = useState<"inspect" | "export" | "history">("inspect");
+  const [inspectorTab, setInspectorTab] = useState<"inspect" | "export" | "history">(
+    initialInspectorTab
+  );
 
 
   const [meta, setMeta] = useState<MetadataPayload | null>(null);
@@ -214,7 +220,9 @@ export function ActiveWorkspaceStage({
     errorMessage: string | null;
   } | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
-  const [wmPreset, setWmPreset] = useState<"gemini_br" | "br" | "bl" | "tr" | "tl" | "custom">("gemini_br");
+  const [wmPreset, setWmPreset] = useState<"gemini_br" | "br" | "bl" | "tr" | "tl" | "custom">(
+    initialWmPreset
+  );
   const [wmEngine, setWmEngine] = useState<"smart" | "neural">("smart");
   const [wmSecPreset, setWmSecPreset] = useState<"none" | "br" | "bl" | "tr" | "tl">("none");
   const [wmXPct, setWmXPct] = useState("78");

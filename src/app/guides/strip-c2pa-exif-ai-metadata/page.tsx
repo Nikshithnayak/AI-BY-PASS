@@ -199,23 +199,23 @@ export default function StripC2paMetadataGuidePage() {
                 Next Guide: Unicode Watermarks, DOCX &amp; Audio AI Tags →
               </Link>
               <Link
+                href="/metadata-inspector"
+                className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
+              >
+                Free C2PA &amp; EXIF Metadata Inspector
+              </Link>
+              <Link
                 href="/gemini-watermark-remover"
                 className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
               >
-                Gemini Watermark Remover
-              </Link>
-              <Link
-                href="/compare"
-                className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
-              >
-                Compare Tools
+                Clean Gemini Corner Logos
               </Link>
             </div>
             <Link
-              href="/"
+              href="/ai-image-remover"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
             >
-              <span>Test Your File Free</span>
+              <span>Strip Image C2PA &amp; EXIF Metadata</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </footer>

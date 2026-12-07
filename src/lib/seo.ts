@@ -1,7 +1,24 @@
+import {
+  FREE_QUOTA_DEFAULTS,
+  PRO_PLAN_DEFAULTS,
+  STARTER_PLAN_DEFAULTS,
+} from "@/lib/pricing";
+
 export const SITE_NAME = "AI CONTENT REMOVER";
-export const SITE_BRAND_TITLE = "AI CONTENT REMOVER";
+export const SITE_BRAND_TITLE =
+  "Free AI Metadata & Gemini Watermark Remover — Strip C2PA & EXIF | AI Content Remover";
 export const SITE_TAGLINE =
-  "Remove AI metadata, C2PA manifests, Gemini corner watermarks, voice tags, and hidden Unicode tells from photos, MP4 reels, audio, and resumes cleanly.";
+  "Strip Instagram AI Info IPTC tags, C2PA Content Credentials, ComfyUI PNG prompts, EXIF GPS data, and Gemini corner stars cleanly — no sign-up required.";
+
+export type WorkbenchPreset =
+  | "image-metadata"
+  | "gemini-watermark"
+  | "media-converter"
+  | "video-cleaner"
+  | "audio-cleaner"
+  | "resume-cleaner"
+  | "text-cleaner"
+  | "enhancer";
 
 export function getSiteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
@@ -18,27 +35,26 @@ export function getSiteUrl(): string {
 
 export const SEO_KEYWORDS = [
   "ai content remover",
-  "remove ai content",
-  "remove ai detection",
+  "remove instagram ai info label",
+  "strip c2pa content credentials",
   "gemini watermark remover",
-  "remove ai watermark from video",
-  "remove ai metadata from image",
-  "remove ai detection from video",
-  "remove ai watermark from audio",
-  "elevenlabs suno metadata remover",
-  "remove ai detection from pdf",
-  "chatgpt claude unicode watermark remover",
-  "docx pptx ai watermark remover",
-  "strip exif and c2pa metadata",
-  "hd image and 4k video enhancer",
-  "image to mp4 converter online",
-  "video to jpg png converter",
+  "remove comfyui png prompt metadata",
+  "strip exif gps and xmp metadata",
+  "remove ai metadata from video",
+  "ffmpeg sei nal unit remover",
+  "elevenlabs suno audio tag cleaner",
+  "remove invisible unicode watermarks",
+  "clean image without losing quality",
+  "free c2pa metadata inspector",
   "aicontentremover",
 ];
 
 export interface ToolHubConfig {
   slug: string;
+  preset: WorkbenchPreset;
+  heroCategory: "image" | "video" | "audio" | "document" | "text";
   navLabel: string;
+  ctaLabel: string;
   title: string;
   metaTitle: string;
   metaDescription: string;
@@ -46,7 +62,21 @@ export interface ToolHubConfig {
   lead: string;
   quickAnswer: string;
   highlights: Array<{ title: string; detail: string }>;
-  steps: string[];
+  matrix: Array<{
+    formatOrPlatform: string;
+    tagOrMarker: string;
+    whatItReveals: string;
+    strippedHow: string;
+  }>;
+  useCases: Array<{
+    platform: string;
+    scenario: string;
+    fix: string;
+  }>;
+  recommendedGuides: Array<{
+    slug: string;
+    anchorText: string;
+  }>;
   faqs: Array<{ question: string; answer: string }>;
   lastModified: string;
 }
@@ -60,9 +90,67 @@ export interface TechnicalGuideConfig {
   updatedAt: string;
   readingMinutes: number;
   summary: string;
+  relatedToolSlug: string;
+  relatedToolAnchor: string;
 }
 
 export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
+  {
+    slug: "remove-instagram-ai-info-label",
+    title: "How to Remove the Instagram AI Info & Made with AI Label",
+    metaTitle: "Remove Instagram AI Info Label Guide",
+    metaDescription:
+      "Learn why Instagram attaches the AI Info badge via IPTC DigitalSourceType and C2PA JUMBF boxes, and how clean pixel re-encoding removes those tags cleanly.",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    readingMinutes: 5,
+    summary:
+      "Exact IPTC trainedAlgorithmicMedia fields and C2PA boxes Meta/Instagram scans during upload—plus how to verify zero remaining provenance before posting.",
+    relatedToolSlug: "ai-image-remover",
+    relatedToolAnchor: "Strip Instagram AI Info & C2PA metadata from images",
+  },
+  {
+    slug: "remove-comfyui-midjourney-png-prompts",
+    title: "Remove ComfyUI, Midjourney & ChatGPT Prompts From PNG Chunks",
+    metaTitle: "Remove ComfyUI & Midjourney PNG Prompts",
+    metaDescription:
+      "Inspect and erase hidden ComfyUI workflow JSON, Automatic1111 parameters, and ChatGPT prompt tags stored inside PNG tEXt, zTXt, and iTXt header chunks.",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    readingMinutes: 6,
+    summary:
+      "Byte-level anatomy of PNG tEXt, zTXt, and iTXt ancillary blocks used by ComfyUI, Automatic1111, Flux, and Midjourney exports—and how to strip them.",
+    relatedToolSlug: "metadata-inspector",
+    relatedToolAnchor: "Inspect embedded PNG tEXt and ComfyUI workflow chunks",
+  },
+  {
+    slug: "does-stripping-exif-remove-synthid",
+    title: "Does Stripping EXIF Remove Google SynthID Watermarks?",
+    metaTitle: "Does Stripping EXIF Remove SynthID?",
+    metaDescription:
+      "Honest technical answer on what EXIF, XMP, and C2PA metadata scrubbing removes versus pixel-domain Google SynthID watermarks and visible Gemini corner logos.",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    readingMinutes: 5,
+    summary:
+      "Separates inspectable header tags (EXIF/IPTC/C2PA) and visible Gemini corner stars from imperceptible pixel-domain frequency watermarks like SynthID.",
+    relatedToolSlug: "gemini-watermark-remover",
+    relatedToolAnchor: "Clean Gemini corner star logos and strip EXIF metadata",
+  },
+  {
+    slug: "strip-ai-video-metadata-ffmpeg",
+    title: "Inspect & Strip Lavf, Sora, Veo & C2PA Metadata From MP4/MOV",
+    metaTitle: "Strip AI Video Metadata & FFmpeg Tags",
+    metaDescription:
+      "Inspect and scrub ISO BMFF udta, meta, uuid C2PA boxes, Lavf encoder strings, and H.264/HEVC SEI NAL units from Sora, Veo, and Runway MP4/MOV exports.",
+    publishedAt: "2026-12-07",
+    updatedAt: "2026-12-07",
+    readingMinutes: 6,
+    summary:
+      "Why container-only remuxing leaves H.264 SEI payloads intact, and how bitstream filtering plus metadata-free transcoding removes every video header tag.",
+    relatedToolSlug: "media-converter",
+    relatedToolAnchor: "Clean and convert AI MP4 videos without FFmpeg Lavf tags",
+  },
   {
     slug: "strip-c2pa-exif-ai-metadata",
     title: "How C2PA, PNG Prompts & H.264 SEI AI Metadata Work",
@@ -70,10 +158,12 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
     metaDescription:
       "Technical breakdown of PNG tEXt/iTXt chunks, C2PA JUMBF provenance manifests, EXIF/GPS tags, and H.264 SEI NAL units—plus clean sRGB and FFmpeg scrubbing.",
     publishedAt: "2026-11-28",
-    updatedAt: "2026-12-02",
+    updatedAt: "2026-12-07",
     readingMinutes: 6,
     summary:
       "Inspect exact container boxes where ComfyUI, OpenAI, Sora, and cameras write provenance, and understand what clean re-encoding strips vs preserves.",
+    relatedToolSlug: "ai-image-remover",
+    relatedToolAnchor: "Remove C2PA manifests and EXIF GPS from photos",
   },
   {
     slug: "clean-ai-watermarks-pdf-resumes-audio",
@@ -82,431 +172,853 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
     metaDescription:
       "How hidden Unicode watermarks (U+200B, TAGs), mixed homoglyphs, DOCX w:rsid trails, and ElevenLabs/Suno audio tags work and how to scrub them cleanly.",
     publishedAt: "2026-11-29",
-    updatedAt: "2026-12-02",
+    updatedAt: "2026-12-07",
     readingMinutes: 6,
     summary:
-      "Technical walkthrough of document Unicode forensics, resume ATS safety checks, and FFmpeg spectral/metadata sanitization for MP3, WAV, and M4A audio.",
+      "Technical walkthrough of document Unicode forensics, resume ATS safety checks, and FFmpeg metadata sanitization for MP3, WAV, and M4A audio.",
+    relatedToolSlug: "resume-pdf-ai-remover",
+    relatedToolAnchor: "Clean hidden Unicode characters from resumes and PDFs",
   },
 ];
 
 export const TOOL_HUBS: ToolHubConfig[] = [
   {
     slug: "ai-image-remover",
+    preset: "image-metadata",
+    heroCategory: "image",
     navLabel: "Image AI Remover",
-    title: "Remove AI Signals from Images",
-    metaTitle: "Image AI, C2PA & EXIF Remover",
+    ctaLabel: "Drop Image to Strip EXIF & C2PA",
+    title: "Remove AI Metadata, C2PA & EXIF from Images Free",
+    metaTitle: "Remove AI Metadata, C2PA & EXIF Free",
     metaDescription:
-      "Strip EXIF, GPS, ComfyUI workflows, and C2PA manifests from PNG, JPG & WebP photos in one click, remove corner marks, and boost with HD Image Enhance.",
-    h1: "One-Click AI Image Content & Metadata Remover",
-    lead: "Audits and strips AI generator prompts, ComfyUI/Midjourney chunks, EXIF camera fingerprints, GPS location, and C2PA manifests while leaving your original file untouched.",
+      "Strip Instagram AI Info labels, LinkedIn and Adobe C2PA Content Credentials, EXIF GPS tags, and ComfyUI PNG prompts cleanly in one click — zero signup.",
+    h1: "Remove AI Metadata, C2PA & EXIF from Images Free",
+    lead: "Eliminate triggers behind Instagram 'AI Info' labels, LinkedIn and Adobe C2PA Content Credentials, camera EXIF GPS data, and hidden ComfyUI/Midjourney PNG prompts—starting right below without signing up.",
     quickAnswer:
-      "Removing AI metadata from an image works by decoding only raw pixel channels into a fresh sRGB buffer and dropping every ancestor PNG tEXt/iTXt, XMP, EXIF, GPS, and JUMBF/C2PA container chunk before writing a clean JPG, PNG, WebP, or MP4 file.",
-    lastModified: "2026-12-01",
+      "Stripping image AI signals works by inspecting PNG tEXt/iTXt, JPEG APP1/APP11 JUMBF, and IPTC DigitalSourceType chunks first, then decoding raw pixels into a clean sRGB image free of C2PA, prompt workflows, and EXIF headers.",
+    lastModified: "2026-12-07",
     highlights: [
       {
-        title: "Full AI, C2PA & EXIF Scrubbing",
-        detail: "Clears PNG tEXt/iTXt workflow prompts, XMP creator/generator fields, IPTC tags, GPS coordinates, and C2PA Content Credentials.",
+        title: "Clear Instagram 'AI Info' & C2PA Badges",
+        detail: "Removes IPTC DigitalSourceType (trainedAlgorithmicMedia), XMP CreatorTool strings, and JUMBF/caBX C2PA manifests.",
       },
       {
-        title: "Before/After AI Risk Score & HD Boost",
-        detail: "Shows a live 0–100 AI Risk Score drop after cleaning and lets you run HD Image Enhancer to restore crisp edges and contrast.",
+        title: "Strip ComfyUI, Midjourney & ChatGPT Prompts",
+        detail: "Purges hidden PNG tEXt, zTXt, and iTXt JSON workflows, generation seeds, LoRA names, and model parameters.",
       },
       {
-        title: "Instant IMG to MP4 Conversion",
-        detail: "Turn any uploaded PNG, JPG, or WebP into a clean H.264 MP4 video clip in one click inside the same studio.",
+        title: "Local Header Preview + Clean Re-Encode",
+        detail: "Runs chunk inspection locally in your browser before server-side pixel normalization, HD Image Enhance, or IMG to MP4 conversion.",
       },
     ],
-    steps: [
-      "Upload any PNG, JPEG, WebP, or AVIF image to inspect every embedded tag and calculate its initial AI Risk Score.",
-      "Click the single Remove AI Content button to strip all AI generator chunks, C2PA manifests, EXIF, and GPS metadata.",
-      "Optionally click HD Image Enhance to sharpen detail or convert directly to clean JPG, PNG, WebP, or MP4.",
+    matrix: [
+      {
+        formatOrPlatform: "PNG (ComfyUI / Flux / A1111)",
+        tagOrMarker: "tEXt / zTXt / iTXt (workflow, parameters)",
+        whatItReveals: "Full node graph, prompt text, CFG scale & seed",
+        strippedHow: "Clean RGB pixel decode dropping ancillary text chunks",
+      },
+      {
+        formatOrPlatform: "JPEG / WebP (Instagram / LinkedIn)",
+        tagOrMarker: "APP1 XMP, IPTC DigitalSourceType, APP11 C2PA",
+        whatItReveals: "trainedAlgorithmicMedia flag & Adobe/OpenAI signer",
+        strippedHow: "Drops APP1/APP11/APP13 boxes and exports fresh sRGB stream",
+      },
+      {
+        formatOrPlatform: "Camera / Phone Exports",
+        tagOrMarker: "EXIF Make, Serial, Software & GPS IFD",
+        whatItReveals: "Exact capture coordinates, lens serial & OS version",
+        strippedHow: "Zeroes all IFD0, ExifIFD, and GPS tags on export",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Instagram & Threads",
+        scenario: "Lightly edited product or studio shots get auto-badged 'AI Info' from Adobe Generative Fill XMP or ChatGPT C2PA tags.",
+        fix: "Inspect and scrub IPTC DigitalSourceType and JUMBF/caBX manifests cleanly before uploading.",
+      },
+      {
+        platform: "LinkedIn & Client Delivery",
+        scenario: "Adobe Content Credentials attach persistent edit histories and account attributions inside delivered PNGs/JPEGs.",
+        fix: "Strip C2PA APP11/caBX blocks cleanly while keeping crisp high-DPI visual fidelity.",
+      },
+      {
+        platform: "ComfyUI & Stable Diffusion Sharing",
+        scenario: "Raw PNG renders leak proprietary LoRA names, custom nodes, and prompt engineering inside tEXt chunks.",
+        fix: "Drop every tEXt/iTXt/zTXt chunk and convert seamlessly to clean PNG, JPG, WebP, or MP4.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "remove-instagram-ai-info-label", anchorText: "Why Instagram shows the AI Info label and how to remove it" },
+      { slug: "remove-comfyui-midjourney-png-prompts", anchorText: "Where ComfyUI & Midjourney store hidden PNG prompts" },
+      { slug: "does-stripping-exif-remove-synthid", anchorText: "EXIF/C2PA scrubbing vs imperceptible SynthID watermarks" },
     ],
     faqs: [
       {
-        question: "What metadata does the Image AI Remover strip?",
-        answer: "It removes EXIF camera/device tags, GPS coordinates, XMP, IPTC creator metadata, PNG AI workflow prompts (ComfyUI, Automatic1111, OpenAI), and C2PA manifests.",
+        question: "Does removing C2PA and IPTC DigitalSourceType prevent Instagram's 'AI Info' label?",
+        answer: "Removing IPTC trainedAlgorithmicMedia, XMP CreatorTool tags, and C2PA JUMBF boxes eliminates every inspectable file metadata trigger that triggers automated 'AI Info' badges on social uploads.",
       },
       {
-        question: "Why use HD Image Enhance after cleaning?",
-        answer: "Re-encoding or JPEG compression can slightly soften fine textures. Clicking HD Image Enhance runs controlled sharpening and tonal micro-contrast on clean pixels without adding AI metadata back.",
-      },
-    ],
-  },
-  {
-    slug: "ai-video-cleaner",
-    navLabel: "Video AI Cleaner",
-    title: "Video AI Remover & MP4 Clean",
-    metaTitle: "Video AI, SEI & MP4 Cleaner",
-    metaDescription:
-      "Strip H.264/HEVC SEI user data, GPS atoms, and AI encoder signatures from MP4, MOV & WebM videos in one click, erase corner logos, or boost to 4K 60fps.",
-    h1: "Remove AI Detection Signals from Videos Online",
-    lead: "Cleans container metadata, QuickTime GPS atoms, encoder signatures, and H.264/HEVC SEI user-data NAL units, with optional HD and 4K 60fps quality restoration.",
-    quickAnswer:
-      "Clean video AI detection signals by running FFmpeg bitstream filtering (filter_units to strip H.264/HEVC SEI payloads), purging QuickTime/MP4 container atoms, dropping hidden data/subtitle tracks (-dn -sn), and re-encoding clean frames and AAC audio.",
-    lastModified: "2026-12-01",
-    highlights: [
-      {
-        title: "H.264/HEVC SEI & Atom Stripping",
-        detail: "Eliminates hidden FFmpeg, Runway, Sora, Kling, and mobile device metadata strings inside ISO BMFF boxes and bitstream NAL units.",
+        question: "Are ComfyUI, Automatic1111, and ChatGPT prompts stored inside PNG files?",
+        answer: "Yes. PNG generators frequently embed full prompt strings and node JSON inside tEXt, iTXt, and zTXt chunks, which viewers hide but platforms and inspectors read instantly.",
       },
       {
-        title: "HD Boost & 4K 60fps Video Enhancer",
-        detail: "Restore sharpness and frame fluidity after cleaning using hqdn3d denoise, unsharp masking, and 4K 60fps Lanczos scaling.",
+        question: "Can I inspect image metadata without uploading to your server?",
+        answer: "Yes. Header scanning runs locally in your browser using JavaScript typed arrays, and you can also inspect or strip basic image chunks offline in our Metadata Inspector.",
       },
       {
-        title: "Range Streaming & Frame-to-JPG Export",
-        detail: "Compare Before/After playback inline via HTTP range streaming or extract metadata-free JPG, PNG, and WebP frames in one click.",
-      },
-    ],
-    steps: [
-      "Upload MP4, MOV, or WebM footage (up to 50 MB on Free or 250 MB on Pro) to inspect video container atoms and AI Risk Score.",
-      "Click Remove AI Content to strip container atoms, H.264 SEI messages, chapters, and audio/video generator tags.",
-      "Run HD Video Boost or 4K 60fps Boost if needed, download the clean MP4, or extract a clean JPG/PNG frame.",
-    ],
-    faqs: [
-      {
-        question: "How long are uploaded videos stored?",
-        answer: "Free workspace archives are deleted automatically after 48 hours. Starter ($0.96/mo) includes 150 MB & Pro Unlimited ($2.69/mo) includes 250 MB storage, 250 MB video uploads, and 1-month retention.",
-      },
-      {
-        question: "Can I extract a thumbnail or image from my video?",
-        answer: "Yes. Click JPG, PNG, or WebP in Convert Media to extract a clean, metadata-free image frame directly from your uploaded clip.",
-      },
-    ],
-  },
-  {
-    slug: "ai-audio-cleaner",
-    navLabel: "Audio AI Cleaner",
-    title: "Audio AI & Voice Watermark Remover",
-    metaTitle: "Audio AI & Voice Tag Remover",
-    metaDescription:
-      "Strip ElevenLabs, Suno, Udio, and Lavf generator metadata plus ultrasonic carrier bands from MP3, WAV, M4A, OGG, and FLAC audio cleanly in one click.",
-    h1: "Audio AI & Voice Clone Metadata Cleaner",
-    lead: "Detects and strips ElevenLabs, Suno, Udio, Murf, PlayHT, and encoder tags alongside ultrasonic watermark bands while exporting clean MP3, WAV, or M4A tracks.",
-    quickAnswer:
-      "Cleaning AI-generated audio requires stripping ID3/Vorbis/MP4 container metadata atoms (which frequently store generator names like ElevenLabs, Suno, or Lavf) and applying controlled spectral roll-off (18.5 kHz lowpass and micro-pitch stabilization) to remove high-frequency carrier tags.",
-    lastModified: "2026-12-01",
-    highlights: [
-      {
-        title: "Detects ElevenLabs, Suno & Voice Tools",
-        detail: "Inspects ID3v2 frames, iTunes MP4 atoms, and Vorbis comments for generator names, prompts, and DAW software signatures.",
-      },
-      {
-        title: "Ultrasonic & Metadata Scrub Pipeline",
-        detail: "Strips all metadata and chapters (-map_metadata -1) and applies clean speech/music filtering (highpass 30 Hz, lowpass 18.5 kHz).",
-      },
-      {
-        title: "Multi-Format Export (MP3 / WAV / M4A)",
-        detail: "Play before/after audio inline with HTML5 controls and export studio-clean MP3, uncompressed WAV, M4A AAC, OGG, or FLAC.",
-      },
-    ],
-    steps: [
-      "Upload any MP3, WAV, M4A, OGG, or FLAC audio file to inspect embedded ID3/Vorbis/MP4 tags and see your AI Risk Score.",
-      "Click Remove AI Content for 1-click scrubbing of generator signatures, comments, and ultrasonic carrier bands.",
-      "Audition the cleaned track inline and download in clean MP3, WAV, M4A, OGG, or FLAC format.",
-    ],
-    faqs: [
-      {
-        question: "Which audio formats can I inspect and clean?",
-        answer: "MP3, WAV, M4A (AAC), OGG Vorbis, and lossless FLAC files are all supported with real magic-byte verification and inline preview.",
-      },
-      {
-        question: "Does audio cleaning preserve audible speech and music clarity?",
-        answer: "Yes. Filtering focuses below 30 Hz rumble and above 18.5 kHz ultrasonic bands while maintaining crisp voice presence and natural tempo.",
-      },
-    ],
-  },
-  {
-    slug: "resume-pdf-ai-remover",
-    navLabel: "Resume, PDF & PPTX",
-    title: "Resume, PDF & PPTX Cleaner",
-    metaTitle: "Resume, PDF & PPTX AI Cleaner",
-    metaDescription:
-      "Clean PDF XMP metadata, Word w:rsid revision IDs, PPTX slide notes, hidden zero-width Unicode watermarks, and homoglyphs for clean ATS resume checks.",
-    h1: "Remove AI Watermarks from Resumes, PDF, DOCX & PPTX",
-    lead: "Prepares resumes, essays, and slide decks for ATS parsers and clean sharing by stripping zero-width Unicode watermarks, homoglyphs, Office revision trails, and generator metadata.",
-    quickAnswer:
-      "LLM-generated resumes and PDFs often carry hidden Unicode watermarks (U+200B zero-width spaces, U+FEFF, U+E0000 Unicode tags), Cyrillic homoglyphs, and DOCX/PDF creator tags. Stripping those invisible codepoints and normalizing OOXML revision trails restores clean ATS readability.",
-    lastModified: "2026-12-01",
-    highlights: [
-      {
-        title: "Unicode & Homoglyph Forensics",
-        detail: "Detects and scrubs zero-width spaces, soft hyphens, Unicode Tag blocks, non-breaking spaces, and mixed-script Cyrillic lookalikes.",
-      },
-      {
-        title: "Office Revision & Creator Scrubbing",
-        detail: "Removes DOCX w:rsid edit histories, author comments, PPTX PieceInfo/speaker notes, and PDF XMP/Info creator metadata.",
-      },
-      {
-        title: "ATS Readiness & Cliché Polish",
-        detail: "Reports real ATS parseability, quantified metrics, and optional phrasing cleanup inside DOCX/PPTX XML runs without breaking layout.",
-      },
-    ],
-    steps: [
-      "Upload your PDF resume, Word DOCX document, or PowerPoint PPTX deck to audit Unicode watermarks, ATS health, and AI Risk Score.",
-      "Click Remove AI Content for immediate cleaning across invisible characters, document properties, and XML revision trails.",
-      "Download your verified clean document ready for job portals, university submissions, or client handoffs.",
-    ],
-    faqs: [
-      {
-        question: "Does cleaning break resume formatting or ATS readability?",
-        answer: "No. PDF cleaning preserves selectable text and page layout, while DOCX and PPTX scrubbing cleans OOXML metadata and character runs without shifting margins.",
-      },
-      {
-        question: "Which document formats are supported?",
-        answer: "PDF (.pdf), Microsoft Word (.docx), and Microsoft PowerPoint (.pptx) are supported with built-in AI and ATS scoring.",
-      },
-    ],
-  },
-  {
-    slug: "video-image-enhancer",
-    navLabel: "HD & 4K Enhancer",
-    title: "HD Image & 4K 60fps Video Enhancer",
-    metaTitle: "HD Image & 4K 60fps Enhancer",
-    metaDescription:
-      "Restore sharpness, tonal contrast, and smooth 4K 60fps detail on images and videos immediately after stripping AI metadata—without re-adding watermarks.",
-    h1: "HD Image & 4K 60fps Video Enhancer",
-    lead: "Counteracts softness from stripped exports or compressed AI renders using Sharp optical sharpening and FFmpeg hqdn3d + unsharp + 4K/60fps pipelines—keeping AI Risk Score at 0.",
-    quickAnswer:
-      "Enhance cleaned photos and videos without re-introducing AI generator tags by running deterministic optical filters (Sharp unsharp convolution and sRGB tonal normalization for images; FFmpeg hqdn3d temporal denoise, unsharp masking, and 60fps Lanczos upscaling for MP4s) with metadata stripping locked on.",
-    lastModified: "2026-12-01",
-    highlights: [
-      {
-        title: "Zero-Watermark Enhancement",
-        detail: "Every enhanced export keeps `-map_metadata -1` and SEI stripping active so sharpening never adds C2PA or software tags back.",
-      },
-      {
-        title: "HD Image Clarity Boost",
-        detail: "Applies selective luminance sharpening, contrast balancing, and crisp high-DPI lossless or high-bitrate sRGB encoding.",
-      },
-      {
-        title: "HD & 4K 60fps Video Boost",
-        detail: "Choose crisp HD temporal denoise/sharpen or full 3840px wide 60fps Lanczos upscaling directly inside the Workbench.",
-      },
-    ],
-    steps: [
-      "Upload your photo or video and run Remove AI Content first (or enhance directly on your clean file).",
-      "Click HD Image Enhance on photos, or pick HD Video Boost / 4K 60fps Boost on videos inside the Studio Panel.",
-      "Inspect Before/After sharpness inline and download your enhanced, clean file.",
-    ],
-    faqs: [
-      {
-        question: "Will upscaling to 4K 60fps add AI generator fingerprints back?",
-        answer: "No. Unlike cloud generative upscalers that embed new workflow metadata, our FFmpeg and Sharp pipelines strip metadata while enhancing contrast and edge sharpness.",
-      },
-      {
-        question: "Does the enhancer work on already cleaned versions?",
-        answer: "Yes. You can enhance the clean v1 export directly so your final download stays clean at AI Risk Score 0/100.",
-      },
-    ],
-  },
-  {
-    slug: "media-converter",
-    navLabel: "IMG / MP4 Converter",
-    title: "Convert Media to JPG, PNG & MP4",
-    metaTitle: "Convert IMG, MP4 & Audio Cleanly",
-    metaDescription:
-      "Convert images, videos, and audio between JPG, PNG, WebP, H.264 MP4, MP3, WAV, and M4A online in one click with all EXIF and C2PA metadata stripped cleanly.",
-    h1: "Convert Uploaded Media to Clean IMG, MP4 & Audio",
-    lead: "Turn photos into playable H.264 MP4 clips, pull crisp JPG/PNG frames from videos, or convert MP3/WAV/M4A audio while automatically stripping hidden metadata.",
-    quickAnswer:
-      "Clean media conversion decodes the visual or audio stream into raw frames/samples and encodes a fresh JPG, PNG, WebP, H.264 MP4, MP3, WAV, or M4A target while dropping EXIF, GPS, C2PA, and generator tags during export.",
-    lastModified: "2026-12-01",
-    highlights: [
-      {
-        title: "Image to MP4 & Video to IMG",
-        detail: "Cross-convert still photos into clean H.264 MP4 clips or extract metadata-free JPG, PNG, and WebP frames from videos.",
-      },
-      {
-        title: "Audio & Visual Format Matrix",
-        detail: "Export JPG, PNG, WebP, MP4, MP3, WAV, or M4A directly from the right-hand Convert Media studio panel.",
-      },
-      {
-        title: "Privacy Scrubbed During Conversion",
-        detail: "Every converted export runs with sRGB color normalization and metadata stripping so no hidden tags leak into converted files.",
-      },
-    ],
-    steps: [
-      "Upload an image (PNG/JPG/WebP), video (MP4/MOV/WebM), or audio track (MP3/WAV/M4A/OGG/FLAC).",
-      "Choose your target format (JPG, PNG, WebP, MP4, MP3, WAV, M4A) inside the Convert Media panel.",
-      "Preview your converted asset in the viewport and download immediately.",
-    ],
-    faqs: [
-      {
-        question: "Are converted files kept private?",
-        answer: "Yes. Workspaces are isolated per account, Free archives purge automatically every 48 hours, and you can delete files anytime.",
-      },
-      {
-        question: "What storage limits apply to conversions?",
-        answer: "Free accounts include 50 MB workspace storage (48h auto-delete); Starter ($0.96/mo) includes 150 MB & Pro Unlimited ($2.69/mo) unlocks 250 MB storage, 30-day retention & priority queue.",
+        question: "Will stripping EXIF & C2PA drop image resolution or make photos blurry?",
+        answer: "No. Resolution is preserved cleanly in sRGB format, and Paid Starter/Pro exports can also run HD sharpness enhancement cleanly without writing generator tags back.",
       },
     ],
   },
   {
     slug: "gemini-watermark-remover",
+    preset: "gemini-watermark",
+    heroCategory: "image",
     navLabel: "Gemini Watermark Remover",
-    title: "Gemini Corner Star & Watermark Remover",
-    metaTitle: "Gemini Corner Watermark Remover",
+    ctaLabel: "Drop Gemini Image to Clean Corner Star",
+    title: "Free Gemini Watermark Remover Online — Clean Sparkle Logo & EXIF",
+    metaTitle: "Free Gemini Watermark Remover Online",
     metaDescription:
-      "Erase visible Google Gemini corner stars and AI watermarks cleanly without blur boxes using Onion-Peel texture synthesis and C2PA metadata stripping.",
-    h1: "Gemini Watermark Remover & Clean Texture Fill",
-    lead: "Targets the Google Gemini bottom-right corner star and visible corner marks using multi-ring Onion-Peel extrapolation plus optional Neural AI Inpainting.",
+      "Erase Google Gemini bottom-right corner star watermarks cleanly without blur smears while stripping C2PA, IPTC, and EXIF metadata from PNG, JPG & WebP.",
+    h1: "Free Gemini Watermark Remover Online — Clean Sparkle Logo & EXIF",
+    lead: "Clean Google Gemini's bottom-right star logo without smudged blur boxes, and remove embedded EXIF/XMP/IPTC generator metadata in the same export.",
     quickAnswer:
-      "To remove a Google Gemini corner star without creating an obvious blurry smear, select the Gemini BR preset (or drag the interactive erase box over the watermark). Our Onion-Peel directional blend reconstructs the ambient gradient and strips embedded IPTC/EXIF/C2PA markers automatically.",
-    lastModified: "2026-12-01",
+      "Select a Gemini image directly below to inspect its corner coordinates and metadata locally, then use the calibrated bottom-right corner eraser (plus boundary texture fill or neural inpaint) alongside automatic EXIF/C2PA scrubbing.",
+    lastModified: "2026-12-07",
     highlights: [
       {
-        title: "Precision Gemini BR Preset",
-        detail: "Pre-calibrated corner coordinates isolate the Gemini sparkle region while leaving foreground subjects untouched.",
+        title: "Calibrated Bottom-Right Star Preset",
+        detail: "Pre-aligned mask coordinates isolate the Google Gemini sparkle mark accurately while leaving portraits and backgrounds crisp.",
       },
       {
-        title: "Onion-Peel + Neural AI Options",
-        detail: "Runs deterministic multi-ring harmonic texture synthesis locally with optional cloud FAL Bria eraser mode.",
+        title: "Clean Texture Fill (No Blurry Smear)",
+        detail: "Directional multi-ring reconstruction samples clean surrounding texture rather than stretching a smeared blur patch across your corner.",
       },
       {
-        title: "Metadata Scrubbing Built In",
-        detail: "Strips XMP, C2PA manifests, and generator tags in the exact same export pass.",
+        title: "Includes Full C2PA & EXIF Scrubbing",
+        detail: "Removes IPTC DigitalSourceType, XMP credit tags, and provenance headers automatically alongside the visible corner logo.",
       },
     ],
-    steps: [
-      "Upload any Gemini-exported PNG, JPG, or WebP directly in the Workbench (Guest Trial works without signup).",
-      "Choose the Gemini ★ preset or drag the dashed Erase Area box precisely over the corner mark.",
-      "Inspect the live Before/After split slider and download the clean WebP/PNG/JPG plus Proof Certificate JSON.",
+    matrix: [
+      {
+        formatOrPlatform: "Gemini 2.5 / Imagen 3 PNG",
+        tagOrMarker: "Bottom-right ★ corner pixels + IPTC/XMP credit",
+        whatItReveals: "Visible sparkle badge plus Google AI metadata",
+        strippedHow: "Corner boundary texture fill + metadata-free export",
+      },
+      {
+        formatOrPlatform: "Gemini WebP / JPEG Downloads",
+        tagOrMarker: "Corner logo + C2PA / IPTC DigitalSourceType",
+        whatItReveals: "Origin generator credit & visible watermark badge",
+        strippedHow: "Clean pixel reconstruction + crisp JPG/PNG/WebP write",
+      },
+      {
+        formatOrPlatform: "Custom Corner Overlays",
+        tagOrMarker: "Custom box coordinates (BR / BL / TR / TL)",
+        whatItReveals: "Corner stamps, AI badges & exported brand marks",
+        strippedHow: "Draggable interactive corner mask box + optional neural eraser",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Ecommerce Product Mockups",
+        scenario: "Gemini-generated lifestyle backdrops show a distracting bottom-right corner sparkle logo right on hero product cards.",
+        fix: "Clean the corner star neatly with boundary-guided texture synthesis and export crisp sRGB WebP/PNG.",
+      },
+      {
+        platform: "Thumbnails & Slide Decks",
+        scenario: "Cropping out the bottom-right corner cuts off subjects and breaks 16:9 composition.",
+        fix: "Erase only the sparkle region cleanly in place while preserving original framing and resolution.",
+      },
+      {
+        platform: "Social Publishing Without Auto-Labels",
+        scenario: "Removing the corner logo alone still leaves Google IPTC DigitalSourceType tags inside the file.",
+        fix: "Every corner-cleaned export scrubs IPTC, XMP, EXIF, and C2PA tags in one pass.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "does-stripping-exif-remove-synthid", anchorText: "Visible Gemini corner marks vs imperceptible SynthID watermarks" },
+      { slug: "remove-instagram-ai-info-label", anchorText: "How IPTC DigitalSourceType triggers Instagram AI Info labels" },
+      { slug: "strip-c2pa-exif-ai-metadata", anchorText: "Full guide to image container scrubbing and corner fill" },
     ],
     faqs: [
       {
-        question: "Does this remove the visible Gemini sparkle in the bottom-right corner?",
-        answer: "Yes. Choose the Gemini ★ preset or drag the custom box to erase the corner logo cleanly and rebuild surrounding background gradients.",
+        question: "How cleanly does it remove Google Gemini's bottom-right star watermark?",
+        answer: "The pre-calibrated Gemini corner preset targets the sparkle region precisely and fills surrounding gradients cleanly instead of producing a flat gray smudge box.",
       },
       {
-        question: "Is my original image overwritten?",
-        answer: "Never. Your original stays safe in private storage while every cleaned watermark pass creates a versioned export (v1, v2) you can compare side-by-side.",
+        question: "Does removing the Gemini corner watermark also strip EXIF and IPTC metadata?",
+        answer: "Yes. Every cleaned export automatically strips EXIF, XMP, IPTC DigitalSourceType tags, and C2PA provenance headers alongside the corner repair.",
+      },
+      {
+        question: "Does this remove Google SynthID invisible watermarks too?",
+        answer: "No. Corner reconstruction and metadata scrubbing remove the visible Gemini corner star and inspectable file metadata, whereas pixel-domain SynthID frequency watermarks sit inside image textures globally.",
+      },
+      {
+        question: "Are visible corner removals free or paid?",
+        answer: `Browser metadata inspection and up to ${FREE_QUOTA_DEFAULTS.imagesPerDay} image metadata cleans/day run free with no sign-up; Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) and Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlock visible corner watermark removal and 2× HD upscaling.`,
+      },
+    ],
+  },
+  {
+    slug: "media-converter",
+    preset: "media-converter",
+    heroCategory: "image",
+    navLabel: "IMG / MP4 Converter",
+    ctaLabel: "Upload Image, Video or Audio to Clean & Convert",
+    title: "Clean & Convert AI Images & Video Free — Strip FFmpeg & EXIF Tags",
+    metaTitle: "Clean & Convert AI Images & Video Free",
+    metaDescription:
+      "Convert AI images, MP4 videos, and audio between JPG, PNG, WebP, H.264 MP4, MP3, and WAV cleanly while stripping EXIF, C2PA, and FFmpeg Lavf signatures.",
+    h1: "Clean & Convert AI Images & Video Free — Strip FFmpeg & EXIF Tags",
+    lead: "Cross-convert photos, MP4 reels, and audio stems between JPG, PNG, WebP, MP4, MP3, WAV, and M4A directly below—stripping FFmpeg Lavf tags, C2PA manifests, and EXIF GPS data automatically.",
+    quickAnswer:
+      "Drop any photo, video clip, or audio file below to decode clean pixel or PCM samples and re-encode directly into JPG, PNG, WebP, H.264 MP4, MP3, WAV, or M4A with container metadata and Lavf muxer strings stripped.",
+    lastModified: "2026-12-07",
+    highlights: [
+      {
+        title: "Image to MP4 & Video Frame Capture",
+        detail: "Turn clean still images into social-ready H.264 MP4 clips or extract metadata-free JPG, PNG, and WebP frames from video streams.",
+      },
+      {
+        title: "Drops FFmpeg Lavf & Generator Atoms",
+        detail: "Applies `-map_metadata -1` and normalized sRGB/AAC stream re-encoding so creator software strings do not leak into exports.",
+      },
+      {
+        title: "Audio & Visual Format Matrix",
+        detail: "Supports JPEG, PNG, WebP, AVIF, MP4, MOV, WebM, MP3 (up to 320 kbps), WAV, M4A, OGG, and FLAC.",
+      },
+    ],
+    matrix: [
+      {
+        formatOrPlatform: "PNG / WebP → JPG / PNG / WebP / MP4",
+        tagOrMarker: "PNG tEXt prompts, C2PA, EXIF IFD",
+        whatItReveals: "Original generator software & camera location",
+        strippedHow: "Fresh sRGB Sharp decode or FFmpeg H.264 MP4 encode",
+      },
+      {
+        formatOrPlatform: "MP4 / MOV / WebM → Clean MP4 or IMG",
+        tagOrMarker: "udta, meta, Lavf encoder, QuickTime GPS",
+        whatItReveals: "Runway/Sora/FFmpeg muxer & iOS GPS strings",
+        strippedHow: "Container atom purge + H.264/HEVC bitstream clean",
+      },
+      {
+        formatOrPlatform: "WAV / M4A / OGG / FLAC → 320k MP3 / WAV",
+        tagOrMarker: "ID3v2 TENC/TSSE, BEXT, iTunes atoms",
+        whatItReveals: "ElevenLabs, Suno & DAW encoding signatures",
+        strippedHow: "Full tag scrub + fresh PCM/AAC/MP3 stream write",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Turning Static AI Art into Reels",
+        scenario: "Instagram Reels and TikTok require MP4 video, yet simple editors copy PNG prompt tags or write raw Lavf fingerprints.",
+        fix: "Convert PNG/JPG/WebP into a clean H.264 MP4 clip with normalized color and zero metadata tags.",
+      },
+      {
+        platform: "Sharing Clean Previews Without Massive PNGs",
+        scenario: "Raw 12 MB ComfyUI PNGs embed workflow JSON and slow down web pages.",
+        fix: "Strip every hidden PNG text chunk and export crisp sub-200 KB WebP or high-quality JPEG.",
+      },
+      {
+        platform: "Grabbing Thumbnails from Video Exports",
+        scenario: "Screenshots carry OS display profiles and soft scaling artifacts.",
+        fix: "Extract exact keyframe JPG/PNG stills straight from MP4/MOV without parent container tags.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "strip-ai-video-metadata-ffmpeg", anchorText: "Inspecting and stripping FFmpeg Lavf and MP4 atoms" },
+      { slug: "remove-comfyui-midjourney-png-prompts", anchorText: "Stripping hidden PNG prompts during image conversion" },
+      { slug: "strip-c2pa-exif-ai-metadata", anchorText: "Complete container scrubbing reference guide" },
+    ],
+    faqs: [
+      {
+        question: "Why strip Lavf and encoder strings during video or image conversion?",
+        answer: "Standard FFmpeg conversions append Writing Application tags like Lavf60.16.100 and preserve ancestor QuickTime atoms. Our converter purges container boxes and encodes a clean output stream.",
+      },
+      {
+        question: "What daily free quotas and paid limits apply cleanly across formats?",
+        answer: `Free trials run ${FREE_QUOTA_DEFAULTS.imagesPerDay} images, ${FREE_QUOTA_DEFAULTS.documentsPerDay} docs, ${FREE_QUOTA_DEFAULTS.audioPerDay} audio tracks, and ${FREE_QUOTA_DEFAULTS.videosPerDay} video per UTC day (50 MB workspace). Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlocks 20/10/20/20 monthly conversions; Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) is unlimited.`,
+      },
+      {
+        question: "Can I convert an uploaded photo into an H.264 MP4 clip?",
+        answer: "Yes. Drop any JPG, PNG, or WebP and choose MP4 inside the Export / Convert tab.",
+      },
+      {
+        question: "Does conversion preserve color accuracy?",
+        answer: "Yes. Images are normalized cleanly to standard web sRGB before saving, avoiding dark/washed-out color shifts when uploaded to browsers or social platforms.",
+      },
+    ],
+  },
+  {
+    slug: "ai-video-cleaner",
+    preset: "video-cleaner",
+    heroCategory: "video",
+    navLabel: "Video AI Cleaner",
+    ctaLabel: "Drop MP4, MOV or WebM Video to Inspect & Clean",
+    title: "Remove AI Metadata from MP4, MOV & WebM Videos",
+    metaTitle: "Remove AI Video Metadata & SEI Tags",
+    metaDescription:
+      "Strip H.264/HEVC SEI user data, QuickTime GPS atoms, C2PA boxes, and encoder strings from MP4, MOV & WebM videos in one click, or boost up to 4K 60fps.",
+    h1: "Remove AI Metadata, GPS & Corner Logos from MP4/MOV Videos",
+    lead: "Inspect and scrub QuickTime GPS atoms, Sora/Veo/Runway container boxes, Lavf muxer strings, and frame-level H.264/HEVC SEI payloads directly below.",
+    quickAnswer:
+      "Cleaning video AI signals runs FFmpeg metadata purging (-map_metadata -1 -map_chapters -1), drops subtitle/data tracks (-dn -sn), filters H.264/HEVC SEI user_data NAL units, and optionally removes corner logos via delogo.",
+    lastModified: "2026-12-07",
+    highlights: [
+      {
+        title: "Container Box & SEI NALU Scrubbing",
+        detail: "Eliminates ISO BMFF udta/meta/uuid C2PA boxes alongside frame-level H.264 SEI user_data payloads.",
+      },
+      {
+        title: "Dual-Corner Delogo & Frame Scrubber",
+        detail: "Inspect frames interactively at 0–75% timeline positions and mask single or two bouncing corner badges cleanly.",
+      },
+      {
+        title: "HD Boost & 4K 60fps Video Upscale",
+        detail: "Restore crisp motion clarity with hqdn3d temporal denoise, unsharp masking, and 4K 60fps Lanczos scaling.",
+      },
+    ],
+    matrix: [
+      {
+        formatOrPlatform: "MP4 / MOV (Runway / Sora / Veo)",
+        tagOrMarker: "moov/udta, uuid/c2pa boxes, Lavf strings",
+        whatItReveals: "AI model software name, creation timestamps & C2PA",
+        strippedHow: "Full metadata strip + fresh H.264/HEVC GOP encode",
+      },
+      {
+        formatOrPlatform: "iPhone / Android MOV / MP4",
+        tagOrMarker: "com.apple.quicktime.location.ISO6709",
+        whatItReveals: "Exact GPS latitude/longitude & device hardware model",
+        strippedHow: "Drops Apple QuickTime metadata atoms cleanly",
+      },
+      {
+        formatOrPlatform: "H.264 / HEVC Bitstream",
+        tagOrMarker: "SEI user_data_unregistered NAL units",
+        whatItReveals: "Hidden x264 options and frame-level encoder marks",
+        strippedHow: "FFmpeg filter_units bitstream scrub during export",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Instagram Reels & YouTube Shorts",
+        scenario: "Short-form uploads embed encoder history and corner generator badges that clutter frames.",
+        fix: "Clean both container atoms and corner watermarks in a single MP4 export.",
+      },
+      {
+        platform: "Private Video Sharing",
+        scenario: "Mobile MOV/MP4 clips store exact GPS home/studio coordinates inside QuickTime headers.",
+        fix: "Verify location tags locally in browser slices and strip every GPS atom before sharing.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "strip-ai-video-metadata-ffmpeg", anchorText: "Inspecting & stripping MP4 udta, Lavf, and H.264 SEI atoms" },
+      { slug: "strip-c2pa-exif-ai-metadata", anchorText: "Container vs bitstream metadata guide" },
+    ],
+    faqs: [
+      {
+        question: "Why does `ffmpeg -c copy -map_metadata -1` miss H.264 SEI watermarks?",
+        answer: "Copying compressed video frames keeps Supplemental Enhancement Information (SEI) NAL units inside the elementary H.264/HEVC stream. Bitstream filtering and re-encoding clear both layers.",
+      },
+      {
+        question: "How large a video can I inspect or clean?",
+        answer: `Free tier supports 1 video/UTC day up to ${FREE_QUOTA_DEFAULTS.maxUploadMb} MB; Pro Unlimited ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlocks unlimited cleans and ${PRO_PLAN_DEFAULTS.maxUploadMb} MB video uploads.`,
+      },
+      {
+        question: "Can I clean two watermark corners in one video pass?",
+        answer: "Yes. Starter and Pro plans unlock primary and 2nd corner delogo masking alongside temporal grain and audio cleaning.",
+      },
+      {
+        question: "How long are cleaned videos kept in my workspace?",
+        answer: `Free archives auto-delete after ${FREE_QUOTA_DEFAULTS.retentionHours} hours, while Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) and Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) keep files for 30 days.`,
+      },
+    ],
+  },
+  {
+    slug: "ai-audio-cleaner",
+    preset: "audio-cleaner",
+    heroCategory: "audio",
+    navLabel: "Audio AI Cleaner",
+    ctaLabel: "Drop MP3, WAV or M4A Audio to Strip AI Tags",
+    title: "Clean ElevenLabs, Suno & Voice Tags from Audio",
+    metaTitle: "Clean AI Audio & Voice Metadata Tags",
+    metaDescription:
+      "Strip ElevenLabs, Suno, Udio, and Lavf ID3/BEXT metadata plus ultrasonic bands from MP3, WAV, M4A, OGG & FLAC audio cleanly online — zero signup required.",
+    h1: "Clean ElevenLabs, Suno & AI Generator Tags from Audio",
+    lead: "Inspect and remove ID3v2 encoder strings, Broadcast Wave BEXT originators, Vorbis comments, and ultrasonic >18.5 kHz carrier energy from MP3, WAV, M4A, OGG, and FLAC files.",
+    quickAnswer:
+      "Audio cleaning drops ID3, Vorbis, RIFF/BEXT, and MP4/M4A generator atoms using `-map_metadata -1`, then encodes clean speech/music framing at up to 320 kbps MP3 or lossless WAV/FLAC.",
+    lastModified: "2026-12-07",
+    highlights: [
+      {
+        title: "Detects ElevenLabs, Suno & Udio Headers",
+        detail: "Parses ID3 TENC/TSSE frames, iTunes MP4 atoms, and WAV RIFF chunks for creator signatures.",
+      },
+      {
+        title: "Ultrasonic Carrier Roll-Off (>18.5 kHz)",
+        detail: "Applies gentle 30 Hz high-pass and 18.5 kHz low-pass filtering without thinning natural vocal warmth.",
+      },
+      {
+        title: "Lossless WAV/FLAC or 320 kbps MP3",
+        detail: "Audition before and after audio inline and save in MP3, WAV, M4A AAC, OGG Opus, or FLAC.",
+      },
+    ],
+    matrix: [
+      {
+        formatOrPlatform: "MP3 (ElevenLabs / Speech Tools)",
+        tagOrMarker: "ID3v2 TSSE, TENC, COMM, LAME tags",
+        whatItReveals: "TTS engine strings, software version & custom comments",
+        strippedHow: "Zeroes ID3 frames and rewrites clean CBR/VBR MP3",
+      },
+      {
+        formatOrPlatform: "WAV / BWF",
+        tagOrMarker: "RIFF LIST INFO, BEXT originator chunks",
+        whatItReveals: "DAW/AI pipeline identifiers and creation dates",
+        strippedHow: "Decodes raw PCM samples into headerless clean WAV",
+      },
+      {
+        formatOrPlatform: "M4A / OGG / FLAC",
+        tagOrMarker: "iTunes moov/udta/meta, Vorbis comments",
+        whatItReveals: "Generator prompts, album blobs & software encoder",
+        strippedHow: "Drops container atoms & exports selected clean format",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Podcasts & Commercial Voiceovers",
+        scenario: "ElevenLabs MP3 exports carry LAME/Lavf/ID3 encoding tags flagged by client delivery checkers.",
+        fix: "Scrub ID3 frames cleanly and export broadcast-ready 320 kbps MP3 or uncompressed WAV.",
+      },
+      {
+        platform: "Music Stems & Video BGM",
+        scenario: "Suno/Udio stems contain embedded generator metadata tags and high-frequency carrier artifacts.",
+        fix: "Run metadata purge + ultrasonic filtering while keeping stereo music punch intact.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "clean-ai-watermarks-pdf-resumes-audio", anchorText: "Technical breakdown of audio ID3/BEXT scrubbing & ultrasonic roll-off" },
+      { slug: "strip-ai-video-metadata-ffmpeg", anchorText: "How FFmpeg -map_metadata -1 sanitizes container streams" },
+    ],
+    faqs: [
+      {
+        question: "Does stripping audio metadata reduce vocal or music fidelity?",
+        answer: "No. Removing ID3/BEXT metadata changes zero audible sound, and optional 18.5 kHz low-pass filtering sits above normal human speech harmonics.",
+      },
+      {
+        question: "Which audio formats are supported?",
+        answer: "Upload and cross-convert between MP3, WAV, M4A (AAC), OGG, and FLAC.",
+      },
+      {
+        question: "How many free audio cleans are allowed each day?",
+        answer: `Free users get ${FREE_QUOTA_DEFAULTS.audioPerDay} audio cleans per UTC day without signing up; Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) gives 20/mo and Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) is unlimited.`,
+      },
+      {
+        question: "Can I preview the cleaned track before downloading?",
+        answer: "Yes. After processing, an inline Before/After audio player lets you compare original and cleaned exports directly in your workspace.",
+      },
+    ],
+  },
+  {
+    slug: "resume-pdf-ai-remover",
+    preset: "resume-cleaner",
+    heroCategory: "document",
+    navLabel: "Resume, PDF & PPTX",
+    ctaLabel: "Drop PDF, DOCX or PPTX to Scrub Hidden Unicode",
+    title: "Remove AI Unicode Watermarks from Resumes & PDFs",
+    metaTitle: "Clean AI Unicode Tags from Resumes & PDF",
+    metaDescription:
+      "Strip invisible zero-width Unicode watermarks (U+200B, TAGs), Cyrillic homoglyphs, DOCX w:rsid trails, PPTX notes & PDF XMP tags for clean ATS resumes.",
+    h1: "Clean Invisible AI Watermarks from Resumes, PDF, DOCX & PPTX",
+    lead: "Prepare resumes, proposals, and slide decks for ATS parsers by removing zero-width Unicode characters, Cyrillic homoglyphs, Word revision history IDs, and PDF creator XMP stamps.",
+    quickAnswer:
+      "AI text assistants and Office tools leave hidden U+200B zero-width spaces, U+E0000 Unicode tags, Cyrillic lookalike characters, and XML revision trails inside DOCX/PDF files. Scrubbing them deterministically restores clean ASCII/UTF-8 parsing without altering page layout.",
+    lastModified: "2026-12-07",
+    highlights: [
+      {
+        title: "Zero-Width & Homoglyph Cleaning",
+        detail: "Strips U+200B–U+200F, U+FEFF, soft hyphens, Tag blocks (U+E0000), and normalizes Cyrillic/Greek lookalike letters.",
+      },
+      {
+        title: "DOCX w:rsid & PPTX PieceInfo Purge",
+        detail: "Clears OOXML revision tracking IDs, author comments, and slide speaker notes without breaking fonts or margins.",
+      },
+      {
+        title: "Built-In ATS Parseability Audit",
+        detail: "Reports real text extractability, email/phone visibility, quantified metrics, and section detection after scrubbing.",
+      },
+    ],
+    matrix: [
+      {
+        formatOrPlatform: "PDF (.pdf)",
+        tagOrMarker: "Info Producer/Creator, XMP XML, U+200B text",
+        whatItReveals: "PDF generator signatures and hidden invisible glyphs",
+        strippedHow: "Clears Info/XMP dictionaries & normalizes selectable text",
+      },
+      {
+        formatOrPlatform: "Word (.docx)",
+        tagOrMarker: "docProps/core.xml, w:rsid, hidden runs, comments",
+        whatItReveals: "Original author, paste boundaries & edit session IDs",
+        strippedHow: "Sanitizes OOXML document runs, attributes & core metadata",
+      },
+      {
+        formatOrPlatform: "PowerPoint (.pptx)",
+        tagOrMarker: "PieceInfo tags, slide notes & invisible characters",
+        whatItReveals: "Deck template author, hidden notes & AI characters",
+        strippedHow: "Cleans XML text nodes & strips deck metadata cleanly",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Job Boards & ATS Resume Portals",
+        scenario: "Pasted text or DOCX exports with zero-width characters or Cyrillic homoglyphs fail keyword matching in ATS scanners.",
+        fix: "Scrub hidden codepoints and check live ATS parseability score in one click.",
+      },
+      {
+        platform: "Academic & Client Proposals",
+        scenario: "DOCX w:rsid tracking and author properties expose editing history and tool templates.",
+        fix: "Clean XML revision IDs and core author metadata while keeping typography identical.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "clean-ai-watermarks-pdf-resumes-audio", anchorText: "How hidden Unicode watermarks and DOCX w:rsid trails work" },
+      { slug: "remove-comfyui-midjourney-png-prompts", anchorText: "Checking embedded screenshots & assets inside decks" },
+    ],
+    faqs: [
+      {
+        question: "Does cleaning break Word resume layout, fonts, or ATS parsing?",
+        answer: "No. OOXML text-run normalization preserves layout margins, bullet styles, and selectable text while removing invisible characters and revision tracking attributes.",
+      },
+      {
+        question: "Which hidden Unicode characters does it remove?",
+        answer: "It removes zero-width spaces (U+200B), ZWJ/ZWNJ (U+200C–U+200F), byte order marks (U+FEFF), soft hyphens (U+00AD), Tag sequences (U+E0000–U+E007F), and maps Cyrillic lookalikes back to clean Latin letters.",
+      },
+      {
+        question: "How many documents can I clean free per day?",
+        answer: `Free trials include ${FREE_QUOTA_DEFAULTS.documentsPerDay} document cleans per UTC day (up to 50 MB workspace) with zero sign-up required.`,
+      },
+      {
+        question: "Can I clean pasted text without uploading a file?",
+        answer: "Yes. Switch to Text & Prompts in the uploader or use our instant Unicode Text Cleaner.",
+      },
+    ],
+  },
+  {
+    slug: "video-image-enhancer",
+    preset: "enhancer",
+    heroCategory: "image",
+    navLabel: "HD & 4K Enhancer",
+    ctaLabel: "Upload Clean Media for HD & 4K 60fps Boost",
+    title: "HD Image Clarity & 4K 60fps Video Enhancer",
+    metaTitle: "HD Image & 4K 60fps Video Enhancer",
+    metaDescription:
+      "Restore crisp edges, contrast, and smooth 4K 60fps detail on cleaned AI images and videos using Sharp and FFmpeg without adding metadata tags back.",
+    h1: "HD Image & 4K 60fps Video Enhancer (Zero Metadata Added)",
+    lead: "Counteract softness from compressed exports or stripped renders using optical unsharp convolution, 2× image upscaling, and FFmpeg temporal denoise + 4K 60fps scaling.",
+    quickAnswer:
+      "Enhance cleaned photos and reels without writing generator metadata back by running Sharp luminance sharpening or FFmpeg hqdn3d + unsharp + Lanczos 4K 60fps encoding with `-map_metadata -1` locked on.",
+    lastModified: "2026-12-07",
+    highlights: [
+      {
+        title: "Never Writes AI Tags Back",
+        detail: "Every enhanced export keeps EXIF, C2PA, and FFmpeg encoder metadata stripped cleanly.",
+      },
+      {
+        title: "HD Clarity & 2× Image Upscale",
+        detail: "Sharp unsharp masking and tonal contrast recovery rescue soft textures on cleaned JPG, PNG, and WebP photos.",
+      },
+      {
+        title: "HD & 4K 60fps Reel Boost",
+        detail: "Smooths compression grain via hqdn3d temporal denoise and scales MP4 clips up to 4K 60fps.",
+      },
+    ],
+    matrix: [
+      {
+        formatOrPlatform: "Images (JPG / PNG / WebP)",
+        tagOrMarker: "HD Clarity Boost + 2× Upscale",
+        whatItReveals: "Soft compressed edges after social/AI generation",
+        strippedHow: "Sharp optical unsharp + clean sRGB save",
+      },
+      {
+        formatOrPlatform: "Videos & Reels (MP4 / MOV)",
+        tagOrMarker: "HD Temporal Boost / 4K 60fps Lanczos",
+        whatItReveals: "Blocking artifacts, low 24fps jitter & encoder metadata",
+        strippedHow: "FFmpeg hqdn3d + unsharp + clean H.264/HEVC 60fps",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Ecommerce Product Cards",
+        scenario: "Web-downloaded product graphics compress cleanly in file size but look soft at Retina display scale.",
+        fix: "Apply 2× HD clarity enhancement cleanly without adding Photoshop/Firefly XMP headers.",
+      },
+      {
+        platform: "Vertical Social Reels",
+        scenario: "AI video generators often output 720p at 24fps with visible compression shimmer.",
+        fix: "Denoise and upscale to 4K 60fps while stripping all QuickTime/Sora/Lavf container boxes.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "strip-ai-video-metadata-ffmpeg", anchorText: "How FFmpeg 4K boost keeps video metadata stripped cleanly" },
+      { slug: "strip-c2pa-exif-ai-metadata", anchorText: "Clean sRGB pixel pipelines without metadata leakage" },
+    ],
+    faqs: [
+      {
+        question: "Does upscaling to 4K 60fps add generative AI fingerprints?",
+        answer: "No. Our enhancement pipeline uses optical Sharp convolution and FFmpeg hqdn3d/Lanczos scaling with metadata stripping forced on.",
+      },
+      {
+        question: "Can I enhance an already-cleaned v1 file?",
+        answer: "Yes. Every cleaned export sits in your studio version stack so you can inspect Before vs After quality side-by-side.",
+      },
+      {
+        question: "Which plans unlock HD Enhance and 4K 60fps Video Boost?",
+        answer: `Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) and Pro Unlimited ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlock HD Image 2× Upscale and 4K 60fps Video Boost.`,
+      },
+      {
+        question: "Does browser inspection remain free?",
+        answer: "Yes. Checking EXIF, C2PA, PNG chunks, and video headers runs unlimited and free in your browser.",
       },
     ],
   },
   {
     slug: "reels-sora-veo-kling-cleaner",
+    preset: "video-cleaner",
+    heroCategory: "video",
     navLabel: "Reels / Sora / Veo Cleaner",
-    title: "Reels, Sora, Veo & Kling Video Cleaner",
-    metaTitle: "Reels, Sora & Veo Video Cleaner",
+    ctaLabel: "Drop Reel, Sora or Veo Clip to Clean Corner Logos",
+    title: "Reels, Sora, Veo & Kling Video Watermark Cleaner",
+    metaTitle: "Reels, Sora & Veo Watermark Cleaner",
     metaDescription:
-      "Scrub corner logos on MP4/MOV reels using interactive frame scrubbing + Dual-Corner FFmpeg delogo, strip H.264 SEI payloads, and boost up to 4K 60fps.",
-    h1: "Reels, Sora, Veo & Kling Video Watermark Cleaner",
-    lead: "Built for short-form creators cleaning corner branding logos, QuickTime metadata atoms, and H.264/HEVC encoder SEI fingerprints before publishing Reels or Shorts.",
+      "Clean corner watermarks from Sora, Veo, Kling & Reels MP4 clips using frame scrubbing and Dual-Corner FFmpeg delogo while stripping H.264 SEI & C2PA tags.",
+    h1: "Reels, Sora, Veo & Kling Video Watermark & Metadata Cleaner",
+    lead: "Preview frames across any timeline offset, position single or dual-corner delogo boxes over moving badges, and scrub QuickTime GPS and H.264 SEI fingerprints cleanly.",
     quickAnswer:
-      "Use the interactive Video Frame Scrubber in AI CONTENT REMOVER to inspect any timestamp of your MP4/MOV clip, drag the primary Erase Area box (plus an optional 2nd corner delogo region), strip container/SEI metadata tags, and export crisp H.264/HEVC or 4K 60fps.",
-    lastModified: "2026-12-01",
+      "Drop your Sora, Veo, Kling, or Reels MP4 below, inspect frames at 0–75% offsets to align corner delogo regions, and export a metadata-free H.264/HEVC video with optional organic micro-grain and 4K 60fps sharpness.",
+    lastModified: "2026-12-07",
     highlights: [
       {
-        title: "Interactive Frame Scrubber",
-        detail: "Preview still frames at 0%, 25%, 50%, or 75% and drag the Erase Area box directly onto your corner logo.",
+        title: "Interactive Video Frame Scrubber",
+        detail: "Jump to 0%, 25%, 50%, or 75% timestamps and align the corner mask box accurately over animated badges.",
       },
       {
-        title: "Dual-Corner Delogo Filter",
-        detail: "Remove watermarks that bounce or appear in two corners in a single clean FFmpeg re-encode.",
+        title: "Dual-Corner Delogo Mode",
+        detail: "Clear watermarks that alternate between two corners in one clean FFmpeg filter pass.",
       },
       {
-        title: "4K 60fps Clarity Upgrade",
-        detail: "Combine corner cleanup with temporal denoising and Lanczos upscaling for sharp social exports.",
+        title: "H.264/HEVC SEI & Grain Wash",
+        detail: "Strips encoder metadata and refreshes frame structure cleanly for crisp social delivery.",
       },
     ],
-    steps: [
-      "Drop your MP4, MOV, or WebM clip into the Reels & Video tab.",
-      "Click Preview Video Frame & Drag Box to align the corner mask (or add a 2nd corner delogo region).",
-      "Export a clean MP4 free of software tags, GPS atoms, and corner overlays.",
+    matrix: [
+      {
+        formatOrPlatform: "OpenAI Sora / Kling MP4",
+        tagOrMarker: "Corner badge + C2PA uuid + Lavf muxer",
+        whatItReveals: "Visible generator stamp & embedded C2PA provenance",
+        strippedHow: "Corner delogo reconstruction + full atom/SEI scrub",
+      },
+      {
+        formatOrPlatform: "Google Veo / Runway Clips",
+        tagOrMarker: "Animated edge watermark + encoder SEI",
+        whatItReveals: "Dual-corner bounce logos + encoder user_data",
+        strippedHow: "Dual-Corner delogo + clean AAC/H.264 export",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Ad Creatives & Social Edits",
+        scenario: "Draft clips carry alternating corner marks that distract viewers in vertical 9:16 feeds.",
+        fix: "Remove primary + secondary corner logos while scrubbing metadata in one export.",
+      },
+      {
+        platform: "Multi-Clip B-Roll Mixing",
+        scenario: "Combining clips from different generators introduces mismatched Lavf/C2PA container headers.",
+        fix: "Standardize exports to clean sRGB H.264 MP4s with zero software signatures.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "strip-ai-video-metadata-ffmpeg", anchorText: "Stripping Sora, Veo & FFmpeg metadata boxes from MP4/MOV" },
+      { slug: "does-stripping-exif-remove-synthid", anchorText: "Corner logo removal vs imperceptible SynthID watermarks" },
     ],
     faqs: [
       {
-        question: "Can I clean two watermark corners in one video pass?",
-        answer: "Yes. Select a primary corner preset or custom dragged box and pick a 2nd Watermark Corner under Dual-Corner Delogo.",
+        question: "Can I remove bouncing watermarks that move between two corners?",
+        answer: "Yes. Enable 2nd Watermark Corner under Dual-Corner Delogo inside the workspace after uploading your MP4 clip.",
       },
       {
-        question: "Does cleaning strip H.264/HEVC SEI generator metadata?",
-        answer: "Yes. AI Deep Clean and SEI scrubbers strip container software strings, chapters, GPS atoms, and H.264/HEVC SEI user data.",
+        question: "Does this strip Sora and Veo metadata tags inside the MP4 container?",
+        answer: "Yes. Container atom purging and FFmpeg bitstream filtering strip software signatures, C2PA uuid boxes, and H.264/HEVC SEI payloads.",
+      },
+      {
+        question: "Can I clean video metadata without paying?",
+        answer: `Metadata/SEI cleaning includes ${FREE_QUOTA_DEFAULTS.videosPerDay} free video per UTC day with no sign-up; Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) and Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlock visible corner delogo and 4K 60fps boost.`,
+      },
+      {
+        question: "Is my clip uploaded privately?",
+        answer: "Yes. Clips run inside an isolated workspace via signed URLs and automatically purge every 48h on Free trials.",
       },
     ],
   },
   {
     slug: "elevenlabs-suno-ai-audio-cleaner",
+    preset: "audio-cleaner",
+    heroCategory: "audio",
     navLabel: "ElevenLabs & Suno Cleaner",
-    title: "ElevenLabs & Suno AI Audio Cleaner",
+    ctaLabel: "Drop ElevenLabs or Suno Track to Strip Tags",
+    title: "ElevenLabs & Suno AI Audio Tag & Metadata Cleaner",
     metaTitle: "ElevenLabs & Suno Audio Cleaner",
     metaDescription:
-      "Scrub ID3, BEXT, RIFF, and encoder tags from ElevenLabs voiceovers and Suno/Udio music exports while encoding crisp 320 kbps MP3, WAV, M4A, OGG, or FLAC.",
-    h1: "ElevenLabs & Suno AI Audio Metadata & Tag Cleaner",
-    lead: "Cleans AI voiceover and music stems by stripping generator tags across ID3, Vorbis, RIFF/BEXT, and MP4 atoms and resetting container sample framing.",
+      "Scrub ID3, BEXT, RIFF, and encoder tags from ElevenLabs voiceovers and Suno/Udio music tracks while exporting 320 kbps MP3, WAV, M4A, OGG, or FLAC.",
+    h1: "ElevenLabs, Suno & Udio AI Audio Metadata Cleaner",
+    lead: "Strip generator ID3v2/BEXT tags and >18.5 kHz ultrasonic artifacts cleanly from AI voiceovers and music tracks directly below.",
     quickAnswer:
-      "Upload MP3, WAV, M4A, OGG, or FLAC tracks from ElevenLabs, Suno, or Udio to strip hidden encoder and software tags cleanly and re-encode at up to 320 kbps or lossless WAV/FLAC.",
-    lastModified: "2026-12-01",
+      "Upload any MP3, WAV, M4A, OGG, or FLAC file from ElevenLabs, Suno, or Udio below to scrub ID3/Vorbis/MP4 generator atoms and export studio-clean audio.",
+    lastModified: "2026-12-07",
     highlights: [
       {
-        title: "Multi-Container Tag Scrubbing",
-        detail: "Removes TENC, TSSE, BEXT originators, artwork blobs, and custom iTunes/MP4 generator atoms.",
+        title: "ElevenLabs & Suno Container Scrub",
+        detail: "Clears TSSE, TENC, BEXT, and MP4 custom software tags across every audio format.",
       },
       {
-        title: "Ultrasonic Roll-Off Option",
-        detail: "Optional high-frequency >18.5 kHz low-pass filtering removes ultrasonic carrier artifacts while keeping vocals warm.",
+        title: "Warmth-Preserving Ultrasonic Roll-Off",
+        detail: "Optional 18.5 kHz low-pass and 30 Hz high-pass filtering keeps voiceover clarity natural.",
       },
       {
-        title: "Studio Lossless & 320k Exports",
-        detail: "Save clean PCM WAV, FLAC, M4A AAC, OGG Opus, or 320 kbps MP3 files.",
+        title: "Lossless WAV / FLAC or 320k MP3",
+        detail: "Compare audio before and after scrubbing directly inline and download immediately.",
       },
     ],
-    steps: [
-      "Upload any MP3, WAV, M4A, OGG, or FLAC export under Music & Voice.",
-      "Inspect the exact metadata fields and bitrate in the Inspector.",
-      "Run One-Click Remove AI Content or choose custom format/bitrate under Export.",
+    matrix: [
+      {
+        formatOrPlatform: "ElevenLabs Voiceovers (MP3)",
+        tagOrMarker: "ID3v2 TENC, TSSE, LAME comments",
+        whatItReveals: "TTS synthesis tags & software framing",
+        strippedHow: "Drops all ID3 frames and re-encodes 320k MP3/WAV",
+      },
+      {
+        formatOrPlatform: "Suno & Udio Music (MP3 / WAV)",
+        tagOrMarker: "BEXT chunks, artwork blobs, >18.5 kHz bands",
+        whatItReveals: "Embedded tags + high-frequency carrier tones",
+        strippedHow: "Container tag scrub + clean spectral roll-off",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Audiobooks & Explainer Narration",
+        scenario: "Distribution validators inspect ID3 headers for synthetic encoder metadata.",
+        fix: "Scrub ID3/BEXT headers completely and normalize stereo MP3/WAV output.",
+      },
+      {
+        platform: "Podcast Intros & Shorts BGM",
+        scenario: "AI music stems contain stray artwork blobs and software creator tags.",
+        fix: "Strip every tag and cross-convert directly to clean AAC M4A or WAV.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "clean-ai-watermarks-pdf-resumes-audio", anchorText: "Deep dive into ID3/BEXT scrubbing & ultrasonic audio hygiene" },
+      { slug: "strip-ai-video-metadata-ffmpeg", anchorText: "Multiplexing clean audio back into MP4 video exports" },
     ],
     faqs: [
       {
-        question: "Does audio cleaning degrade vocal quality?",
-        answer: "No. Standard vocal speech sits well below 16 kHz, so stripping metadata tags and rolling off ultrasonic carriers keeps clarity intact.",
+        question: "Will ElevenLabs or Suno vocal clarity drop after cleaning?",
+        answer: "No. Speech fundamentals sit far below 18.5 kHz, so metadata scrubbing and ultrasonic filtering preserve vocal richness.",
       },
       {
-        question: "What formats are supported?",
-        answer: "You can upload and cross-convert between MP3, WAV, M4A, OGG, and FLAC.",
+        question: "Which audio targets can I export to?",
+        answer: "Export clean MP3 (192/256/320 kbps), uncompressed WAV, M4A (AAC), OGG, or FLAC.",
+      },
+      {
+        question: "Can I try audio cleaning free with no account?",
+        answer: `Yes — up to ${FREE_QUOTA_DEFAULTS.audioPerDay} audio cleans per UTC day run free with zero sign-up.`,
+      },
+      {
+        question: "Does it strip album art blobs that store hidden tags?",
+        answer: "Yes. `-map_metadata -1` and stream mapping drop ancillary artwork packets and custom ID3 frames completely.",
       },
     ],
   },
   {
     slug: "chatgpt-claude-invisible-watermark-remover",
+    preset: "text-cleaner",
+    heroCategory: "text",
     navLabel: "ChatGPT & Claude Text Cleaner",
-    title: "ChatGPT & Claude Invisible Text Watermark Remover",
-    metaTitle: "Invisible AI Text Watermark Tool",
+    ctaLabel: "Paste Text to Strip Hidden Unicode Now",
+    title: "ChatGPT & Claude Invisible Unicode Watermark Remover",
+    metaTitle: "Invisible AI Text Watermark Cleaner",
     metaDescription:
-      "Instant browser cleaner to strip zero-width spaces (U+200B), Unicode Tag characters (U+E0000), soft hyphens, and Cyrillic homoglyphs from pasted text or files.",
-    h1: "ChatGPT, Claude & Gemini Invisible Text Watermark Remover",
-    lead: "Detects and strips hidden zero-width joiners, Unicode variation selectors, mixed-script homoglyphs, and repetitive cliché patterns directly from pasted text or uploaded DOCX/PDFs.",
+      "Remove zero-width spaces (U+200B), Unicode Tag characters (U+E0000), soft hyphens, and Cyrillic homoglyphs from pasted ChatGPT or Claude text cleanly.",
+    h1: "ChatGPT, Claude & Gemini Invisible Unicode Watermark Remover",
+    lead: "Paste AI-assisted text, emails, or cover letters directly below to inspect and strip invisible zero-width joiners, Unicode Tag sequences, and lookalike Cyrillic homoglyphs in milliseconds.",
     quickAnswer:
-      "Paste AI-drafted text directly in the Text & Prompts tab (zero signup) to remove invisible zero-width Unicode tokens (U+200B–U+200F, U+FEFF, U+E0000 tags) and Cyrillic/Greek homoglyph substitutions in milliseconds, returning clean normalized UTF-8 ready for pasting anywhere.",
-    lastModified: "2026-12-01",
+      "Paste text directly into the interactive cleaner below with zero sign-up to strip U+200B zero-width spaces, U+FEFF BOMs, U+E0000–U+E007F Tag blocks, and mixed-script homoglyphs back into clean UTF-8.",
+    lastModified: "2026-12-07",
     highlights: [
       {
-        title: "Zero-Signup Instant Scrubber",
-        detail: "Clean pasted prompts, essays, code comments, and cover letters right on the homepage with zero account required.",
+        title: "Zero-Signup Instant Browser Text Scrub",
+        detail: "Clean copied prompts, essays, cover letters, and code comments immediately without creating an account.",
       },
       {
-        title: "Homoglyph & Zero-Width Counter",
-        detail: "See the exact count of hidden characters and lookalike script characters removed before and after cleaning.",
+        title: "Exact Zero-Width & Homoglyph Counters",
+        detail: "Inspect exact counts and Unicode codepoints removed before copying clean UTF-8 output.",
       },
       {
-        title: "Honest Engineering Notice",
-        detail: "Deterministically removes character-level artifacts; we never claim a magic bypass against third-party prose classifiers.",
+        title: "Companion DOCX, PDF & PPTX Scrubber",
+        detail: "Switch tabs anytime to clean formatted Word resumes, slides, and PDF metadata.",
       },
     ],
-    steps: [
-      "Select the Text & Prompts tab on the AI CONTENT REMOVER homepage.",
-      "Paste your draft and optionally enable repetitive AI transition cleanup.",
-      "Click Scrub Hidden Characters and copy the normalized clean UTF-8 output.",
+    matrix: [
+      {
+        formatOrPlatform: "Zero-Width & Bidi Controls",
+        tagOrMarker: "U+200B, U+200C, U+200D, U+FEFF, U+202F, U+00AD",
+        whatItReveals: "Invisible fingerprint spacing or formatting breaks",
+        strippedHow: "Deterministically stripped from string codepoints",
+      },
+      {
+        formatOrPlatform: "Unicode Tag Block Steganography",
+        tagOrMarker: "U+E0000 – U+E007F",
+        whatItReveals: "Hidden ASCII steganographic watermarks",
+        strippedHow: "Every tag-plane codepoint removed completely",
+      },
+      {
+        formatOrPlatform: "Mixed-Script Homoglyphs",
+        tagOrMarker: "Cyrillic а, е, о, р, с, х inside English prose",
+        whatItReveals: "Visual lookalikes that break ATS keyword search",
+        strippedHow: "Mapped deterministically back to clean Latin letters",
+      },
+    ],
+    useCases: [
+      {
+        platform: "Code Comments & Documentation",
+        scenario: "Hidden zero-width characters or non-breaking spaces copied from LLMs cause syntax or linter errors.",
+        fix: "Strip every hidden character in one click before committing code or Markdown.",
+      },
+      {
+        platform: "Resumes & ATS Forms",
+        scenario: "Lookalike Cyrillic characters inside job titles prevent keyword matchers from parsing roles accurately.",
+        fix: "Normalize mixed-script letters back to clean UTF-8 Latin text instantly.",
+      },
+    ],
+    recommendedGuides: [
+      { slug: "clean-ai-watermarks-pdf-resumes-audio", anchorText: "Full guide to invisible Unicode watermarks & Cyrillic homoglyphs" },
+      { slug: "does-stripping-exif-remove-synthid", anchorText: "Character watermarks vs statistical prose detection (honest scope)" },
     ],
     faqs: [
       {
         question: "Which hidden characters does the text cleaner remove?",
-        answer: "It strips U+200B zero-width spaces, ZWNJ/ZWJ joiners, BOM (U+FEFF), soft hyphens, bidirectional marks, Unicode Tag blocks (U+E0000–U+E007F), and maps mixed Cyrillic/Greek lookalike characters back to clean Latin letters.",
+        answer: "It removes zero-width spaces (U+200B), ZWJ/ZWNJ, BOM (U+FEFF), narrow non-breaking spaces (U+202F), soft hyphens, Unicode Tag blocks (U+E0000–U+E007F), and normalizes Cyrillic lookalike letters.",
       },
       {
-        question: "Can I also clean DOCX, PDF, and PPTX files?",
-        answer: "Yes. Drop your file in the Docs & PPTX tab to clean XML runs, w:rsid history, comments, and PDF XMP metadata together.",
+        question: "Does stripping invisible characters guarantee passing third-party AI prose detectors?",
+        answer: "No. Removing Unicode watermarks eliminates deterministic character tracking and copy-paste glitches, while statistical writing-style detectors score word phrasing—never trust claims of a 100% detector bypass.",
+      },
+      {
+        question: "Do I need an account or quota for pasted Unicode text scrubbing?",
+        answer: "No. Pasted text inspection and cleaning run immediately with zero account required.",
+      },
+      {
+        question: "Can I also clean DOCX, PDF, and PPTX documents?",
+        answer: "Yes — switch to the Docs & PPTX tab or open our Resume, PDF & PPTX Cleaner to strip XML revision trails too.",
       },
     ],
   },
@@ -514,44 +1026,31 @@ export const TOOL_HUBS: ToolHubConfig[] = [
 
 export const LANDING_FAQS = [
   {
-    question: "What is AI CONTENT REMOVER and how does it work?",
+    question: "What does AI Content Remover strip from images, videos, audio, and resumes?",
     answer:
-      "AI CONTENT REMOVER (aicontentremover.in) is a private web studio that inspects and removes hidden AI metadata, C2PA manifests, PNG prompts, H.264/HEVC encoder SEI atoms, visible corner watermarks, synthetic audio headers, and invisible Unicode document watermarks across images, videos & reels, audio, PDFs, DOCX resumes, and PPTX decks.",
+      "AI Content Remover inspects and strips EXIF GPS/camera fields, IPTC DigitalSourceType (which triggers Instagram 'AI Info' badges), C2PA Content Credentials (JUMBF/caBX), hidden ComfyUI/Midjourney/ChatGPT PNG prompt chunks, FFmpeg/Sora/Veo MP4 atoms and H.264 SEI units, ElevenLabs/Suno audio tags, visible Gemini corner stars, and invisible Unicode text watermarks.",
   },
   {
-    question: "Can AI CONTENT REMOVER remove visible Gemini stars and video corner watermarks?",
-    answer:
-      "Yes. Starter ($0.96/mo) and Pro Unlimited ($2.69/mo) unlock the Visible Watermark Remover for Gemini corner stars, video corner badges, and custom regions using boundary-guided harmonic pixel reconstruction on images and temporal delogo + grain/SEI sanitization on videos.",
+    question: "Can I inspect metadata and test cleaning without creating an account?",
+    answer: `Yes. Browser inspection runs 100% locally in your browser with zero server upload and unlimited runs, and no-signup Guest Trials include ${FREE_QUOTA_DEFAULTS.imagesPerDay} images, ${FREE_QUOTA_DEFAULTS.documentsPerDay} documents, ${FREE_QUOTA_DEFAULTS.audioPerDay} audio files, and ${FREE_QUOTA_DEFAULTS.videosPerDay} video scrub per UTC day.`,
   },
   {
-    question: "Why do AI images and videos still get flagged after cropping or renaming?",
+    question: "Can it remove the Instagram 'AI Info' label and LinkedIn C2PA badge?",
     answer:
-      "Simply renaming or cropping a file preserves C2PA JUMBF boxes, XMP CreatorTool tags, ComfyUI iTXt workflow JSON, and H.264/HEVC encoder SEI user_data NAL units inside the file stream. Re-decoding pixels, purging SEI bitstreams, and stripping container atoms clears those traceable file-level signals.",
+      "Yes. Those badges come from embedded IPTC DigitalSourceType (trainedAlgorithmicMedia), XMP CreatorTool strings, and JUMBF/C2PA boxes. Re-encoding clean pixels and scrubbing container chunks drops those tags completely.",
   },
   {
-    question: "Does it clean hidden ChatGPT, Claude, Gemini, or DeepSeek document watermarks?",
-    answer:
-      "Yes. Our Docs & PPTX cleaner strips invisible zero-width Unicode characters (U+200B, U+FEFF, U+E0000 tags), Cyrillic/Greek homoglyph substitutions, Word revision IDs (w:rsid), PowerPoint PieceInfo tags, and PDF XMP creator stamps while verifying real ATS parseability.",
+    question: "Can AI Content Remover erase the Gemini bottom-right star watermark cleanly?",
+    answer: `Yes. Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) and Pro Unlimited ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlock the Gemini corner watermark remover, dual-corner video delogo, and HD / 4K 60fps enhancement.`,
   },
   {
-    question: "How do HD Image Enhance and 4K 60fps Video Boost improve output quality?",
+    question: "Does stripping EXIF and C2PA remove Google SynthID invisible watermarks?",
     answer:
-      "Paid Starter and Pro plans unlock HD Clarity Boost, 2× Image Upscale, and HD / 4K 60fps Video Boost directly after metadata or watermark removal while keeping AI tags stripped.",
+      "No. Stripping container metadata removes EXIF, XMP, IPTC, PNG prompt chunks, C2PA manifests, and (with the corner tool) the visible Gemini corner star, whereas SynthID embeds imperceptible frequency signals inside global pixel textures.",
   },
   {
-    question: "Is my uploaded media private and how long is it kept?",
-    answer:
-      "Every file runs inside an isolated workspace accessible only via your authenticated session or signed URLs. Free tier workspaces (50 MB) automatically purge files after 48 hours, while Starter (150 MB) and Pro Unlimited (250 MB) retain archives for 30 days, and you can delete files anytime.",
-  },
-  {
-    question: "What do the Free, Starter ($0.96/mo), and Pro Unlimited ($2.69/mo) plans include?",
-    answer:
-      "Free gives 50 MB storage (48h auto-delete) plus daily trial limits (without AI Enhance or Visible Watermark Removal). Starter ($0.96/mo) includes 20 images + 10 videos + 20 music/voice + 20 docs/mo with Watermark Removal & HD/4K Boost (150 MB). Pro Unlimited ($2.69/mo) gives unlimited usage, 250 MB storage, 1-month retention, and bulk ZIP exports.",
-  },
-  {
-    question: "What are the honest technical limits of AI content removal?",
-    answer:
-      "Removing C2PA, EXIF, XMP, SEI NALUs, ID3 tags, invisible Unicode watermarks, and visible corner watermarks clears inspectable container and pixel-region markers. No tool can honestly guarantee 0% flags from external visual AI classifiers or invisible cryptographic watermarks embedded across whole image frequencies.",
+    question: "What do Free, Starter ($0.96/mo), and Pro Unlimited ($2.69/mo) include?",
+    answer: `Free includes ${FREE_QUOTA_DEFAULTS.imagesPerDay} images, ${FREE_QUOTA_DEFAULTS.documentsPerDay} docs, ${FREE_QUOTA_DEFAULTS.audioPerDay} audio, and ${FREE_QUOTA_DEFAULTS.videosPerDay} video/day (50 MB workspace, 48h auto-delete). Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlocks 20 images, 10 videos, 20 audio, 20 docs/mo, Visible Watermark Removal, HD/4K Boost, and 150 MB / 30-day storage. Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) is unlimited with 250 MB storage and 50-file ZIP batch exports.`,
   },
 ];
 
@@ -580,12 +1079,12 @@ export function buildHomepageJsonLd() {
           height: 512,
         },
         knowsAbout: [
-          "Gemini & Video Corner Watermark Removal",
+          "Instagram AI Info Label & IPTC DigitalSourceType Removal",
+          "Gemini Corner Watermark Removal",
           "C2PA Content Credentials Removal",
-          "EXIF and XMP Metadata Scrubbing",
-          "H.264 SEI NAL Unit Stripping",
+          "ComfyUI & Midjourney PNG Prompt Chunk Scrubbing",
+          "H.264 SEI NAL Unit & MP4 Atom Stripping",
           "Unicode Zero-Width Watermark Detection",
-          "Audio AI Metadata Sanitization",
         ],
       },
       {
@@ -605,7 +1104,7 @@ export function buildHomepageJsonLd() {
         name: SITE_BRAND_TITLE,
         description: SITE_TAGLINE,
         datePublished: "2026-11-25",
-        dateModified: "2026-12-01",
+        dateModified: "2026-12-07",
         isPartOf: { "@id": `${siteUrl}/#website` },
         about: { "@id": `${siteUrl}/#software` },
         inLanguage: "en",
@@ -620,47 +1119,48 @@ export function buildHomepageJsonLd() {
         applicationCategory: "MultimediaApplication",
         browserRequirements: "Requires JavaScript enabled modern browser",
         operatingSystem: "Any (Web Browser)",
-        softwareVersion: "2.1",
-        dateModified: "2026-12-01",
+        softwareVersion: "2.2",
+        dateModified: "2026-12-07",
         provider: { "@id": `${siteUrl}/#organization` },
         description: SITE_TAGLINE,
         featureList: [
-          "Real-time Before/After AI Risk Score (0-100) meter across Image, Video, Audio, and Document uploads",
-          "Visible Gemini corner & custom region watermark remover for images and MP4 reels",
-          "One-click EXIF, GPS, IPTC, XMP, PNG workflow prompt, and C2PA manifest removal",
-          "Video H.264/HEVC SEI bitstream, chapter, and QuickTime atom cleaning",
-          "Audio AI & voice clone tag scrubbing for MP3, WAV, M4A, OGG, and FLAC",
-          "PDF, DOCX resume, and PPTX hidden Unicode, homoglyph, and w:rsid history cleaning with ATS audit",
-          "HD Image Enhance and HD / 4K 60fps Video Boost quality restoration",
+          "Zero-upload browser header scanner for EXIF, IPTC DigitalSourceType, XMP, C2PA, and PNG prompt chunks",
+          "Visible Gemini corner star & MP4 video corner watermark removal",
+          "One-click stripping of ComfyUI prompts, Instagram AI Info tags, and C2PA manifests",
+          "FFmpeg MP4/MOV atom & H.264/HEVC SEI bitstream cleaning plus HD/4K 60fps boost",
+          "ElevenLabs & Suno audio AI tag scrubbing and MP3/WAV/M4A/OGG/FLAC conversion",
+          "PDF, DOCX resume, and PPTX hidden Unicode & w:rsid cleaning with ATS audit",
         ],
         offers: [
           {
             "@type": "Offer",
-            name: "Free Studio Account",
+            name: "Free Studio Trial",
             price: "0",
             priceCurrency: "USD",
-            description: "50 MB storage, 48h auto-delete, daily trial cleans (no AI Enhance)",
+            description: `${FREE_QUOTA_DEFAULTS.imagesPerDay} images, ${FREE_QUOTA_DEFAULTS.documentsPerDay} docs, ${FREE_QUOTA_DEFAULTS.audioPerDay} audio, ${FREE_QUOTA_DEFAULTS.videosPerDay} video/day (50 MB, 48h auto-delete) plus unlimited browser inspection`,
           },
           {
             "@type": "Offer",
-            name: "Starter Plan ($0.96/mo)",
-            price: "0.96",
+            name: `Starter Creator ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo)`,
+            price: STARTER_PLAN_DEFAULTS.priceUsdFormatted,
             priceCurrency: "USD",
-            description: "20 images + 10 videos + 20 music/voice + 20 docs/mo, Watermark Remover & HD/4K Boost, 150 MB",
+            description:
+              "20 images + 10 videos + 20 music/voice + 20 docs/mo, Visible Watermark Remover & HD/4K Boost, 150 MB",
           },
           {
             "@type": "Offer",
-            name: "Pro Unlimited ($2.69/mo)",
-            price: "2.69",
+            name: `Pro Unlimited ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo)`,
+            price: PRO_PLAN_DEFAULTS.priceUsdFormatted,
             priceCurrency: "USD",
-            description: "Unlimited cleaning, watermark removal & 4K 60fps Boost, 250 MB storage, 30-day retention & priority queue",
+            description:
+              "Unlimited cleaning, corner watermark removal & 4K 60fps Boost, 250 MB storage & priority queue",
           },
         ],
       },
       {
         "@type": "ItemList",
         "@id": `${siteUrl}/#tools`,
-        name: "Specialized AI Content Cleaning & Enhancement Tools",
+        name: "Specialized AI Metadata & Watermark Removal Tools",
         itemListElement: TOOL_HUBS.map((hub, idx) => ({
           "@type": "ListItem",
           position: idx + 1,
@@ -700,16 +1200,17 @@ export function buildBreadcrumbListJsonLd(
 }
 
 export const ROUTE_LAST_MODIFIED = {
-  home: "2026-12-02",
-  guides: "2026-12-02",
-  compare: "2026-12-02",
-  developers: "2026-12-02",
-  billing: "2026-12-02",
-  privacyPolicy: "2026-12-02",
-  terms: "2026-12-02",
-  about: "2026-12-02",
-  contact: "2026-12-02",
-  authors: "2026-12-02",
+  home: "2026-12-07",
+  guides: "2026-12-07",
+  compare: "2026-12-07",
+  developers: "2026-12-07",
+  billing: "2026-12-07",
+  privacyPolicy: "2026-12-07",
+  terms: "2026-12-07",
+  about: "2026-12-07",
+  contact: "2026-12-07",
+  authors: "2026-12-07",
+  canonicalMetadataInspector: "2026-12-07",
   metadataInspector: "2026-12-07",
   unicodeTextCleaner: "2026-12-07",
   videoMetadataChecker: "2026-12-07",

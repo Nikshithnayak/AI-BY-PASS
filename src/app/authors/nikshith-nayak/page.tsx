@@ -6,9 +6,9 @@ import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME, TECHNICAL_GUIDES } from "@/lib/seo";
 
-const TITLE = "Nikshith Nayak — Founder Profile";
+const TITLE = "Nikshith Nayak, Founder & Engineer";
 const DESCRIPTION =
-  "Author profile and technical articles by Nikshith Nayak, founder of AI Content Remover covering C2PA provenance, EXIF scrubbing, SEI NALUs, and Unicode hygiene.";
+  "Technical articles and engineering profile of Nikshith Nayak, covering C2PA provenance, EXIF/IPTC scrubbing, H.264 SEI stripping, and Unicode hygiene.";
 
 export const metadata: Metadata = {
   title: TITLE,
