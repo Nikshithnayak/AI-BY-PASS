@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   FREE_QUOTA_DEFAULTS,
   PRO_PLAN_DEFAULTS,
@@ -6,9 +7,9 @@ import {
 
 export const SITE_NAME = "AI CONTENT REMOVER";
 export const SITE_BRAND_TITLE =
-  "Free AI Metadata & Gemini Watermark Remover — Strip C2PA & EXIF | AI Content Remover";
+  "Free AI Metadata & Gemini Remover | AI Content Remover";
 export const SITE_TAGLINE =
-  "Strip Instagram AI Info IPTC tags, C2PA Content Credentials, ComfyUI PNG prompts, EXIF GPS data, and Gemini corner stars cleanly — no sign-up required.";
+  "Strip C2PA, EXIF, ComfyUI PNG prompts, and Gemini corner stars cleanly without blurring, resizing, or sign-up.";
 
 export type WorkbenchPreset =
   | "image-metadata"
@@ -31,6 +32,56 @@ export function getSiteUrl(): string {
     return configured.replace(/\/+$/, "");
   }
   return "https://www.aicontentremover.in";
+}
+
+export function buildPageMetadata({
+  title,
+  description,
+  path,
+  ogType = "website",
+  robots,
+  titleAbsolute = false,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  ogType?: "website" | "article";
+  robots?: Metadata["robots"];
+  titleAbsolute?: boolean;
+}): Metadata {
+  const siteUrl = getSiteUrl();
+  const normalizedPath = path === "/" ? "/" : `/${path.replace(/^\/+/, "")}`;
+  const fullUrl = normalizedPath === "/" ? `${siteUrl}/` : `${siteUrl}${normalizedPath}`;
+  const fullTitle = titleAbsolute ? title : `${title} | AI Content Remover`;
+
+  return {
+    title: titleAbsolute ? { absolute: title } : title,
+    description,
+    alternates: { canonical: normalizedPath },
+    openGraph: {
+      type: ogType,
+      locale: "en_US",
+      url: fullUrl,
+      siteName: SITE_NAME,
+      title: fullTitle,
+      description,
+      images: [
+        {
+          url: `${siteUrl}/opengraph-image`,
+          width: 1200,
+          height: 630,
+          alt: `${SITE_NAME} — ${title}`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [`${siteUrl}/twitter-image`],
+    },
+    ...(robots ? { robots } : {}),
+  };
 }
 
 export const SEO_KEYWORDS = [
@@ -98,9 +149,9 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
   {
     slug: "remove-instagram-ai-info-label",
     title: "How to Remove the Instagram AI Info & Made with AI Label",
-    metaTitle: "Remove Instagram AI Info Label Guide",
+    metaTitle: "Fix Instagram AI Info Labels",
     metaDescription:
-      "Learn why Instagram attaches the AI Info badge via IPTC DigitalSourceType and C2PA JUMBF boxes, and how clean pixel re-encoding removes those tags cleanly.",
+      "Learn why Instagram adds the AI Info badge via IPTC DigitalSourceType and C2PA boxes, and how pixel cleaning strips it.",
     publishedAt: "2026-12-07",
     updatedAt: "2026-12-07",
     readingMinutes: 5,
@@ -112,9 +163,9 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
   {
     slug: "remove-comfyui-midjourney-png-prompts",
     title: "Remove ComfyUI, Midjourney & ChatGPT Prompts From PNG Chunks",
-    metaTitle: "Remove ComfyUI & Midjourney PNG Prompts",
+    metaTitle: "Strip ComfyUI PNG Prompt Tags",
     metaDescription:
-      "Inspect and erase hidden ComfyUI workflow JSON, Automatic1111 parameters, and ChatGPT prompt tags stored inside PNG tEXt, zTXt, and iTXt header chunks.",
+      "Inspect and delete hidden ComfyUI workflow JSON, Midjourney settings, and ChatGPT prompt tags stored inside PNG headers.",
     publishedAt: "2026-12-07",
     updatedAt: "2026-12-07",
     readingMinutes: 6,
@@ -126,9 +177,9 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
   {
     slug: "does-stripping-exif-remove-synthid",
     title: "Does Stripping EXIF Remove Google SynthID Watermarks?",
-    metaTitle: "Does Stripping EXIF Remove SynthID?",
+    metaTitle: "Does EXIF Scrubbing Cut SynthID?",
     metaDescription:
-      "Honest technical answer on what EXIF, XMP, and C2PA metadata scrubbing removes versus pixel-domain Google SynthID watermarks and visible Gemini corner logos.",
+      "An honest engineering breakdown of what EXIF and C2PA cleaning removes compared to pixel-domain Google SynthID watermarks.",
     publishedAt: "2026-12-07",
     updatedAt: "2026-12-07",
     readingMinutes: 5,
@@ -140,9 +191,9 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
   {
     slug: "strip-ai-video-metadata-ffmpeg",
     title: "Inspect & Strip Lavf, Sora, Veo & C2PA Metadata From MP4/MOV",
-    metaTitle: "Strip AI Video Metadata & FFmpeg Tags",
+    metaTitle: "Strip AI Video & FFmpeg Tags",
     metaDescription:
-      "Inspect and scrub ISO BMFF udta, meta, uuid C2PA boxes, Lavf encoder strings, and H.264/HEVC SEI NAL units from Sora, Veo, and Runway MP4/MOV exports.",
+      "Remove ISO BMFF provenance boxes, Lavf encoder strings, and H.264 SEI units from Sora, Veo, and Runway video files.",
     publishedAt: "2026-12-07",
     updatedAt: "2026-12-07",
     readingMinutes: 6,
@@ -154,9 +205,9 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
   {
     slug: "strip-c2pa-exif-ai-metadata",
     title: "How C2PA, PNG Prompts & H.264 SEI AI Metadata Work",
-    metaTitle: "C2PA, PNG Prompts & H.264 SEI Guide",
+    metaTitle: "C2PA, PNG Prompts & SEI Guide",
     metaDescription:
-      "Technical breakdown of PNG tEXt/iTXt chunks, C2PA JUMBF provenance manifests, EXIF/GPS tags, and H.264 SEI NAL units—plus clean sRGB and FFmpeg scrubbing.",
+      "See how PNG prompt chunks, C2PA Content Credentials, EXIF GPS tags, and H.264 SEI units store data and get stripped.",
     publishedAt: "2026-11-28",
     updatedAt: "2026-12-07",
     readingMinutes: 6,
@@ -168,9 +219,9 @@ export const TECHNICAL_GUIDES: TechnicalGuideConfig[] = [
   {
     slug: "clean-ai-watermarks-pdf-resumes-audio",
     title: "Hidden Unicode Watermarks, Office Revision IDs & Audio AI Tags",
-    metaTitle: "Unicode Watermarks & Audio AI Guide",
+    metaTitle: "Unicode & AI Audio Tag Guide",
     metaDescription:
-      "How hidden Unicode watermarks (U+200B, TAGs), mixed homoglyphs, DOCX w:rsid trails, and ElevenLabs/Suno audio tags work and how to scrub them cleanly.",
+      "Remove hidden zero-width Unicode markers, Office revision trails, and ElevenLabs or Suno ID3 tags cleanly in minutes.",
     publishedAt: "2026-11-29",
     updatedAt: "2026-12-07",
     readingMinutes: 6,
@@ -189,9 +240,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "Image AI Remover",
     ctaLabel: "Drop Image to Strip EXIF & C2PA",
     title: "Remove AI Metadata, C2PA & EXIF from Images Free",
-    metaTitle: "Remove AI Metadata, C2PA & EXIF Free",
+    metaTitle: "Strip AI Metadata, C2PA & EXIF",
     metaDescription:
-      "Strip Instagram AI Info labels, LinkedIn and Adobe C2PA Content Credentials, EXIF GPS tags, and ComfyUI PNG prompts cleanly in one click — zero signup.",
+      "Strip Instagram AI Info labels, Adobe C2PA provenance, EXIF GPS tags, and ComfyUI PNG prompts online with zero sign-up.",
     h1: "Remove AI Metadata, C2PA & EXIF from Images Free",
     lead: "Eliminate triggers behind Instagram 'AI Info' labels, LinkedIn and Adobe C2PA Content Credentials, camera EXIF GPS data, and hidden ComfyUI/Midjourney PNG prompts—starting right below without signing up.",
     quickAnswer:
@@ -279,9 +330,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "Gemini Watermark Remover",
     ctaLabel: "Drop Gemini Image to Clean Corner Star",
     title: "Free Gemini Watermark Remover Online — Clean Sparkle Logo & EXIF",
-    metaTitle: "Free Gemini Watermark Remover Online",
+    metaTitle: "Free Gemini Watermark Remover",
     metaDescription:
-      "Erase Google Gemini bottom-right corner star watermarks cleanly without blur smears while stripping C2PA, IPTC, and EXIF metadata from PNG, JPG & WebP.",
+      "Erase bottom-right Gemini corner star watermarks cleanly without blurry boxes while removing C2PA, IPTC, and EXIF tags.",
     h1: "Free Gemini Watermark Remover Online — Clean Sparkle Logo & EXIF",
     lead: "Clean Google Gemini's bottom-right star logo without smudged blur boxes, and remove embedded EXIF/XMP/IPTC generator metadata in the same export.",
     quickAnswer:
@@ -369,9 +420,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "IMG / MP4 Converter",
     ctaLabel: "Upload Image, Video or Audio to Clean & Convert",
     title: "Clean & Convert AI Images & Video Free — Strip FFmpeg & EXIF Tags",
-    metaTitle: "Clean & Convert AI Images & Video Free",
+    metaTitle: "Convert AI Images & Video Free",
     metaDescription:
-      "Convert AI images, MP4 videos, and audio between JPG, PNG, WebP, H.264 MP4, MP3, and WAV cleanly while stripping EXIF, C2PA, and FFmpeg Lavf signatures.",
+      "Convert photos, MP4 reels, and audio between JPG, PNG, WebP, MP4, MP3, and WAV while stripping FFmpeg Lavf and EXIF tags.",
     h1: "Clean & Convert AI Images & Video Free — Strip FFmpeg & EXIF Tags",
     lead: "Cross-convert photos, MP4 reels, and audio stems between JPG, PNG, WebP, MP4, MP3, WAV, and M4A directly below—stripping FFmpeg Lavf tags, C2PA manifests, and EXIF GPS data automatically.",
     quickAnswer:
@@ -459,9 +510,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "Video AI Cleaner",
     ctaLabel: "Drop MP4, MOV or WebM Video to Inspect & Clean",
     title: "Remove AI Metadata from MP4, MOV & WebM Videos",
-    metaTitle: "Remove AI Video Metadata & SEI Tags",
+    metaTitle: "Remove AI Video Metadata & SEI",
     metaDescription:
-      "Strip H.264/HEVC SEI user data, QuickTime GPS atoms, C2PA boxes, and encoder strings from MP4, MOV & WebM videos in one click, or boost up to 4K 60fps.",
+      "Remove H.264 SEI units, QuickTime GPS atoms, C2PA boxes, and encoder strings from MP4 and MOV videos, or boost to 4K.",
     h1: "Remove AI Metadata, GPS & Corner Logos from MP4/MOV Videos",
     lead: "Inspect and scrub QuickTime GPS atoms, Sora/Veo/Runway container boxes, Lavf muxer strings, and frame-level H.264/HEVC SEI payloads directly below.",
     quickAnswer:
@@ -543,9 +594,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "Audio AI Cleaner",
     ctaLabel: "Drop MP3, WAV or M4A Audio to Strip AI Tags",
     title: "Clean ElevenLabs, Suno & Voice Tags from Audio",
-    metaTitle: "Clean AI Audio & Voice Metadata Tags",
+    metaTitle: "Clean AI Audio & Voice Tags",
     metaDescription:
-      "Strip ElevenLabs, Suno, Udio, and Lavf ID3/BEXT metadata plus ultrasonic bands from MP3, WAV, M4A, OGG & FLAC audio cleanly online — zero signup required.",
+      "Remove ElevenLabs, Suno, Udio, and Lavf metadata plus ultrasonic bands from MP3, WAV, M4A, OGG, and FLAC audio cleanly.",
     h1: "Clean ElevenLabs, Suno & AI Generator Tags from Audio",
     lead: "Inspect and remove ID3v2 encoder strings, Broadcast Wave BEXT originators, Vorbis comments, and ultrasonic >18.5 kHz carrier energy from MP3, WAV, M4A, OGG, and FLAC files.",
     quickAnswer:
@@ -627,9 +678,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "Resume, PDF & PPTX",
     ctaLabel: "Drop PDF, DOCX or PPTX to Scrub Hidden Unicode",
     title: "Remove AI Unicode Watermarks from Resumes & PDFs",
-    metaTitle: "Clean AI Unicode Tags from Resumes & PDF",
+    metaTitle: "Clean AI Tags in Resumes & PDF",
     metaDescription:
-      "Strip invisible zero-width Unicode watermarks (U+200B, TAGs), Cyrillic homoglyphs, DOCX w:rsid trails, PPTX notes & PDF XMP tags for clean ATS resumes.",
+      "Remove zero-width Unicode tags, Cyrillic homoglyphs, DOCX revision trails, and PDF XMP metadata for clean ATS resumes.",
     h1: "Clean Invisible AI Watermarks from Resumes, PDF, DOCX & PPTX",
     lead: "Prepare resumes, proposals, and slide decks for ATS parsers by removing zero-width Unicode characters, Cyrillic homoglyphs, Word revision history IDs, and PDF creator XMP stamps.",
     quickAnswer:
@@ -711,9 +762,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "HD & 4K Enhancer",
     ctaLabel: "Upload Clean Media for HD & 4K 60fps Boost",
     title: "HD Image Clarity & 4K 60fps Video Enhancer",
-    metaTitle: "HD Image & 4K 60fps Video Enhancer",
+    metaTitle: "HD Image & 4K 60fps Enhancer",
     metaDescription:
-      "Restore crisp edges, contrast, and smooth 4K 60fps detail on cleaned AI images and videos using Sharp and FFmpeg without adding metadata tags back.",
+      "Restore sharp details, contrast, and 4K 60fps clarity on cleaned AI images and videos without writing metadata tags back.",
     h1: "HD Image & 4K 60fps Video Enhancer (Zero Metadata Added)",
     lead: "Counteract softness from compressed exports or stripped renders using optical unsharp convolution, 2× image upscaling, and FFmpeg temporal denoise + 4K 60fps scaling.",
     quickAnswer:
@@ -789,9 +840,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "Reels / Sora / Veo Cleaner",
     ctaLabel: "Drop Reel, Sora or Veo Clip to Clean Corner Logos",
     title: "Reels, Sora, Veo & Kling Video Watermark Cleaner",
-    metaTitle: "Reels, Sora & Veo Watermark Cleaner",
+    metaTitle: "Reels, Sora & Veo Watermark Fix",
     metaDescription:
-      "Clean corner watermarks from Sora, Veo, Kling & Reels MP4 clips using frame scrubbing and Dual-Corner FFmpeg delogo while stripping H.264 SEI & C2PA tags.",
+      "Remove corner watermarks from Sora, Veo, Kling, and Reels MP4 videos using frame scrubbing and FFmpeg dual-corner delogo.",
     h1: "Reels, Sora, Veo & Kling Video Watermark & Metadata Cleaner",
     lead: "Preview frames across any timeline offset, position single or dual-corner delogo boxes over moving badges, and scrub QuickTime GPS and H.264 SEI fingerprints cleanly.",
     quickAnswer:
@@ -869,7 +920,7 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     title: "ElevenLabs & Suno AI Audio Tag & Metadata Cleaner",
     metaTitle: "ElevenLabs & Suno Audio Cleaner",
     metaDescription:
-      "Scrub ID3, BEXT, RIFF, and encoder tags from ElevenLabs voiceovers and Suno/Udio music tracks while exporting 320 kbps MP3, WAV, M4A, OGG, or FLAC.",
+      "Remove ID3, BEXT, RIFF, and encoder metadata from ElevenLabs voices and Suno tracks while exporting WAV, FLAC, or MP3.",
     h1: "ElevenLabs, Suno & Udio AI Audio Metadata Cleaner",
     lead: "Strip generator ID3v2/BEXT tags and >18.5 kHz ultrasonic artifacts cleanly from AI voiceovers and music tracks directly below.",
     quickAnswer:
@@ -945,9 +996,9 @@ export const TOOL_HUBS: ToolHubConfig[] = [
     navLabel: "ChatGPT & Claude Text Cleaner",
     ctaLabel: "Paste Text to Strip Hidden Unicode Now",
     title: "ChatGPT & Claude Invisible Unicode Watermark Remover",
-    metaTitle: "Invisible AI Text Watermark Cleaner",
+    metaTitle: "Invisible AI Text Watermark Fix",
     metaDescription:
-      "Remove zero-width spaces (U+200B), Unicode Tag characters (U+E0000), soft hyphens, and Cyrillic homoglyphs from pasted ChatGPT or Claude text cleanly.",
+      "Strip zero-width spaces, Unicode Tag blocks, soft hyphens, and Cyrillic homoglyphs from pasted ChatGPT or Claude text.",
     h1: "ChatGPT, Claude & Gemini Invisible Unicode Watermark Remover",
     lead: "Paste AI-assisted text, emails, or cover letters directly below to inspect and strip invisible zero-width joiners, Unicode Tag sequences, and lookalike Cyrillic homoglyphs in milliseconds.",
     quickAnswer:

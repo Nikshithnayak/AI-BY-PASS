@@ -12,8 +12,8 @@ import {
 } from "@/lib/pricing";
 import {
   buildBreadcrumbListJsonLd,
+  buildPageMetadata,
   getSiteUrl,
-  SITE_NAME,
   TOOL_HUBS,
   type ToolHubConfig,
 } from "@/lib/seo";
@@ -25,24 +25,11 @@ const EmbeddedWorkbench = dynamic(() =>
 export function getToolHubMetadata(slug: string): Metadata {
   const hub = TOOL_HUBS.find((h) => h.slug === slug);
   if (!hub) return {};
-  return {
+  return buildPageMetadata({
     title: hub.metaTitle,
     description: hub.metaDescription,
-    alternates: { canonical: `/${hub.slug}` },
-    openGraph: {
-      title: `${hub.metaTitle} | AI Content Remover`,
-      description: hub.metaDescription,
-      siteName: SITE_NAME,
-      locale: "en_US",
-      url: `/${hub.slug}`,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${hub.metaTitle} | AI Content Remover`,
-      description: hub.metaDescription,
-    },
-  };
+    path: `/${hub.slug}`,
+  });
 }
 
 export function ToolHubPage({ slug }: { slug: string }) {
@@ -143,7 +130,11 @@ export function ToolHubPage({ slug }: { slug: string }) {
         </header>
 
         {/* Direct, above-the-fold working uploader & cleaner preset for this exact route */}
-        <EmbeddedWorkbench embedded preset={hub.preset} />
+        <EmbeddedWorkbench
+          embedded
+          preset={hub.preset}
+          dropTitle={`Upload & Clean: ${hub.navLabel}`}
+        />
 
         {/* Direct 40-60 word concise answer for featured snippets */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
@@ -175,7 +166,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
         {/* Unique metadata & format matrix specific to this tool */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Supported Metadata, Watermarks &amp; Formats Cleaned
+            {hub.navLabel}: Tags &amp; Formats Cleaned
           </h2>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full border-collapse text-left text-xs">
@@ -210,7 +201,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
         {/* Platform-specific use cases */}
         <section className="space-y-3">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Platform Use Cases &amp; Real Scenarios
+            {hub.navLabel}: Platform Use Cases
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
             {hub.useCases.map((item) => (
@@ -230,11 +221,11 @@ export function ToolHubPage({ slug }: { slug: string }) {
           </div>
         </section>
 
-        <PricingStrip compact />
+        <PricingStrip compact heading={`${hub.navLabel}: Plans & Pricing`} />
 
         <section className="space-y-3">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Frequently Asked Questions
+            {hub.navLabel}: Common Questions
           </h2>
           <div className="grid gap-3 md:grid-cols-2">
             {hub.faqs.map((faq) => (
@@ -261,7 +252,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
           <h2 className="font-display flex items-center gap-2 text-sm font-bold text-slate-900">
             <BookOpen className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
-            Deep-Dive Technical Guides for This Tool
+            Engineering Guides for {hub.navLabel}
           </h2>
           <ul className="mt-3 space-y-2 text-xs">
             {hub.recommendedGuides.map((g) => (

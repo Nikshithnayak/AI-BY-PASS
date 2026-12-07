@@ -4,17 +4,22 @@ import { Code2, Mail } from "lucide-react";
 import { SafeEmailLink } from "@/components/SafeEmailLink";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbListJsonLd,
+  buildPageMetadata,
+  getSiteUrl,
+  SITE_NAME,
+} from "@/lib/seo";
 
-const TITLE = "Contact & Support Information";
+const TITLE = "Contact & Maintainer Support";
 const DESCRIPTION =
-  "Reach AI Content Remover support for billing, account deletion, security disclosures, and REST API questions directly via email or official GitHub channels.";
+  "Contact AI Content Remover support for Stripe billing questions, manual workspace deletion, security reports, and REST API limits.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   const siteUrl = getSiteUrl();
@@ -114,26 +119,47 @@ export default function ContactPage() {
             <div>
               <h2 className="font-display font-bold text-slate-900">Account &amp; Workspace Removal</h2>
               <p className="mt-1 leading-relaxed">
-                Free workspaces purge uploaded originals and exports automatically every 48 hours.
-                For immediate manual deletion or billing assistance, email the maintainer address above
-                from your registered account email.
+                Free workspaces delete uploaded files and exports every 48 hours automatically. You
+                can also delete items right away inside your workspace library or account settings.
+                For immediate manual removal, email us from your sign-in address and we will wipe
+                your account record cleanly.
               </p>
             </div>
             <div>
-              <h2 className="font-display font-bold text-slate-900">Security &amp; API Diagnostics</h2>
+              <h2 className="font-display font-bold text-slate-900">Security &amp; API Help</h2>
               <p className="mt-1 leading-relaxed">
-                Security researchers can check{" "}
+                Security researchers can read{" "}
                 <a
                   href="/.well-known/security.txt"
                   className="font-semibold text-[#2563EB] hover:underline"
                 >
                   /.well-known/security.txt
                 </a>{" "}
-                for disclosure coordinates, or consult the{" "}
+                before sending a report. Developers can check quota rules and endpoint examples in
+                the{" "}
                 <Link href="/developers" className="font-semibold text-[#2563EB] hover:underline">
-                  REST API Reference
+                  REST API Guide
                 </Link>{" "}
-                before integrating presigned upload endpoints.
+                anytime.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 border-t border-slate-200 pt-5 text-xs text-slate-600 sm:grid-cols-2">
+            <div>
+              <h2 className="font-display font-bold text-slate-900">Stripe Billing &amp; Plan Questions</h2>
+              <p className="mt-1 leading-relaxed">
+                Paid upgrades run through Stripe Checkout ($0.96 Starter and $2.69 Pro Unlimited).
+                If a card charge or checkout redirect needs review, email your account address and
+                Stripe receipt ID. We reply promptly to verify quotas or adjust subscriptions.
+              </p>
+            </div>
+            <div>
+              <h2 className="font-display font-bold text-slate-900">Bug Reports &amp; Format Support</h2>
+              <p className="mt-1 leading-relaxed">
+                Found an unparsed PNG text chunk, new camera maker tag, or unusual MP4 atom? Send a
+                short note with the file type and inspected tag name. We add new deterministic
+                scrubbing rules to Sharp and FFmpeg workflows quickly.
               </p>
             </div>
           </div>

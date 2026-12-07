@@ -5,9 +5,11 @@ import { SHARED_PRICING_PLANS } from "@/lib/pricing";
 export function PricingStrip({
   compact = false,
   className = "",
+  heading = "Transparent Studio Plans (USD Billing)",
 }: {
   compact?: boolean;
   className?: string;
+  heading?: string;
 }) {
   return (
     <section
@@ -17,7 +19,7 @@ export function PricingStrip({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-sm font-bold text-slate-900 sm:text-base">
-            Transparent Studio Plans (USD Billing)
+            {heading}
           </h2>
           <p className="mt-0.5 text-[11px] text-slate-500">
             Zero-upload browser inspection is unlimited and free. Upgrade only when you need

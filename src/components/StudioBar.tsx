@@ -154,7 +154,8 @@ export function StudioBar({
         <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2">
           <img
             src="/logo-nav.webp?v=3"
-            alt=""
+            alt="AI Content Remover geometric logo mark"
+            title="AI Content Remover home studio"
             width={58}
             height={40}
             className="h-10 w-[58px] shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 shadow-xs"

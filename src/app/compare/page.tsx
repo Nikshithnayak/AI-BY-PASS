@@ -5,20 +5,21 @@ import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   buildBreadcrumbListJsonLd,
+  buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
   SITE_NAME,
 } from "@/lib/seo";
 
-const TITLE = "Compare AI Media Cleaning Tools";
+const TITLE = "Compare AI Cleaning Tools";
 const DESCRIPTION =
-  "Side-by-side comparison of AI Content Remover against browser-only C2PA strippers, visual watermark removers, CLI ExifTool, and screenshot crops.";
+  "Compare AI Content Remover against browser C2PA strippers, CLI ExifTool, and screenshot crops across images, video, audio, and docs.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/compare" },
-};
+  path: "/compare",
+});
 
 const COMPARE_ROWS = [
   {
@@ -74,19 +75,19 @@ const COMPARE_ROWS = [
 
 const COMPARE_FAQS = [
   {
-    question: "Why doesn't screenshotting an AI image cleanly remove all detection clues?",
+    question: "Why do screenshots fail to strip AI metadata cleanly?",
     answer:
-      "Screenshots lower image sharpness, clip color depth, and strip EXIF/C2PA fields inconsistently depending on the OS app, without repairing visible corner badges or inspecting video SEI bitstreams and document XML revision trails.",
+      "Screenshots lower image quality, clip colors, and handle EXIF or C2PA fields inconsistently by OS. They also skip corner logo repair, video SEI streams, and document XML logs.",
   },
   {
     question: "How is AI Content Remover different from ExifTool alone?",
     answer:
-      "ExifTool handles metadata tags on individual files via command line, whereas AI Content Remover combines deterministic pixel re-encoding, corner watermark reconstruction, FFmpeg H.264/HEVC SEI bitstream filtering, audio container rewashing, Unicode/w:rsid document hygiene, and live Before/After verification in one studio.",
+      "ExifTool only edits metadata tags via the command line. AI Content Remover pairs pixel re-encoding, corner watermark repair, FFmpeg SEI filters, audio tag removal, and document checks in one studio.",
   },
   {
-    question: "Can scrubbing headers guarantee passing every external AI detector?",
+    question: "Can scrubbing headers guarantee passing every AI detector?",
     answer:
-      "No. File-level scrubbing reliably eliminates inspectable EXIF, XMP, C2PA, SEI, ID3, Unicode zero-width characters, and corner marks, while external neural detectors analyze statistical pixel/prose distribution independently.",
+      "No. File scrubbing clears readable EXIF, XMP, C2PA, SEI, ID3, Unicode zero-width chars, and corner logos. External neural detectors score raw visual or text patterns on their own.",
   },
 ];
 

@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TechnicalGuideLayout } from "@/components/TechnicalGuideLayout";
-import { TECHNICAL_GUIDES } from "@/lib/seo";
+import { buildPageMetadata, TECHNICAL_GUIDES } from "@/lib/seo";
 
 const SLUG = "remove-comfyui-midjourney-png-prompts";
 const GUIDE = TECHNICAL_GUIDES.find((g) => g.slug === SLUG)!;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: GUIDE.metaTitle,
   description: GUIDE.metaDescription,
-  alternates: { canonical: `/guides/${SLUG}` },
-  openGraph: {
-    title: `${GUIDE.metaTitle} | AI Content Remover`,
-    description: GUIDE.metaDescription,
-    url: `/guides/${SLUG}`,
-    type: "article",
-  },
-};
+  path: `/guides/${SLUG}`,
+  ogType: "article",
+});
 
 export default function RemoveComfyuiPngPromptsGuidePage() {
   return (

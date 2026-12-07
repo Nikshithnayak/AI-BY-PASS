@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TechnicalGuideLayout } from "@/components/TechnicalGuideLayout";
-import { TECHNICAL_GUIDES } from "@/lib/seo";
+import { buildPageMetadata, TECHNICAL_GUIDES } from "@/lib/seo";
 
 const SLUG = "remove-instagram-ai-info-label";
 const GUIDE = TECHNICAL_GUIDES.find((g) => g.slug === SLUG)!;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: GUIDE.metaTitle,
   description: GUIDE.metaDescription,
-  alternates: { canonical: `/guides/${SLUG}` },
-  openGraph: {
-    title: `${GUIDE.metaTitle} | AI Content Remover`,
-    description: GUIDE.metaDescription,
-    url: `/guides/${SLUG}`,
-    type: "article",
-  },
-};
+  path: `/guides/${SLUG}`,
+  ogType: "article",
+});
 
 export default function RemoveInstagramAiInfoLabelGuidePage() {
   return (
@@ -29,84 +24,77 @@ export default function RemoveInstagramAiInfoLabelGuidePage() {
       updatedAt={GUIDE.updatedAt}
       summary={
         <>
-          Meta and Instagram do not rely on a mysterious hidden classifier for the{" "}
-          <strong>&ldquo;AI Info&rdquo;</strong> / <strong>&ldquo;Made with AI&rdquo;</strong>{" "}
-          pill—they inspect standardized{" "}
-          <code className="font-mono-tabular">IPTC DigitalSourceType</code> values and{" "}
-          <code className="font-mono-tabular">C2PA JUMBF</code> containers attached by Photoshop,
-          Firefly, Gemini, or ChatGPT. Audit any JPEG, PNG, or WebP offline in the{" "}
+          Meta and Instagram do not rely on guesswork for the{" "}
+          <strong>&ldquo;AI Info&rdquo;</strong> pill. Instead, they read{" "}
+          <code className="font-mono-tabular">IPTC DigitalSourceType</code> fields and{" "}
+          <code className="font-mono-tabular">C2PA</code> provenance boxes saved by Photoshop,
+          Gemini, or ChatGPT. Audit any image locally in our{" "}
           <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
             Free C2PA &amp; EXIF Inspector
           </Link>{" "}
-          and scrub every provenance chunk before uploading.
+          before posting.
         </>
       }
-      tableTitle="Metadata Fields That Trigger Social Platform AI Labels"
-      tableColumns={["Metadata Standard", "Container Segment", "Trigger Value", "Platform Behavior"]}
+      tableTitle="Metadata Fields That Trigger Social AI Labels"
+      tableColumns={["Standard", "File Segment", "Trigger Value", "Platform Behavior"]}
       tableRows={[
         [
-          "IPTC DigitalSourceType",
-          "APP13 IPTC / APP1 XMP",
-          "trainedAlgorithmicMedia / compositeWithTrainedAlgorithmicMedia",
-          "Instagram, Threads & Facebook attach AI Info badge",
+          "IPTC DigitalSourceType.",
+          "APP13 IPTC / XMP.",
+          "trainedAlgorithmicMedia.",
+          "Instagram and Threads show the AI Info pill.",
         ],
         [
-          "C2PA Content Credentials",
-          "JPEG APP11 (JUMBF) / PNG caBX",
-          "OpenAI / Google / Adobe GenAI action assertions",
-          "LinkedIn CR badge & Meta auto-disclosure label",
+          "C2PA Content Credentials.",
+          "JPEG APP11 / PNG caBX.",
+          "OpenAI, Google, or Adobe actions.",
+          "LinkedIn and Meta add an auto-disclosure tag.",
         ],
         [
-          "Adobe Firefly XMP",
-          "APP1 XMP Packet",
-          "xmp:CreatorTool + photoshop:History Gen Fill actions",
-          "Even minor Generative Fill object removal triggers label",
+          "Adobe Firefly XMP.",
+          "APP1 XMP Packet.",
+          "xmp:CreatorTool and Gen Fill history.",
+          "Even small Generative Fill edits add the tag.",
         ],
         [
-          "Gemini / Imagen EXIF Credits",
-          "APP1 IPTC Credit / XMP",
-          "Made with Google AI / DigitalSourceType",
-          "Triggers AI disclosure tag even when cropped",
+          "Gemini EXIF Credits.",
+          "APP1 IPTC / XMP.",
+          "Made with Google AI field.",
+          "Label stays active even after basic crops.",
         ],
       ]}
       sections={[
         {
-          heading: "1. Why Even Non-AI Camera Photos Get Tagged 'AI Info'",
+          heading: "1. Why Camera Photos Still Get Tagged 'AI Info'",
           paragraphs: [
             <>
-              Photographers frequently notice Instagram labeling real DSLR or iPhone photos as{" "}
-              <em>&ldquo;AI Info&rdquo;</em> after touching up a stray cable with Adobe Generative
-              Expand or Lightroom AI Denoise. Adobe writes{" "}
-              <code className="font-mono-tabular">compositeWithTrainedAlgorithmicMedia</code> and
-              Content Credentials straight into the JPEG{" "}
-              <code className="font-mono-tabular">APP1</code> and{" "}
-              <code className="font-mono-tabular">APP11</code> segments.
+              Real DSLR or iPhone photos often trigger the Instagram{" "}
+              <em>&ldquo;AI Info&rdquo;</em> pill after minor edits. Removing a stray wire with
+              Adobe Generative Expand or Lightroom AI Denoise writes{" "}
+              <code className="font-mono-tabular">compositeWithTrainedAlgorithmicMedia</code>{" "}
+              into JPEG headers.
             </>,
             <>
-              Cropping inside a mobile gallery or renaming the exported file preserves those APP
-              segments intact, so Instagram&apos;s ingest parser still finds the flag immediately
-              on upload.
+              Simple phone gallery crops and file renames keep those JPEG segments intact. As a
+              result, Instagram&apos;s upload parser reads the exact same flag right away.
             </>,
           ],
         },
         {
-          heading: "2. How Clean Pixel Decoding Strips Every Provenance Tag",
+          heading: "2. How Clean Pixel Decoding Strips Every Tag",
           paragraphs: [
             <>
-              Instead of guessing with screenshot re-compression (which degrades color and detail),
-              decoding raw RGB pixel channels into a fresh sRGB buffer and dropping every ancestor{" "}
-              <code className="font-mono-tabular">APP1</code>,{" "}
+              Screenshots crush sharpness and color depth. Instead, decoding raw pixels into a clean
+              sRGB buffer drops every <code className="font-mono-tabular">APP1</code>,{" "}
               <code className="font-mono-tabular">APP11</code>,{" "}
-              <code className="font-mono-tabular">APP13</code>, and PNG text/caBX block removes
-              all inspectable AI disclosure triggers in one pass.
+              <code className="font-mono-tabular">APP13</code>, and PNG text chunk at once.
             </>,
             <>
-              You can verify the exact chunks inside your image right now with zero server upload
-              using our{" "}
+              Check any image locally in milliseconds with our{" "}
               <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
                 Free AI Metadata &amp; C2PA Inspector
               </Link>
-              , or scrub photos cleanly inside the{" "}
+              . Then export a clean file inside the{" "}
               <Link href="/ai-image-remover" className="font-semibold text-[#2563EB] hover:underline">
                 Image C2PA &amp; EXIF Remover
               </Link>
@@ -117,10 +105,9 @@ export default function RemoveInstagramAiInfoLabelGuidePage() {
       ]}
       limitsBody={
         <>
-          Removing IPTC <code className="font-mono-tabular">DigitalSourceType</code>, XMP Creator
-          histories, and C2PA JUMBF boxes eliminates every metadata-triggered AI disclosure label.
-          However, platforms may still evaluate imperceptible pixel watermarks (such as Google
-          SynthID) or account behavior independently.
+          Clearing IPTC fields, XMP histories, and C2PA boxes removes every header-based AI
+          badge. Still, platforms may run separate visual pixel checks (like Google SynthID) on
+          their own.
         </>
       }
       relatedLinks={[

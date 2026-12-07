@@ -5,19 +5,20 @@ import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   buildBreadcrumbListJsonLd,
+  buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
 } from "@/lib/seo";
 
 const TITLE = "Terms of Service & Fair Usage";
 const DESCRIPTION =
-  "Read the AI Content Remover Terms of Service covering honest metadata stripping scope, Free 50 MB and Pro 250 MB quotas, and Stripe billing.";
+  "Read the Terms of Service covering honest metadata cleaning scope, Free 50 MB and Pro 250 MB storage quotas, and Stripe billing rules.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 export default function TermsOfServicePage() {
   const siteUrl = getSiteUrl();

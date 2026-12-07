@@ -3,25 +3,26 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbListJsonLd,
+  buildPageMetadata,
+  getSiteUrl,
+  SITE_NAME,
+  TECHNICAL_GUIDES,
+} from "@/lib/seo";
 
 const SLUG = "strip-c2pa-exif-ai-metadata";
-const META_TITLE = "C2PA, PNG Prompts & H.264 SEI Guide";
-const TITLE = "How C2PA, PNG Prompts & H.264 SEI AI Metadata Work";
-const DESCRIPTION =
-  "Technical breakdown of PNG tEXt/iTXt chunks, C2PA JUMBF provenance manifests, EXIF/GPS tags, and H.264 SEI NAL units—plus clean sRGB and FFmpeg scrubbing.";
+const GUIDE = TECHNICAL_GUIDES.find((g) => g.slug === SLUG)!;
+const META_TITLE = GUIDE.metaTitle;
+const TITLE = GUIDE.title;
+const DESCRIPTION = GUIDE.metaDescription;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: META_TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: `/guides/${SLUG}` },
-  openGraph: {
-    title: `${META_TITLE} | AI Content Remover`,
-    description: DESCRIPTION,
-    url: `/guides/${SLUG}`,
-    type: "article",
-  },
-};
+  path: `/guides/${SLUG}`,
+  ogType: "article",
+});
 
 export default function StripC2paMetadataGuidePage() {
   const siteUrl = getSiteUrl();

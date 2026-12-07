@@ -6,19 +6,20 @@ import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   buildBreadcrumbListJsonLd,
+  buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
 } from "@/lib/seo";
 
-const TITLE = "Privacy Policy & Data Cleanup";
+const TITLE = "Privacy Policy & Auto-Cleanup";
 const DESCRIPTION =
-  "Learn how AI Content Remover isolates uploaded files, runs 48-hour Free and 30-day Pro auto-cleanup, stores hashed rate limits, and verifies Stripe orders.";
+  "See how AI Content Remover isolates files, runs 48-hour Free and 30-day Pro auto-cleanup, stores hashed limits, and verifies Stripe.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/privacy-policy" },
-};
+  path: "/privacy-policy",
+});
 
 export default function PrivacyPolicyPage() {
   const siteUrl = getSiteUrl();

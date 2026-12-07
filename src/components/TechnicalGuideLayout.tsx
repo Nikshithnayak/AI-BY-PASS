@@ -38,11 +38,13 @@ export function TechnicalGuideLayout({
   tableColumns,
   tableRows,
   sections,
-  limitsTitle = "Honest Scope & Technical Limits",
+  limitsTitle,
   limitsBody,
   relatedLinks,
   primaryCta,
 }: TechnicalGuideLayoutProps) {
+  const resolvedLimitsTitle =
+    limitsTitle ?? `${breadcrumbLabel}: Scope & Limits`.slice(0, 68);
   const siteUrl = getSiteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
@@ -160,7 +162,7 @@ export function TechnicalGuideLayout({
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-xs text-slate-700">
             <h2 className="font-display flex items-center gap-2 text-sm font-bold text-slate-900">
               <ShieldCheck className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
-              {limitsTitle}
+              {resolvedLimitsTitle}
             </h2>
             <p className="text-pretty-body mt-2 leading-relaxed">{limitsBody}</p>
           </section>

@@ -4,28 +4,28 @@ import { ArrowRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { StudioBar } from "@/components/StudioBar";
 import { VideoMetadataCheckerClient } from "@/components/VideoMetadataCheckerClient";
-import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
+import { buildBreadcrumbListJsonLd, buildPageMetadata, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Free MP4, MOV & WebM Metadata Checker";
+const TITLE = "MP4, MOV & WebM Atom Checker";
 const DESCRIPTION =
-  "Inspect MP4, MOV, and WebM header atoms locally in your browser for QuickTime GPS tags, C2PA UUID boxes, and Sora, Veo, or Lavf strings cleanly.";
+  "Scan MP4, MOV, and WebM header atoms locally for QuickTime GPS tags, C2PA UUID boxes, and Sora or FFmpeg encoder strings cleanly.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/tools/video-metadata-checker" },
-};
+  path: "/tools/video-metadata-checker",
+});
 
 const VIDEO_CHECKER_FAQS = [
   {
-    question: "How does this tool inspect large MP4 files without uploading?",
+    question: "How does this inspect big MP4 clips with zero upload?",
     answer:
-      "Your browser slices only the container header and tail atom ranges using the File.slice API, parsing moov, udta, meta, and uuid/c2pa boxes directly in local memory.",
+      "Your browser slices only the header and tail atom ranges using File.slice. It parses moov, udta, meta, and c2pa boxes right in local RAM. Video frames never leave your device.",
   },
   {
-    question: "Can a browser header check see H.264/HEVC SEI NAL units deep inside frames?",
+    question: "Can browser checks read H.264/HEVC SEI frame units?",
     answer:
-      "Header slicing catches container atoms and muxer strings immediately. To strip frame-level SEI user_data NALUs, corner logos, or boost clarity to 4K 60fps, process the clip in the AI Content Remover Studio.",
+      "Header slicing flags container boxes and muxer strings right away. To scrub frame-level SEI units, remove corner watermarks, or boost clips to 4K 60fps, run a clean job in the Studio.",
   },
 ];
 
@@ -97,6 +97,46 @@ export default function VideoMetadataCheckerPage() {
         </header>
 
         <VideoMetadataCheckerClient />
+
+        <section className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs">
+            <h2 className="font-display text-sm font-bold text-slate-900">
+              1. Reads ISO BMFF &amp; WebM Headers
+            </h2>
+            <p className="mt-1.5 leading-relaxed text-slate-600">
+              Drop any MP4, MOV, or WebM clip. The script scans top-level atom boxes like{" "}
+              <code className="font-mono-tabular">moov</code>,{" "}
+              <code className="font-mono-tabular">udta</code>, and{" "}
+              <code className="font-mono-tabular">meta</code> in milliseconds. Even a 2 GB file
+              opens right away because it reads byte ranges locally.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs">
+            <h2 className="font-display text-sm font-bold text-slate-900">
+              2. Spots C2PA &amp; GPS Location Tags
+            </h2>
+            <p className="mt-1.5 leading-relaxed text-slate-600">
+              Many reels save hidden coordinates in{" "}
+              <code className="font-mono-tabular">com.apple.quicktime.location</code>. AI
+              generators also attach signed <code className="font-mono-tabular">uuid/c2pa</code>{" "}
+              boxes and tool names like Sora, Veo, Runway, or Lavf. Check every detected field
+              before posting online.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs">
+            <h2 className="font-display text-sm font-bold text-slate-900">
+              3. Strip Found Atoms Cleanly
+            </h2>
+            <p className="mt-1.5 leading-relaxed text-slate-600">
+              If your file shows encoder strings or provenance boxes, open our{" "}
+              <Link href="/ai-video-cleaner" className="font-semibold text-[#2563EB] hover:underline">
+                Video AI Cleaner
+              </Link>
+              . It clears QuickTime metadata, scrubs frame-level SEI units, and lets you erase
+              corner watermarks cleanly in one pass.
+            </p>
+          </div>
+        </section>
 
         <section className="grid gap-4 md:grid-cols-2">
           {VIDEO_CHECKER_FAQS.map((faq) => (

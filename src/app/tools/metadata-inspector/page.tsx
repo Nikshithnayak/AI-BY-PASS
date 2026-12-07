@@ -4,17 +4,17 @@ import { ArrowRight } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { MetadataInspectorClient } from "@/components/MetadataInspectorClient";
-import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
+import { buildBreadcrumbListJsonLd, buildPageMetadata, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Browser PNG Chunk & Unicode Scrubber";
+const TITLE = "PNG Chunk & Unicode Scrubber";
 const DESCRIPTION =
-  "Scan PNG ComfyUI prompts, JPEG EXIF/C2PA boxes, and invisible zero-width Unicode characters locally in your browser without uploading files to any server.";
+  "Inspect and strip ComfyUI PNG prompts, JPEG EXIF/C2PA boxes, and invisible zero-width Unicode chars locally without uploading files.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/tools/metadata-inspector" },
-};
+  path: "/tools/metadata-inspector",
+});
 
 const INSPECTOR_FAQS = [
   {
@@ -28,9 +28,9 @@ const INSPECTOR_FAQS = [
       "It inspects PNG tEXt, iTXt, zTXt, eXIf, and caBX/c2pa chunks (used by ComfyUI, Automatic1111, and provenance tools), JPEG APP1 EXIF/XMP, APP11 JUMBF/C2PA boxes, IPTC APP13, COM comments, and WebP RIFF EXIF/XMP chunks.",
   },
   {
-    question: "How do I strip found metadata, SEI atoms, or corner watermarks after inspecting?",
+    question: "How do I strip metadata or corner logos after inspecting?",
     answer:
-      "Open the AI Content Remover Studio Workbench to run one-click C2PA/EXIF pixel scrubbing, corner Gemini/Reels watermark removal, FFmpeg H.264 SEI bitstream filtering, and DOCX/PDF cleaning.",
+      "Open AI Content Remover Studio for one-click C2PA and EXIF pixel scrubbing, corner logo removal, FFmpeg H.264 SEI cleanup, and DOCX/PDF cleaning.",
   },
 ];
 
@@ -133,7 +133,7 @@ export default function MetadataInspectorPage() {
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-6">
           <div>
             <h2 className="font-display text-sm font-bold text-slate-900">
-              Need Unified Video C2PA Inspection, Copyable JSON Report, or Gemini Logo Cleanup?
+              Need Video C2PA Checks or Gemini Logo Cleanup?
             </h2>
             <p className="mt-1 text-xs text-slate-600">
               Inspect both photos &amp; videos with JSON export in our unified inspector, or strip

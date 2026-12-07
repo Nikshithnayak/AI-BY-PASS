@@ -174,6 +174,7 @@ export function CanvasCompare({
             onLoad={scheduleSyncImageBox}
             src={originalSrc}
             alt={originalAlt}
+            title={originalAlt}
             width={imgWidth}
             height={imgHeight}
             sizes={commonSizes}
@@ -190,6 +191,7 @@ export function CanvasCompare({
             onLoad={scheduleSyncImageBox}
             src={processedSrc}
             alt={processedAlt}
+            title={processedAlt}
             width={imgWidth}
             height={imgHeight}
             sizes={commonSizes}
@@ -207,6 +209,7 @@ export function CanvasCompare({
               onLoad={scheduleSyncImageBox}
               src={processedSrc!}
               alt={processedAlt}
+              title={processedAlt}
               width={imgWidth}
               height={imgHeight}
               sizes={commonSizes}
@@ -225,6 +228,7 @@ export function CanvasCompare({
               <Image
                 src={originalSrc}
                 alt={originalAlt}
+                title={originalAlt}
                 width={imgWidth}
                 height={imgHeight}
                 sizes={commonSizes}

@@ -133,7 +133,7 @@ export function SeoLandingSection() {
             AI CONTENT REMOVER · aicontentremover.in
           </p>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            What Is AI CONTENT REMOVER? Inspect Hidden Signals, Clean in One Click, and Restore Clarity
+            What Is AI Content Remover? Inspect &amp; Clean Signals Fast
           </h2>
           <p className="text-pretty-body text-sm leading-relaxed text-slate-600">
             <strong>AI CONTENT REMOVER</strong> is a private browser studio engineered to strip

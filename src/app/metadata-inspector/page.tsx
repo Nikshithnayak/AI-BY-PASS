@@ -5,25 +5,21 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { MetadataInspectorClient } from "@/components/MetadataInspectorClient";
 import { PricingStrip } from "@/components/PricingStrip";
 import { StudioBar } from "@/components/StudioBar";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbListJsonLd,
+  buildPageMetadata,
+  getSiteUrl,
+} from "@/lib/seo";
 
 const TITLE = "Free AI Metadata & C2PA Inspector";
 const DESCRIPTION =
-  "Inspect images and videos locally in your browser for C2PA Content Credentials, Instagram AI Info IPTC tags, EXIF, and PNG prompts—zero upload.";
+  "Inspect photos and videos locally for C2PA manifests, Instagram AI Info tags, EXIF GPS data, and PNG prompts with zero uploads.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/metadata-inspector" },
-  openGraph: {
-    title: `${TITLE} | AI Content Remover`,
-    description: DESCRIPTION,
-    siteName: SITE_NAME,
-    locale: "en_US",
-    url: "/metadata-inspector",
-    type: "website",
-  },
-};
+  path: "/metadata-inspector",
+});
 
 const FAQS = [
   {
@@ -179,7 +175,10 @@ export default function CanonicalMetadataInspectorPage() {
           </div>
         </section>
 
-        <PricingStrip compact />
+        <PricingStrip
+          compact
+          heading="Browser Inspector vs. Studio Plans"
+        />
 
         <div className="flex flex-wrap gap-3 text-xs">
           <Link href="/ai-image-remover" className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline">

@@ -3,25 +3,26 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbListJsonLd,
+  buildPageMetadata,
+  getSiteUrl,
+  SITE_NAME,
+  TECHNICAL_GUIDES,
+} from "@/lib/seo";
 
 const SLUG = "clean-ai-watermarks-pdf-resumes-audio";
-const META_TITLE = "Unicode Watermarks & Audio AI Guide";
-const TITLE = "Hidden Unicode Watermarks, Office Revision IDs & Audio AI Tags";
-const DESCRIPTION =
-  "How hidden Unicode watermarks (U+200B, TAGs), mixed homoglyphs, DOCX w:rsid trails, and ElevenLabs/Suno audio tags work and how to scrub them cleanly.";
+const GUIDE = TECHNICAL_GUIDES.find((g) => g.slug === SLUG)!;
+const META_TITLE = GUIDE.metaTitle;
+const TITLE = GUIDE.title;
+const DESCRIPTION = GUIDE.metaDescription;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: META_TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: `/guides/${SLUG}` },
-  openGraph: {
-    title: `${META_TITLE} | AI Content Remover`,
-    description: DESCRIPTION,
-    url: `/guides/${SLUG}`,
-    type: "article",
-  },
-};
+  path: `/guides/${SLUG}`,
+  ogType: "article",
+});
 
 export default function CleanWatermarksDocsAudioGuidePage() {
   const siteUrl = getSiteUrl();
@@ -82,11 +83,11 @@ export default function CleanWatermarksDocsAudioGuidePage() {
               {TITLE}
             </h1>
             <div className="rounded-xl border border-blue-200/70 bg-blue-50/50 p-4 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
-              <strong>Summary:</strong> Copy-pasting drafts or generating resumes, decks, and voice
-              clips embeds invisible formatting signals—including zero-width Unicode characters,
-              Cyrillic lookalike homoglyphs, Office <code className="font-mono-tabular">w:rsid</code>{" "}
-              session IDs, and ElevenLabs/Suno container tags—that break ATS parsers and trip automated checks.
-              Check text locally in our{" "}
+              <strong>Summary:</strong> Pasted text and exported files often hide tracking marks.
+              These include zero-width Unicode chars, lookalike letters, Word{" "}
+              <code className="font-mono-tabular">w:rsid</code> IDs, and ElevenLabs audio tags.
+              They can break resume ATS scans and trip automated filters. Check pasted text locally
+              with our{" "}
               <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
                 Free Unicode Watermark Inspector
               </Link>
@@ -96,26 +97,25 @@ export default function CleanWatermarksDocsAudioGuidePage() {
 
           <section className="space-y-3 text-xs leading-relaxed text-slate-700 sm:text-sm">
             <h2 className="font-display text-lg font-bold text-slate-900">
-              1. Unicode Watermarks &amp; ATS Resume Failure Modes
+              1. Unicode Watermarks &amp; ATS Resume Checks
             </h2>
             <p className="text-pretty-body">
-              Invisible characters such as Zero-Width Space (<code className="font-mono-tabular">U+200B</code>),
-              Zero-Width Non-Joiner (<code className="font-mono-tabular">U+200C</code>), Narrow No-Break Space (
-              <code className="font-mono-tabular">U+202F</code>), Soft Hyphens (<code className="font-mono-tabular">U+00AD</code>),
-              and Unicode Tag characters (<code className="font-mono-tabular">U+E0000–U+E007F</code>)
-              split tokens inside Applicant Tracking Systems (ATS), causing keywords like{" "}
-              <em>TypeScript</em> or <em>Product Manager</em> to fail exact string matches.
+              Invisible characters can split words inside Applicant Tracking Systems (ATS). Common
+              examples are Zero-Width Space (<code className="font-mono-tabular">U+200B</code>),
+              Zero-Width Non-Joiner (<code className="font-mono-tabular">U+200C</code>), Narrow
+              No-Break Space (<code className="font-mono-tabular">U+202F</code>), Soft Hyphens, and
+              Unicode Tag blocks. As a result, plain skills like <em>TypeScript</em> can fail
+              exact search matches.
             </p>
             <p className="text-pretty-body">
-              Mixed-script homoglyphs (such as Cyrillic <code className="font-mono-tabular">а</code>{" "}
-              (<code className="font-mono-tabular">U+0430</code>) substituting Latin{" "}
-              <code className="font-mono-tabular">a</code>) cause similar parsing mismatches and flag
-              integrity checks. Our{" "}
+              Mixed-script homoglyphs cause similar errors. For example, a Cyrillic{" "}
+              <code className="font-mono-tabular">а</code> looks identical to Latin{" "}
+              <code className="font-mono-tabular">a</code>, yet fails string checks. Our{" "}
               <Link href="/resume-pdf-ai-remover" className="font-semibold text-[#2563EB] hover:underline">
                 Resume, PDF &amp; PPTX Cleaner
               </Link>{" "}
-              counts every hidden codepoint, scrubs <code className="font-mono-tabular">w:rsid</code>{" "}
-              and author revision metadata, and scores real ATS readability.
+              counts hidden characters, strips <code className="font-mono-tabular">w:rsid</code>{" "}
+              logs, and scores real ATS readability.
             </p>
           </section>
 
@@ -124,16 +124,16 @@ export default function CleanWatermarksDocsAudioGuidePage() {
               2. Cleaning ElevenLabs, Suno &amp; Voice AI Audio
             </h2>
             <p className="text-pretty-body">
-              Generated MP3, WAV, and M4A tracks often carry generator credits in ID3v2{" "}
-              <code className="font-mono-tabular">TSSE</code>/<code className="font-mono-tabular">TXXX</code>{" "}
-              frames, iTunes <code className="font-mono-tabular">©too</code> atoms, or Vorbis
-              comments alongside high-frequency framing above typical voice presence. Inside{" "}
+              AI audio exports often carry tool tags inside MP3, WAV, and M4A headers. These include
+              ID3 <code className="font-mono-tabular">TSSE</code> and{" "}
+              <code className="font-mono-tabular">TXXX</code> fields, iTunes software atoms, and
+              Vorbis comments. Open our{" "}
               <Link href="/ai-audio-cleaner" className="font-semibold text-[#2563EB] hover:underline">
                 Audio AI Cleaner
-              </Link>
-              , FFmpeg strips all container tags (<code className="font-mono-tabular">-map_metadata -1</code>),
-              applies controlled 30 Hz highpass / 18.5 kHz lowpass filtering, and writes clean MP3,
-              WAV, M4A, OGG, or FLAC output.
+              </Link>{" "}
+              to strip every tag with FFmpeg <code className="font-mono-tabular">-map_metadata -1</code>.
+              It also rolls off ultrasonic highs above 18.5 kHz and writes clean MP3, WAV, M4A, OGG,
+              or FLAC exports.
             </p>
           </section>
 
@@ -143,9 +143,9 @@ export default function CleanWatermarksDocsAudioGuidePage() {
               Verification Workflow
             </h2>
             <p className="text-pretty-body mt-2 leading-relaxed">
-              Every uploaded file automatically displays a Before/After{" "}
-              <strong>AI Risk Score (0–100)</strong> and raw tag breakdown inside the Workbench so you
-              can verify zero residual metadata before downloading.
+              Every uploaded file shows a live Before/After{" "}
+              <strong>AI Risk Score (0–100)</strong> and raw tag list inside the Workbench. You can
+              check that zero tags remain before clicking download.
             </p>
           </section>
 

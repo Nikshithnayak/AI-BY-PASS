@@ -6,20 +6,21 @@ import { DeveloperKeysClient } from "@/components/DeveloperKeysClient";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   buildBreadcrumbListJsonLd,
+  buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
   SITE_NAME,
 } from "@/lib/seo";
 
-const TITLE = "Developer REST API & Bearer Keys";
+const TITLE = "Developer REST API & Keys";
 const DESCRIPTION =
-  "Automate AI metadata scrubbing, C2PA stripping, corner watermark removal, and Unicode text hygiene via REST API with Bearer keys and presigned media uploads.";
+  "Automate AI metadata scrubbing, C2PA stripping, corner logo cleanup, and Unicode text hygiene using our REST API and Bearer keys.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/developers" },
-};
+  path: "/developers",
+});
 
 const ENDPOINTS = [
   {

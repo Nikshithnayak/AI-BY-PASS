@@ -146,7 +146,7 @@ function getPresetOverrides(preset?: WorkbenchPreset): {
 } {
   if (preset === "gemini-watermark") {
     return {
-      title: "Drop a Gemini Image to Clean Corner Star & EXIF — No Sign-Up Required",
+      title: "Drop Gemini Images to Clean Corner Star & EXIF",
       subnote:
         "Inspects IPTC/C2PA headers locally in browser, then cleans the bottom-right sparkle mark cleanly without blur boxes.",
       cta: "Drop a Gemini Image to Clean — No Sign-Up Required",
@@ -154,7 +154,7 @@ function getPresetOverrides(preset?: WorkbenchPreset): {
   }
   if (preset === "image-metadata") {
     return {
-      title: "Drop an Image to Inspect & Strip C2PA, EXIF & PNG Prompts",
+      title: "Drop Images to Strip C2PA, EXIF & PNG Prompts",
       subnote:
         "Clears Instagram 'AI Info' DigitalSourceType tags, LinkedIn/Adobe C2PA Content Credentials, and ComfyUI JSON chunks.",
       cta: "Drop an Image to Inspect & Clean — No Sign-Up Required",
@@ -166,6 +166,16 @@ function getPresetOverrides(preset?: WorkbenchPreset): {
       subnote:
         "Convert JPG, PNG, WebP, MP4, MP3, WAV & M4A while stripping FFmpeg Lavf, C2PA, and EXIF headers cleanly.",
       cta: "Choose Photo, Video or Audio — No Sign-Up Required",
+      accept: ALL_ACCEPTED_TYPES,
+      allowAllCategories: true,
+    };
+  }
+  if (preset === "enhancer") {
+    return {
+      title: "Drop Photos or Clips for HD & 4K 60fps Boost",
+      subnote:
+        "Boost sharpness, detail, and 4K 60fps clarity using Sharp and FFmpeg without writing AI metadata back.",
+      cta: "Upload Image or Video for HD Boost — No Sign-Up",
       accept: ALL_ACCEPTED_TYPES,
       allowAllCategories: true,
     };
@@ -239,9 +249,11 @@ function resolveMime(file: File): string {
 export function Workbench({
   preset,
   embedded = false,
+  dropTitle,
 }: {
   preset?: WorkbenchPreset;
   embedded?: boolean;
+  dropTitle?: string;
 }) {
   const [requestedId, setRequestedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -619,7 +631,7 @@ export function Workbench({
             </span>
 
             <h2 className="font-display mt-2.5 text-lg font-bold tracking-tight text-slate-900">
-              {presetOverrides.title ?? `Drop ${currentHero.label} to Inspect & Clean`}
+              {dropTitle ?? presetOverrides.title ?? `Drop ${currentHero.label} to Inspect & Clean`}
             </h2>
             <p className="text-pretty-body mt-1.5 max-w-md text-xs leading-relaxed text-slate-600">
               {presetOverrides.subnote ??

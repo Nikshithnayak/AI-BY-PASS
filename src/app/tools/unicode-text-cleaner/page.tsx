@@ -4,17 +4,17 @@ import { ArrowRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { StudioBar } from "@/components/StudioBar";
 import { UnicodeTextCleanerClient } from "@/components/UnicodeTextCleanerClient";
-import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
+import { buildBreadcrumbListJsonLd, buildPageMetadata, getSiteUrl } from "@/lib/seo";
 
-const TITLE = "Zero-Width Unicode & Homoglyph Cleaner";
+const TITLE = "Unicode & Homoglyph Cleaner";
 const DESCRIPTION =
-  "Detect and strip invisible ChatGPT, Claude, and Gemini zero-width spaces (U+200B), Tag characters (U+E0000), and Cyrillic homoglyphs cleanly in browser.";
+  "Detect and strip invisible ChatGPT and Claude zero-width spaces, Unicode Tag characters, and Cyrillic lookalikes locally in browser.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/tools/unicode-text-cleaner" },
-};
+  path: "/tools/unicode-text-cleaner",
+});
 
 const UNICODE_FAQS = [
   {

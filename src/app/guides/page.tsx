@@ -5,6 +5,7 @@ import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import {
   buildBreadcrumbListJsonLd,
+  buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
   SITE_NAME,
@@ -14,13 +15,13 @@ import {
 
 const TITLE = "AI Metadata & Watermark Guides";
 const DESCRIPTION =
-  "Step-by-step engineering guides explaining how C2PA JUMBF boxes, PNG prompts, H.264 SEI units, Unicode zero-width tags, and AI audio tags get stripped.";
+  "Step-by-step engineering notes showing how C2PA boxes, PNG prompts, H.264 SEI units, Unicode tags, and audio ID3 tags get stripped.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/guides" },
-};
+  path: "/guides",
+});
 
 export default function GuidesHubPage() {
   const siteUrl = getSiteUrl();
@@ -76,22 +77,20 @@ export default function GuidesHubPage() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs sm:p-7">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Quick Technical Overview: Metadata vs. Pixel &amp; Text Cleaning
+            Quick Technical Overview: Metadata vs. Pixels &amp; Text
           </h2>
           <p className="mt-2 leading-relaxed text-slate-600 sm:text-[13px]">
-            Digital files carry provenance in two completely separate layers: binary metadata blocks
-            (such as PNG <code className="font-mono-tabular">tEXt</code> prompt graphs, C2PA{" "}
-            <code className="font-mono-tabular">JUMBF</code> boxes, EXIF GPS tags, H.264{" "}
-            <code className="font-mono-tabular">SEI</code> NAL units, and ID3/RIFF headers) and
-            surface/encoding traits (visible corner logos or invisible Unicode zero-width sequences).
-            Want to audit and strip image headers locally? Use our zero-upload{" "}
+            Digital files store origin info in two places. First are hidden header chunks like PNG
+            prompts, C2PA boxes, EXIF GPS tags, video SEI units, and audio tags. Second are visual
+            corner stars or hidden Unicode spaces inside text. You can scan image chunks right in your
+            browser using our{" "}
             <Link
               href="/tools/metadata-inspector"
               className="font-semibold text-[#2563EB] hover:underline"
             >
               Free Browser Metadata Inspector &amp; Cleaner
-            </Link>{" "}
-            right in browser memory.
+            </Link>
+            .
           </p>
           <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-[11px]">
@@ -104,19 +103,19 @@ export default function GuidesHubPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">
                 <tr>
-                  <td className="px-3 py-2 font-semibold text-slate-900">PNG / JPG / WebP</td>
-                  <td className="px-3 py-2">tEXt/iTXt prompts, EXIF GPS, APP11 C2PA JUMBF, corner star</td>
-                  <td className="px-3 py-2">Clean sRGB pixel decode + optional corner texture reconstruction</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">PNG / JPG / WebP.</td>
+                  <td className="px-3 py-2">Prompt chunks, EXIF GPS, C2PA boxes, corner star.</td>
+                  <td className="px-3 py-2">Clean sRGB pixel decode plus optional corner fill.</td>
                 </tr>
                 <tr>
-                  <td className="px-3 py-2 font-semibold text-slate-900">MP4 / MOV / WebM</td>
-                  <td className="px-3 py-2">QuickTime encoder atoms, H.264/HEVC SEI NALUs, corner logos</td>
-                  <td className="px-3 py-2">FFmpeg container strip, bitstream filter_units, delogo mask</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">MP4 / MOV / WebM.</td>
+                  <td className="px-3 py-2">Encoder atoms, H.264 SEI packets, corner badges.</td>
+                  <td className="px-3 py-2">FFmpeg header strip, SEI unit drop, and delogo mask.</td>
                 </tr>
                 <tr>
-                  <td className="px-3 py-2 font-semibold text-slate-900">PDF / DOCX / PPTX</td>
-                  <td className="px-3 py-2">XMP creator tags, w:rsid revisions, U+200B &amp; U+E0000 Unicode</td>
-                  <td className="px-3 py-2">DocProps/XMP strip, XML attribute sanitization, ATS readability audit</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">PDF / DOCX / PPTX.</td>
+                  <td className="px-3 py-2">XMP creator tags, Office rsid history, hidden spaces.</td>
+                  <td className="px-3 py-2">Remove DocProps XML tags, strip Unicode, check ATS fit.</td>
                 </tr>
               </tbody>
             </table>

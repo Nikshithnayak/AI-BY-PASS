@@ -177,7 +177,6 @@ function LoginForm() {
               </label>
               <Link
                 href="/forgot-password"
-                rel="nofollow"
                 className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
                 Forgot password?
@@ -210,7 +209,6 @@ function LoginForm() {
           Don&apos;t have an account yet?{" "}
           <Link
             href={nextPath && nextPath !== "/" ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}
-            rel="nofollow"
             className="font-semibold text-[#2563EB] hover:underline"
           >
             Create free account

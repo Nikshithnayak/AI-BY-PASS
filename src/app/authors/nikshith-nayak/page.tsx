@@ -4,17 +4,23 @@ import { ArrowRight, BookOpen, Code2, UserCheck } from "lucide-react";
 import { SafeEmailLink } from "@/components/SafeEmailLink";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME, TECHNICAL_GUIDES } from "@/lib/seo";
+import {
+  buildBreadcrumbListJsonLd,
+  buildPageMetadata,
+  getSiteUrl,
+  SITE_NAME,
+  TECHNICAL_GUIDES,
+} from "@/lib/seo";
 
-const TITLE = "Nikshith Nayak, Founder & Engineer";
+const TITLE = "Nikshith Nayak, Studio Founder";
 const DESCRIPTION =
-  "Technical articles and engineering profile of Nikshith Nayak, covering C2PA provenance, EXIF/IPTC scrubbing, H.264 SEI stripping, and Unicode hygiene.";
+  "Engineering profile and technical guides by Nikshith Nayak on C2PA provenance, EXIF scrubbing, H.264 SEI removal, and Unicode hygiene.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/authors/nikshith-nayak" },
-};
+  path: "/authors/nikshith-nayak",
+});
 
 export default function AuthorNikshithNayakPage() {
   const siteUrl = getSiteUrl();

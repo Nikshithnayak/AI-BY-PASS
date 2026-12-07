@@ -3,17 +3,22 @@ import Link from "next/link";
 import { ArrowRight, Code2, Layers, ShieldCheck, UserCheck } from "lucide-react";
 import { StudioBar } from "@/components/StudioBar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { buildBreadcrumbListJsonLd, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbListJsonLd,
+  buildPageMetadata,
+  getSiteUrl,
+  SITE_NAME,
+} from "@/lib/seo";
 
-const TITLE = "About Us & Deterministic Architecture";
+const TITLE = "About & Cleaning Architecture";
 const DESCRIPTION =
-  "Meet founder Nikshith Nayak and learn how our deterministic Sharp and FFmpeg media cleaning architecture strips C2PA, EXIF, and watermarks cleanly.";
+  "Meet founder Nikshith Nayak and see how our deterministic Sharp and FFmpeg pipeline removes C2PA, EXIF, and corner logos cleanly.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   const siteUrl = getSiteUrl();
@@ -70,11 +75,10 @@ export default function AboutPage() {
             About AI Content Remover
           </h1>
           <p className="text-pretty-body mt-3 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
-            <strong>AI Content Remover</strong> (aicontentremover.in) was built to solve a real
-            publishing problem: casual screenshots, crop tools, and vague &ldquo;humanizer&rdquo;
-            wrappers often leave behind C2PA provenance manifests, PNG workflow prompts, QuickTime
-            GPS atoms, H.264 SEI headers, or hidden Unicode tokens—or degrade image sharpness. We
-            pair deterministic container inspection with verifiable Before/After cleaning proof.
+            <strong>AI Content Remover</strong> (aicontentremover.in) solves a simple publishing
+            problem. Basic screenshots and crops often leave behind C2PA tags, PNG prompt text, GPS
+            data, video SEI boxes, or hidden text marks. Worse, screenshots blur your images. Our
+            studio inspects every file layer and builds clean exports with verifiable proof.
           </p>
         </header>
 
@@ -85,11 +89,10 @@ export default function AboutPage() {
               What We Actually Verify &amp; Clean
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-              Every uploaded file is parsed directly across binary chunks (PNG tEXt/iTXt, JPEG
-              APP1/APP11 JUMBF/C2PA, MP4 ISO BMFF atoms, H.264/HEVC SEI NALUs, ID3/Vorbis audio
-              tags, and OOXML/PDF Unicode streams) using Sharp and FFmpeg. Before and after every
-              pass, our workbench reports the real tags removed and generates downloadable Proof
-              JSON.
+              Every uploaded file is checked across real binary chunks using Sharp and FFmpeg. We
+              scan PNG text blocks, JPEG C2PA boxes, MP4 video atoms, SEI units, audio tags, and
+              hidden document text. Before and after each run, the workbench logs removed tags and
+              creates Proof JSON you can download.
             </p>
           </article>
 
@@ -99,10 +102,10 @@ export default function AboutPage() {
               Honest Scope &amp; Privacy-First Defaults
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-              We explicitly disclose technical boundaries: stripping file metadata and visible corner
-              watermarks removes inspectable provenance and surface marks, but cannot guarantee
-              evading external visual neural detectors or invisible whole-frame frequency
-              watermarks. Free workspaces automatically purge files every 48 hours.
+              We state our technical limits clearly. Cleaning file metadata and visible corner stars
+              removes readable tags and marks. It cannot promise to pass outside visual detectors or
+              strip whole-frame frequency watermarks. Free workspaces auto-delete all uploaded files
+              after 48 hours.
             </p>
           </article>
         </section>

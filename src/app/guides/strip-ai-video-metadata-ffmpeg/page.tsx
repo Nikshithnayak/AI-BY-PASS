@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TechnicalGuideLayout } from "@/components/TechnicalGuideLayout";
-import { TECHNICAL_GUIDES } from "@/lib/seo";
+import { buildPageMetadata, TECHNICAL_GUIDES } from "@/lib/seo";
 
 const SLUG = "strip-ai-video-metadata-ffmpeg";
 const GUIDE = TECHNICAL_GUIDES.find((g) => g.slug === SLUG)!;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: GUIDE.metaTitle,
   description: GUIDE.metaDescription,
-  alternates: { canonical: `/guides/${SLUG}` },
-  openGraph: {
-    title: `${GUIDE.metaTitle} | AI Content Remover`,
-    description: GUIDE.metaDescription,
-    url: `/guides/${SLUG}`,
-    type: "article",
-  },
-};
+  path: `/guides/${SLUG}`,
+  ogType: "article",
+});
 
 export default function StripAiVideoMetadataFfmpegGuidePage() {
   return (
@@ -98,7 +93,7 @@ export default function StripAiVideoMetadataFfmpegGuidePage() {
           ],
         },
         {
-          heading: "2. Cross-Converting Videos & Corner Badges Without Re-Adding Muxer Tags",
+          heading: "2. Converting Videos & Corner Badges Without Muxer Tags",
           paragraphs: [
             <>
               When converting MOV/WebM renders to MP4—or converting static AI PNG images into Reels

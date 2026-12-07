@@ -195,7 +195,6 @@ function RegisterForm() {
           Already have an account?{" "}
           <Link
             href={nextPath && nextPath !== "/" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}
-            rel="nofollow"
             className="font-semibold text-[#2563EB] hover:underline"
           >
             Sign in
