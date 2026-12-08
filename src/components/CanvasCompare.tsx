@@ -327,22 +327,20 @@ export function CanvasCompare({
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute top-3 left-3">
-          <span className="rounded-md bg-slate-900/85 px-2.5 py-1 font-mono-tabular text-[11px] font-medium text-white shadow-sm backdrop-blur-xs">
+        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate rounded-md bg-slate-900/85 px-2 py-1 font-mono-tabular text-[10px] font-medium text-white shadow-sm backdrop-blur-xs sm:text-[11px]">
             {effectiveMode === "processed"
               ? `CLEAN · ${processedMeta}`
               : `SRC · ${originalMeta}`}
           </span>
-        </div>
 
-        {processedSrc && effectiveMode === "split" && processedMeta ? (
-          <div className="pointer-events-none absolute top-3 right-3">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-950/85 px-2.5 py-1 font-mono-tabular text-[11px] font-medium text-emerald-200 shadow-sm backdrop-blur-xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              OUT · {processedMeta}
+          {processedSrc && effectiveMode === "split" && processedMeta ? (
+            <span className="inline-flex min-w-0 shrink items-center gap-1.5 truncate rounded-md border border-emerald-400/30 bg-emerald-950/85 px-2 py-1 font-mono-tabular text-[10px] font-medium text-emerald-200 shadow-sm backdrop-blur-xs sm:text-[11px]">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+              <span className="truncate">OUT · {processedMeta}</span>
             </span>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
     </div>
   );

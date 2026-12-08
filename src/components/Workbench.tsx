@@ -723,8 +723,8 @@ export function Workbench({
               processedSrc="/samples/after-gemini.webp"
               originalAlt="AI portrait showing bottom-right Gemini star watermark before cleaning"
               processedAlt="Clean portrait after Gemini corner star removal and EXIF/C2PA metadata scrubbing"
-              originalMeta="GEMINI ★ SRC · 960×600"
-              processedMeta="GEMINI CLEAN · 0 WATERMARKS"
+              originalMeta="Gemini ★"
+              processedMeta="0 Marks"
               mode="split"
               width={960}
               height={600}
@@ -822,7 +822,7 @@ export function Workbench({
           </div>
         )}
 
-        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-[11px]">
           <Link
             href="/metadata-inspector"
             className="font-semibold text-slate-700 hover:text-[#2563EB] hover:underline"
