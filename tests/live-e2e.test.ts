@@ -212,12 +212,14 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
       "/icon-192x192.png",
       "/icon-512x512.png",
       "/logo-nav.webp",
+      "/opengraph-image",
     ]) {
       const pageRes = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
       expect(pageRes.status).toBe(200);
       if (route === "/") {
         const html = await pageRes.text();
         expect(html).toContain("<h1");
+        expect(html).toContain("/logo-nav.webp?v=4");
         expect(html).toContain("Free AI Metadata &amp; Gemini Remover");
         expect(html).toContain("| AI Content Remover</title>");
         expect(html).toContain('property="og:site_name" content="AI CONTENT REMOVER"');

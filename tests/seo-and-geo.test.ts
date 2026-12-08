@@ -77,6 +77,7 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(botRule?.allow).toContain("/favicon.ico");
     expect(botRule?.allow).toContain("/favicon-96x96.png");
     expect(botRule?.allow).toContain("/icon-512x512.png");
+    expect(botRule?.allow).toContain("/logo-nav.webp");
     expect(botRule?.allow).toContain("/video-image-enhancer");
     expect(botRule?.allow).toContain("/metadata-inspector");
     expect(botRule?.allow).toContain("/tools/metadata-inspector");

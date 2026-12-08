@@ -1,10 +1,22 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt = "AI Content Remover — Clean Images, Videos, Audio & Resumes in One Click";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+function getLogoDataUri(): string | null {
+  try {
+    const file = readFileSync(path.join(process.cwd(), "public", "icon-192x192.png"));
+    return `data:image/png;base64,${file.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 export default function OpenGraphImage() {
+  const logoSrc = getLogoDataUri();
   return new ImageResponse(
     (
       <div
@@ -45,13 +57,27 @@ export default function OpenGraphImage() {
           </span>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ fontSize: "58px", fontWeight: 800, lineHeight: 1.08 }}>
-            AI Content Remover
-          </div>
-          <div style={{ fontSize: "27px", color: "#E2E8F0", lineHeight: 1.35 }}>
-            Remove Gemini &amp; Video Watermarks, C2PA, SEI, Voice Tags &amp; Resume Tells ·
-            HD &amp; 4K 60fps Enhancer
+        <div style={{ display: "flex", alignItems: "center", gap: "36px" }}>
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt="AI Content Remover"
+              width={136}
+              height={136}
+              style={{
+                borderRadius: "28px",
+                background: "#FFFFFF",
+              }}
+            />
+          ) : null}
+          <div style={{ display: "flex", flexDirection: "column", gap: "18px", flex: 1 }}>
+            <div style={{ fontSize: "58px", fontWeight: 800, lineHeight: 1.08 }}>
+              AI Content Remover
+            </div>
+            <div style={{ fontSize: "27px", color: "#E2E8F0", lineHeight: 1.35 }}>
+              Remove Gemini &amp; Video Watermarks, C2PA, SEI, Voice Tags &amp; Resume Tells ·
+              HD &amp; 4K 60fps Enhancer
+            </div>
           </div>
         </div>
 

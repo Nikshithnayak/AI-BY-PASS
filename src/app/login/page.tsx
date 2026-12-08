@@ -95,11 +95,11 @@ function LoginForm() {
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
           <img
-            src="/logo-nav.webp?v=3"
-            alt="AI Content Remover brand mark"
-            width={58}
-            height={40}
-            className="h-10 w-[58px] shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 shadow-xs"
+            src="/logo-nav.webp?v=4"
+            alt="AI Content Remover logo"
+            width={44}
+            height={44}
+            className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain shadow-xs"
           />
           <div>
             <h1 className="font-display text-base font-bold tracking-tight text-slate-900">
