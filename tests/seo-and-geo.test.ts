@@ -72,7 +72,11 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(botRule?.userAgent).toContain("ClaudeBot");
     expect(botRule?.userAgent).toContain("Google-Extended");
     expect(botRule?.userAgent).toContain("Googlebot");
+    expect(botRule?.userAgent).toContain("Googlebot-Image");
     expect(botRule?.allow).toContain("/ai-audio-cleaner");
+    expect(botRule?.allow).toContain("/favicon.ico");
+    expect(botRule?.allow).toContain("/favicon-96x96.png");
+    expect(botRule?.allow).toContain("/icon-512x512.png");
     expect(botRule?.allow).toContain("/video-image-enhancer");
     expect(botRule?.allow).toContain("/metadata-inspector");
     expect(botRule?.allow).toContain("/tools/metadata-inspector");

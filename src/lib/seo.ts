@@ -1125,7 +1125,7 @@ export function buildHomepageJsonLd() {
         },
         logo: {
           "@type": "ImageObject",
-          url: `${siteUrl}/icon-512.png`,
+          url: `${siteUrl}/icon-512x512.png`,
           width: 512,
           height: 512,
         },

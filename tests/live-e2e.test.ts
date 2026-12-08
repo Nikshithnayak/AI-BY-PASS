@@ -206,8 +206,12 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
       "/sitemap.xml",
       "/manifest.webmanifest",
       "/favicon.ico",
-      "/icon-192.png",
-      "/logo-icon.png",
+      "/favicon-48x48.png",
+      "/favicon-96x96.png",
+      "/apple-touch-icon.png",
+      "/icon-192x192.png",
+      "/icon-512x512.png",
+      "/logo-nav.webp",
     ]) {
       const pageRes = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
       expect(pageRes.status).toBe(200);

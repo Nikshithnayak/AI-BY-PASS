@@ -24,6 +24,13 @@ const PUBLIC_ALLOW = [
   "/.well-known/security.txt",
   "/privacy-policy",
   "/terms",
+  "/favicon.ico",
+  "/favicon-48x48.png",
+  "/favicon-96x96.png",
+  "/apple-touch-icon.png",
+  "/icon-192x192.png",
+  "/icon-512x512.png",
+  "/manifest.webmanifest",
   ...TOOL_HUBS.map((h) => `/${h.slug}`),
   ...TECHNICAL_GUIDES.map((g) => `/guides/${g.slug}`),
 ];
@@ -50,6 +57,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: [
           "Googlebot",
+          "Googlebot-Image",
           "Bingbot",
           "Applebot",
           "GPTBot",

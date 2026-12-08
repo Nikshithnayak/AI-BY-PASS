@@ -49,7 +49,7 @@ export default function AuthorNikshithNayakPage() {
           identifier: "nikshith-nayak",
           description:
             "Founder and software engineer building deterministic C2PA, EXIF, FFmpeg SEI, audio tag, and Unicode metadata cleaning tools at AI Content Remover.",
-          image: `${siteUrl}/icon-512.png`,
+          image: `${siteUrl}/icon-512x512.png`,
           jobTitle: "Founder & Software Engineer",
           email: "nikshithnayak6@gmail.com",
           url: `${siteUrl}/authors/nikshith-nayak`,
