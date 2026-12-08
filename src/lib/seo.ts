@@ -1237,7 +1237,7 @@ export function buildHomepageJsonLd() {
 
 export function toIsoDateTime(dateStr: string): string {
   if (dateStr.includes("T")) return dateStr;
-  return `${dateStr}T00:00:00+05:30`;
+  return `${dateStr}T08:00:00Z`;
 }
 
 export function buildBreadcrumbListJsonLd(
@@ -1263,9 +1263,9 @@ export const ROUTE_LAST_MODIFIED = {
   billing: "2026-12-07",
   privacyPolicy: "2026-12-07",
   terms: "2026-12-07",
-  about: "2026-12-07",
+  about: "2026-12-08",
   contact: "2026-12-07",
-  authors: "2026-12-07",
+  authors: "2026-12-08",
   canonicalMetadataInspector: "2026-12-07",
   metadataInspector: "2026-12-07",
   unicodeTextCleaner: "2026-12-07",

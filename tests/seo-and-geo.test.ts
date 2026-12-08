@@ -139,7 +139,7 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(imgXml).toContain("https://www.aicontentremover.in/ai-image-remover");
     expect(imgXml).not.toContain("/ai-image-cleaner");
 
-    expect(toIsoDateTime("2026-12-02")).toBe("2026-12-02T00:00:00+05:30");
+    expect(toIsoDateTime("2026-12-02")).toBe("2026-12-02T08:00:00Z");
     expect(toIsoDateTime("2026-12-02T12:00:00Z")).toBe("2026-12-02T12:00:00Z");
   });
 });
