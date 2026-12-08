@@ -10,6 +10,7 @@ import {
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
   SITE_NAME,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "Developer REST API & Keys";
@@ -94,7 +95,14 @@ export default function DevelopersPage() {
         "@type": "TechArticle",
         headline: TITLE,
         description: DESCRIPTION,
-        dateModified: "2026-12-03",
+        datePublished: toIsoDateTime("2026-12-01"),
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.developers),
+        author: {
+          "@type": "Person",
+          "@id": `${siteUrl}/authors/nikshith-nayak#person`,
+          name: "Nikshith Nayak",
+          url: `${siteUrl}/authors/nikshith-nayak`,
+        },
         isPartOf: { "@id": `${siteUrl}/#website` },
         publisher: { "@id": `${siteUrl}/#organization` },
         mainEntityOfPage: `${siteUrl}/developers`,

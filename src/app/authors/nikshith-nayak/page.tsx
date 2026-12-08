@@ -10,6 +10,7 @@ import {
   getSiteUrl,
   SITE_NAME,
   TECHNICAL_GUIDES,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "Nikshith Nayak, Studio Founder";
@@ -34,29 +35,43 @@ export default function AuthorNikshithNayakPage() {
       ]),
       {
         "@type": "ProfilePage",
-        dateCreated: "2026-12-02",
-        dateModified: "2026-12-03",
+        "@id": `${siteUrl}/authors/nikshith-nayak#profilepage`,
+        name: TITLE,
+        dateCreated: toIsoDateTime("2026-12-02"),
+        dateModified: toIsoDateTime("2026-12-08"),
         url: `${siteUrl}/authors/nikshith-nayak`,
         isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntity: {
           "@type": "Person",
           "@id": `${siteUrl}/authors/nikshith-nayak#person`,
           name: "Nikshith Nayak",
+          alternateName: "Nikshithnayak",
+          identifier: "nikshith-nayak",
+          description:
+            "Founder and software engineer building deterministic C2PA, EXIF, FFmpeg SEI, audio tag, and Unicode metadata cleaning tools at AI Content Remover.",
+          image: `${siteUrl}/icon-512.png`,
           jobTitle: "Founder & Software Engineer",
-          email: "mailto:nikshithnayak6@gmail.com",
+          email: "nikshithnayak6@gmail.com",
           url: `${siteUrl}/authors/nikshith-nayak`,
           sameAs: ["https://github.com/Nikshithnayak"],
           worksFor: {
             "@type": "Organization",
             "@id": `${siteUrl}/#organization`,
             name: SITE_NAME,
-            url: siteUrl,
+            url: `${siteUrl}/`,
           },
           knowsAbout: [
             "C2PA Provenance Manifests",
             "EXIF & PNG Workflow Metadata",
             "FFmpeg H.264/HEVC SEI Filtering",
             "Unicode Zero-Width & Homoglyph Inspection",
+          ],
+          interactionStatistic: [
+            {
+              "@type": "InteractionCounter",
+              interactionType: "https://schema.org/WriteAction",
+              userInteractionCount: TECHNICAL_GUIDES.length,
+            },
           ],
         },
       },

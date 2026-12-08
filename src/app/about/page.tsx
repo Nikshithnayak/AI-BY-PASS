@@ -8,6 +8,7 @@ import {
   buildPageMetadata,
   getSiteUrl,
   SITE_NAME,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "About & Cleaning Architecture";
@@ -33,8 +34,8 @@ export default function AboutPage() {
         "@type": "AboutPage",
         name: "About Us & Deterministic Architecture | AI Content Remover",
         url: `${siteUrl}/about`,
-        datePublished: "2026-12-02",
-        dateModified: "2026-12-03",
+        datePublished: toIsoDateTime("2026-12-02"),
+        dateModified: toIsoDateTime("2026-12-08"),
         description: DESCRIPTION,
         isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntity: {
@@ -48,6 +49,7 @@ export default function AboutPage() {
             "@type": "Person",
             "@id": `${siteUrl}/authors/nikshith-nayak#person`,
             name: "Nikshith Nayak",
+            alternateName: "Nikshithnayak",
             url: `${siteUrl}/authors/nikshith-nayak`,
             sameAs: ["https://github.com/Nikshithnayak"],
           },

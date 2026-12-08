@@ -8,7 +8,9 @@ import {
   buildBreadcrumbListJsonLd,
   buildPageMetadata,
   getSiteUrl,
+  ROUTE_LAST_MODIFIED,
   SITE_NAME,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "Contact & Maintainer Support";
@@ -34,7 +36,7 @@ export default function ContactPage() {
         "@type": "ContactPage",
         name: `${TITLE} | AI Content Remover`,
         url: `${siteUrl}/contact`,
-        dateModified: "2026-12-03",
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.contact),
         description: DESCRIPTION,
         isPartOf: { "@id": `${siteUrl}/#website` },
         mainEntity: {

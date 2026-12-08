@@ -15,6 +15,7 @@ import {
   buildPageMetadata,
   getSiteUrl,
   TOOL_HUBS,
+  toIsoDateTime,
   type ToolHubConfig,
 } from "@/lib/seo";
 
@@ -49,7 +50,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
         name: `${hub.metaTitle} | AI Content Remover`,
         description: hub.metaDescription,
         url: `${siteUrl}/${hub.slug}`,
-        dateModified: hub.lastModified,
+        dateModified: toIsoDateTime(hub.lastModified),
         isPartOf: { "@id": `${siteUrl}/#website` },
       },
       {

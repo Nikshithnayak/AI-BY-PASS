@@ -1154,8 +1154,8 @@ export function buildHomepageJsonLd() {
         url: siteUrl,
         name: SITE_BRAND_TITLE,
         description: SITE_TAGLINE,
-        datePublished: "2026-11-25",
-        dateModified: "2026-12-07",
+        datePublished: toIsoDateTime("2026-11-25"),
+        dateModified: toIsoDateTime("2026-12-07"),
         isPartOf: { "@id": `${siteUrl}/#website` },
         about: { "@id": `${siteUrl}/#software` },
         inLanguage: "en",
@@ -1171,7 +1171,7 @@ export function buildHomepageJsonLd() {
         browserRequirements: "Requires JavaScript enabled modern browser",
         operatingSystem: "Any (Web Browser)",
         softwareVersion: "2.2",
-        dateModified: "2026-12-07",
+        dateModified: toIsoDateTime("2026-12-07"),
         provider: { "@id": `${siteUrl}/#organization` },
         description: SITE_TAGLINE,
         featureList: [
@@ -1233,6 +1233,11 @@ export function buildHomepageJsonLd() {
       },
     ],
   };
+}
+
+export function toIsoDateTime(dateStr: string): string {
+  if (dateStr.includes("T")) return dateStr;
+  return `${dateStr}T00:00:00+05:30`;
 }
 
 export function buildBreadcrumbListJsonLd(

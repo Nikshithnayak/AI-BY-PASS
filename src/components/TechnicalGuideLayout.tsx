@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { StudioBar } from "@/components/StudioBar";
-import { buildBreadcrumbListJsonLd, getSiteUrl } from "@/lib/seo";
+import { buildBreadcrumbListJsonLd, getSiteUrl, toIsoDateTime } from "@/lib/seo";
 
 export interface TechnicalGuideLayoutProps {
   slug: string;
@@ -58,8 +58,8 @@ export function TechnicalGuideLayout({
         "@type": "TechArticle",
         headline: title,
         description,
-        datePublished: publishedAt,
-        dateModified: updatedAt,
+        datePublished: toIsoDateTime(publishedAt),
+        dateModified: toIsoDateTime(updatedAt),
         author: {
           "@type": "Person",
           "@id": `${siteUrl}/authors/nikshith-nayak#person`,

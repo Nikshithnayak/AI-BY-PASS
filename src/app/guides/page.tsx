@@ -11,6 +11,7 @@ import {
   SITE_NAME,
   TECHNICAL_GUIDES,
   TOOL_HUBS,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "AI Metadata & Watermark Guides";
@@ -37,7 +38,7 @@ export default function GuidesHubPage() {
         name: "AI Content & Metadata Forensics Guides",
         description: DESCRIPTION,
         url: `${siteUrl}/guides`,
-        dateModified: "2026-12-03",
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.guides),
         isPartOf: { "@id": `${siteUrl}/#website` },
         publisher: { "@id": `${siteUrl}/#organization` },
       },

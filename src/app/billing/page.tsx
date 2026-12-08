@@ -7,6 +7,7 @@ import {
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
   SITE_NAME,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const BILLING_FAQS = [
@@ -40,7 +41,7 @@ export default function BillingPage() {
         "@type": "WebPage",
         name: "Plans & Billing | AI Content Remover",
         url: `${siteUrl}/billing`,
-        dateModified: ROUTE_LAST_MODIFIED.billing,
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.billing),
         isPartOf: { "@id": `${siteUrl}/#website` },
       },
       {

@@ -9,6 +9,7 @@ import {
   getSiteUrl,
   SITE_NAME,
   TECHNICAL_GUIDES,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const SLUG = "strip-c2pa-exif-ai-metadata";
@@ -38,8 +39,8 @@ export default function StripC2paMetadataGuidePage() {
         "@type": "TechArticle",
         headline: TITLE,
         description: DESCRIPTION,
-        datePublished: "2026-11-28",
-        dateModified: "2026-12-02",
+        datePublished: toIsoDateTime("2026-11-28"),
+        dateModified: toIsoDateTime("2026-12-07"),
         author: {
           "@type": "Person",
           "@id": `${siteUrl}/authors/nikshith-nayak#person`,

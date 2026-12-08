@@ -8,6 +8,7 @@ import {
   buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "Terms of Service & Fair Usage";
@@ -33,7 +34,7 @@ export default function TermsOfServicePage() {
         "@type": "WebPage",
         name: `${TITLE} | AI Content Remover`,
         url: `${siteUrl}/terms`,
-        dateModified: ROUTE_LAST_MODIFIED.terms,
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.terms),
         description: DESCRIPTION,
         isPartOf: { "@id": `${siteUrl}/#website` },
         publisher: { "@id": `${siteUrl}/#organization` },

@@ -9,6 +9,7 @@ import {
   buildPageMetadata,
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "Privacy Policy & Auto-Cleanup";
@@ -34,7 +35,7 @@ export default function PrivacyPolicyPage() {
         "@type": "WebPage",
         name: `${TITLE} | AI Content Remover`,
         url: `${siteUrl}/privacy-policy`,
-        dateModified: ROUTE_LAST_MODIFIED.privacyPolicy,
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.privacyPolicy),
         description: DESCRIPTION,
         isPartOf: { "@id": `${siteUrl}/#website` },
         publisher: { "@id": `${siteUrl}/#organization` },

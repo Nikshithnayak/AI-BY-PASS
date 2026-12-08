@@ -9,6 +9,7 @@ import {
   getSiteUrl,
   ROUTE_LAST_MODIFIED,
   SITE_NAME,
+  toIsoDateTime,
 } from "@/lib/seo";
 
 const TITLE = "Compare AI Cleaning Tools";
@@ -104,7 +105,7 @@ export default function ComparePage() {
         "@type": "WebPage",
         name: `${TITLE} | ${SITE_NAME}`,
         url: `${siteUrl}/compare`,
-        dateModified: "2026-12-03",
+        dateModified: toIsoDateTime(ROUTE_LAST_MODIFIED.compare),
         description: DESCRIPTION,
         isPartOf: { "@id": `${siteUrl}/#website` },
         publisher: { "@id": `${siteUrl}/#organization` },

@@ -8,7 +8,7 @@ import { GET as getLlmsFullTxt } from "@/app/llms-full.txt/route";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { buildHomepageJsonLd, TECHNICAL_GUIDES, TOOL_HUBS } from "@/lib/seo";
+import { buildHomepageJsonLd, TECHNICAL_GUIDES, TOOL_HUBS, toIsoDateTime } from "@/lib/seo";
 
 describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
   it("generates complete Schema.org JSON-LD graph without deprecated HowTo markup", () => {
@@ -138,5 +138,8 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     const imgXml = await imgXmlRes.text();
     expect(imgXml).toContain("https://www.aicontentremover.in/ai-image-remover");
     expect(imgXml).not.toContain("/ai-image-cleaner");
+
+    expect(toIsoDateTime("2026-12-02")).toBe("2026-12-02T00:00:00+05:30");
+    expect(toIsoDateTime("2026-12-02T12:00:00Z")).toBe("2026-12-02T12:00:00Z");
   });
 });
