@@ -76,7 +76,7 @@ export default function RemoveComfyuiPngPromptsGuidePage() {
             </>,
             <>
               You can audit any PNG locally in seconds without uploading it anywhere using the{" "}
-              <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+              <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
                 Free Browser Metadata &amp; PNG Chunk Inspector
               </Link>
               —every <code className="font-mono-tabular">tEXt</code>,{" "}
@@ -120,7 +120,7 @@ export default function RemoveComfyuiPngPromptsGuidePage() {
         </>
       }
       relatedLinks={[
-        { href: "/metadata-inspector", label: "Scan PNG Prompt Chunks Locally" },
+        { href: "/tools/metadata-inspector", label: "Scan PNG Prompt Chunks Locally" },
         { href: "/guides/remove-instagram-ai-info-label", label: "Remove Instagram AI Info Label" },
         { href: "/guides/strip-c2pa-exif-ai-metadata", label: "Full C2PA & Container Breakdown" },
       ]}

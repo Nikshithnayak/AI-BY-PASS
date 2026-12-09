@@ -29,7 +29,7 @@ export default function RemoveInstagramAiInfoLabelGuidePage() {
           <code className="font-mono-tabular">IPTC DigitalSourceType</code> fields and{" "}
           <code className="font-mono-tabular">C2PA</code> provenance boxes saved by Photoshop,
           Gemini, or ChatGPT. Audit any image locally in our{" "}
-          <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+          <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
             Free C2PA &amp; EXIF Inspector
           </Link>{" "}
           before posting.
@@ -91,7 +91,7 @@ export default function RemoveInstagramAiInfoLabelGuidePage() {
             </>,
             <>
               Check any image locally in milliseconds with our{" "}
-              <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+              <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
                 Free AI Metadata &amp; C2PA Inspector
               </Link>
               . Then export a clean file inside the{" "}
@@ -111,7 +111,7 @@ export default function RemoveInstagramAiInfoLabelGuidePage() {
         </>
       }
       relatedLinks={[
-        { href: "/metadata-inspector", label: "Inspect Instagram AI Info Tags Free" },
+        { href: "/tools/metadata-inspector", label: "Inspect Instagram AI Info Tags Free" },
         { href: "/gemini-watermark-remover", label: "Clean Gemini Corner Logo & EXIF" },
         { href: "/guides/does-stripping-exif-remove-synthid", label: "Next: EXIF Scrubbing vs SynthID →" },
       ]}

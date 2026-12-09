@@ -15,7 +15,7 @@ Last Updated: 2026-12-07
 - \`caBX\` / \`eXIf\`: OpenAI C2PA provenance and binary EXIF device blocks.
 
 ## Fix
-- Inspect embedded PNG chunks locally with zero upload: ${siteUrl}/metadata-inspector
+- Inspect embedded PNG chunks locally with zero upload: ${siteUrl}/tools/metadata-inspector
 - Strip PNG workflow chunks cleanly: ${siteUrl}/ai-image-remover
 `;
 

@@ -201,7 +201,7 @@ export default function StripC2paMetadataGuidePage() {
                 Next Guide: Unicode Watermarks, DOCX &amp; Audio AI Tags →
               </Link>
               <Link
-                href="/metadata-inspector"
+                href="/tools/metadata-inspector"
                 className="font-medium text-slate-600 hover:text-[#2563EB] hover:underline"
               >
                 Free C2PA &amp; EXIF Metadata Inspector

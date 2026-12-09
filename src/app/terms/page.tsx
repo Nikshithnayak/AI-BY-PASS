@@ -142,7 +142,7 @@ export default function TermsOfServicePage() {
                   Technical Guides
                 </Link>
                 , or review{" "}
-                <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+                <Link href="/#compare-approaches" className="font-semibold text-[#2563EB] hover:underline">
                   tool comparisons
                 </Link>
                 .

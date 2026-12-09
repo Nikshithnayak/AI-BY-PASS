@@ -2,15 +2,16 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   FileText,
   Film,
   Image as ImageIcon,
   Layers,
+  Minus,
   Music,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { PricingStrip } from "@/components/PricingStrip";
 import {
@@ -117,6 +118,58 @@ const HOW_IT_WORKS_STEPS = [
     title: "Verify Before/After & Download",
     detail:
       "Confirm zero remaining metadata tags on the split comparison canvas and download your clean export.",
+  },
+];
+
+const COMPARE_ROWS = [
+  {
+    feature: "Strips EXIF, XMP, PNG tEXt & C2PA JUMBF",
+    acr: "Yes (all in one export + browser inspector)",
+    c2paTool: "Yes (client-side metadata strip)",
+    exifTool: "Metadata only (CLI)",
+    cropBlur: "Partial (often keeps PNG chunks)",
+  },
+  {
+    feature: "Visible Corner Watermark Removal (Gemini / Reels)",
+    acr: "Onion-Peel Smart Fill + Optional Neural + Video Delogo",
+    c2paTool: "No pixel repair",
+    exifTool: "No pixel repair",
+    cropBlur: "Crops composition or blurs corner",
+  },
+  {
+    feature: "Video SEI NAL & QuickTime Atom Cleaning + 4K 60fps",
+    acr: "Yes (FFmpeg bitstream + container + 4K Boost)",
+    c2paTool: "Mostly image-only",
+    exifTool: "Read-mostly / no bitstream filter",
+    cropBlur: "No",
+  },
+  {
+    feature: "Audio AI Tags (ElevenLabs / Suno / ID3 / Vorbis)",
+    acr: "Yes (tag strip + >18.5 kHz spectral attenuation)",
+    c2paTool: "No",
+    exifTool: "Metadata read/limited write",
+    cropBlur: "No",
+  },
+  {
+    feature: "Docs, Resumes & PPTX Unicode / w:rsid / PieceInfo",
+    acr: "Yes (PDF, DOCX, PPTX + ATS check + Text Cleaner)",
+    c2paTool: "No Unicode/w:rsid scrubbing",
+    exifTool: "PDF/XMP metadata only",
+    cropBlur: "No",
+  },
+  {
+    feature: "Inspectable Before/After Diff & Proof Certificate JSON",
+    acr: "Yes (Live Slider + Downloadable Proof JSON)",
+    c2paTool: "Usually inspect-only or strip-only",
+    exifTool: "CLI text dump only",
+    cropBlur: "No proof",
+  },
+  {
+    feature: "Transparent Claims Policy",
+    acr: "Removes container tags, corner marks & Unicode hints cleanly",
+    c2paTool: "Metadata scope only",
+    exifTool: "Technical reference",
+    cropBlur: "Often overpromises",
   },
 ];
 
@@ -312,6 +365,97 @@ export function SeoLandingSection() {
           </div>
         </div>
 
+        {/* Comparison vs Single-Purpose Scrubbers, CLI ExifTool & Screenshots */}
+        <div id="compare-approaches" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900">
+                How AI Content Remover Compares vs. Screenshots &amp; CLI Tools
+              </h2>
+              <p className="mt-1 text-xs text-slate-600">
+                Compare full container cleaning (C2PA, EXIF, SEI, Unicode, audio tags &amp; corner
+                watermark repair) against metadata-only scripts and destructive screenshots.
+              </p>
+            </div>
+            <Link
+              href="/tools/metadata-inspector"
+              className="text-xs font-semibold text-[#2563EB] hover:underline"
+            >
+              Verify headers offline →
+            </Link>
+          </div>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Capability</th>
+                  <th className="px-4 py-3 text-[#2563EB]">AI CONTENT REMOVER</th>
+                  <th className="px-4 py-3">Browser C2PA Strippers</th>
+                  <th className="px-4 py-3">CLI ExifTool</th>
+                  <th className="px-4 py-3">Screenshots / Crops</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {COMPARE_ROWS.map((row) => (
+                  <tr key={row.feature}>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{row.feature}</td>
+                    <td className="px-4 py-3 font-medium text-emerald-800">
+                      <span className="inline-flex items-start gap-1.5">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        <span>{row.acr}</span>
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{row.c2paTool}</td>
+                    <td className="px-4 py-3 text-slate-600">{row.exifTool}</td>
+                    <td className="px-4 py-3 text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <Minus className="h-3 w-3 shrink-0" />
+                        <span>{row.cropBlur}</span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+              <p className="font-semibold text-slate-900">1. Verify Images (PNG / JPG / WebP)</p>
+              <code className="font-mono-tabular mt-1.5 block text-[11px] text-[#2563EB]">
+                exiftool -a -u -g1 clean.png
+              </code>
+              <p className="mt-1 text-[11px] text-slate-600">
+                Confirms zero <code className="font-mono-tabular">tEXt</code> prompt graphs, EXIF
+                serials, or JUMBF C2PA boxes remain.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+              <p className="font-semibold text-slate-900">2. Verify Video (MP4 / MOV / WebM)</p>
+              <code className="font-mono-tabular mt-1.5 block text-[11px] text-[#2563EB]">
+                ffprobe -show_format -show_streams clean.mp4
+              </code>
+              <p className="mt-1 text-[11px] text-slate-600">
+                Confirms stripped QuickTime <code className="font-mono-tabular">encoder</code> atoms
+                and clean H.264/HEVC streams.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+              <p className="font-semibold text-slate-900">3. Verify Docs &amp; Unicode Offline</p>
+              <Link
+                href="/tools/unicode-text-cleaner"
+                className="font-mono-tabular mt-1.5 inline-block text-[11px] font-semibold text-[#2563EB] hover:underline"
+              >
+                Zero-Upload Unicode Text Cleaner →
+              </Link>
+              <p className="mt-1 text-[11px] text-slate-600">
+                Confirms zero <code className="font-mono-tabular">U+200B</code>, Tag blocks, or
+                Cyrillic lookalikes remain in pasted text.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <PricingStrip />
 
         {/* Plans & Engineering Methodology */}
@@ -332,17 +476,19 @@ export function SeoLandingSection() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5">
               <Link
-                href="/metadata-inspector"
+                href="/ai-image-remover"
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                Inspect Any Photo or Video Locally (0 Upload)
+                <span>Open Image &amp; C2PA Remover</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/billing"
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:border-[#2563EB]"
               >
-                Compare Starter (${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) &amp; Pro
+                Plans &amp; Pricing ($
+                {STARTER_PLAN_DEFAULTS.priceUsdFormatted} Starter · $
+                {PRO_PLAN_DEFAULTS.priceUsdFormatted} Pro)
               </Link>
             </div>
           </div>
@@ -417,20 +563,14 @@ export function SeoLandingSection() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>AI CONTENT REMOVER · aicontentremover.in</span>
             <nav aria-label="Footer links" className="flex flex-wrap items-center gap-4">
-              <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
-                C2PA &amp; EXIF Metadata Inspector
-              </Link>
               <Link href="/tools/metadata-inspector" className="hover:text-slate-900 hover:underline">
-                PNG Chunk &amp; Unicode Tool
+                Free Metadata Inspector
               </Link>
               <Link href="/tools/unicode-text-cleaner" className="hover:text-slate-900 hover:underline">
                 Unicode Text Cleaner
               </Link>
               <Link href="/tools/video-metadata-checker" className="hover:text-slate-900 hover:underline">
                 Video Header Checker
-              </Link>
-              <Link href="/compare" className="hover:text-slate-900 hover:underline">
-                Compare Approaches
               </Link>
               <Link href="/developers" className="hover:text-slate-900 hover:underline">
                 Developer API

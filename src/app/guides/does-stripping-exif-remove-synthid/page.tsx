@@ -89,7 +89,7 @@ export default function DoesStrippingExifRemoveSynthIdGuidePage() {
             </>,
             <>
               Check any image locally in our{" "}
-              <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+              <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
                 Browser Metadata &amp; C2PA Inspector
               </Link>
               . Or remove visible stars cleanly in our{" "}
@@ -111,7 +111,7 @@ export default function DoesStrippingExifRemoveSynthIdGuidePage() {
       relatedLinks={[
         { href: "/gemini-watermark-remover", label: "Clean Gemini Corner Watermark & EXIF" },
         { href: "/ai-image-remover", label: "Strip EXIF, C2PA & Instagram AI Tags" },
-        { href: "/metadata-inspector", label: "Check Any Image Headers Locally" },
+        { href: "/tools/metadata-inspector", label: "Check Any Image Headers Locally" },
       ]}
       primaryCta={{
         href: "/gemini-watermark-remover",

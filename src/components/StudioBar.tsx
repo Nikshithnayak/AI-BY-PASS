@@ -11,15 +11,7 @@ import {
   STARTER_PLAN_DEFAULTS,
 } from "@/lib/pricing";
 
-const PUBLIC_TABS = [
-  { href: "/", label: "Workbench" },
-  { href: "/metadata-inspector", label: "Inspector" },
-  { href: "/compare", label: "Compare" },
-  { href: "/guides", label: "Guides" },
-  { href: "/billing", label: "Billing" },
-];
-
-const WORKSPACE_TABS = [
+const TABS = [
   { href: "/", label: "Workbench" },
   { href: "/library", label: "Archive" },
   { href: "/jobs", label: "Queue" },
@@ -189,7 +181,7 @@ export function StudioBar({
           aria-label="Studio navigation"
           className="order-3 flex w-full items-center justify-between gap-0.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1 sm:gap-1 xl:order-none xl:w-auto xl:min-w-0 xl:shrink xl:justify-start"
         >
-          {(authInfo?.authenticated ? WORKSPACE_TABS : PUBLIC_TABS).map((t) => {
+          {TABS.map((t) => {
             const active =
               t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
             return (

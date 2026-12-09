@@ -105,17 +105,21 @@ export default function GuidesHubPage() {
               <tbody className="divide-y divide-slate-100 text-slate-600">
                 <tr>
                   <td className="px-3 py-2 font-semibold text-slate-900">PNG / JPG / WebP.</td>
-                  <td className="px-3 py-2">Prompt chunks, EXIF GPS, C2PA boxes, corner star.</td>
+                  <td className="px-3 py-2">
+                    <code className="font-mono-tabular">tEXt/iTXt/caBX</code> prompts, <code className="font-mono-tabular">APP11</code> C2PA, <code className="font-mono-tabular">APP13 DigitalSourceType</code>, GPS, corner star.
+                  </td>
                   <td className="px-3 py-2">Clean sRGB pixel decode plus optional corner fill.</td>
                 </tr>
                 <tr>
                   <td className="px-3 py-2 font-semibold text-slate-900">MP4 / MOV / WebM.</td>
-                  <td className="px-3 py-2">Encoder atoms, H.264 SEI packets, corner badges.</td>
+                  <td className="px-3 py-2">
+                    <code className="font-mono-tabular">udta/meta/uuid</code> atoms, <code className="font-mono-tabular">MuxingApp</code>, H.264/HEVC SEI packets, corner badges.
+                  </td>
                   <td className="px-3 py-2">FFmpeg header strip, SEI unit drop, and delogo mask.</td>
                 </tr>
                 <tr>
                   <td className="px-3 py-2 font-semibold text-slate-900">PDF / DOCX / PPTX.</td>
-                  <td className="px-3 py-2">XMP creator tags, Office rsid history, hidden spaces.</td>
+                  <td className="px-3 py-2">XMP creator tags, Office rsid history, hidden Unicode spaces &amp; homoglyphs.</td>
                   <td className="px-3 py-2">Remove DocProps XML tags, strip Unicode, check ATS fit.</td>
                 </tr>
               </tbody>
@@ -172,7 +176,7 @@ export default function GuidesHubPage() {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
-            <Link href="/compare" className="font-medium hover:text-[#2563EB] hover:underline">
+            <Link href="/#compare-approaches" className="font-medium hover:text-[#2563EB] hover:underline">
               Compare Approaches
             </Link>
             <Link href="/developers" className="font-medium hover:text-[#2563EB] hover:underline">

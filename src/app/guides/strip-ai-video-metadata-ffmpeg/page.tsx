@@ -85,7 +85,7 @@ export default function StripAiVideoMetadataFfmpegGuidePage() {
                 Free Video Header &amp; Atom Checker
               </Link>{" "}
               (or inspect photos + videos together on{" "}
-              <Link href="/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
+              <Link href="/tools/metadata-inspector" className="font-semibold text-[#2563EB] hover:underline">
                 Free C2PA Metadata Inspector
               </Link>
               ).

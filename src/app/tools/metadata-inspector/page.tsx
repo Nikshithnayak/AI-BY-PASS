@@ -18,19 +18,24 @@ export const metadata: Metadata = buildPageMetadata({
 
 const INSPECTOR_FAQS = [
   {
-    question: "Does this metadata inspector upload my photos or text to any server?",
+    question: "Does this metadata inspector upload my photos, videos, or text to any server?",
     answer:
-      "No. Both the binary image chunk parser (PNG/JPEG/WebP) and the Unicode watermark scanner execute 100% locally in your browser using JavaScript typed arrays. Nothing leaves your device.",
+      "No. The binary parser (PNG, JPEG, WebP, MP4, MOV, WebM) and the Unicode watermark scanner execute 100% locally in your browser using JavaScript typed arrays and File.slice. Nothing leaves your device.",
   },
   {
-    question: "What metadata markers can it detect inside PNG, JPEG, and WebP files?",
+    question: "What metadata markers can it detect inside photos and videos?",
     answer:
-      "It inspects PNG tEXt, iTXt, zTXt, eXIf, and caBX/c2pa chunks (used by ComfyUI, Automatic1111, and provenance tools), JPEG APP1 EXIF/XMP, APP11 JUMBF/C2PA boxes, IPTC APP13, COM comments, and WebP RIFF EXIF/XMP chunks.",
+      "It inspects PNG tEXt, iTXt, zTXt, eXIf, and caBX/c2pa chunks (used by ComfyUI, Automatic1111, and provenance tools), JPEG APP1 EXIF/XMP, APP11 JUMBF/C2PA boxes, IPTC DigitalSourceType (Instagram AI Info triggers), WebP RIFF EXIF/XMP, and MP4/MOV udta, meta, uuid, and MuxingApp atoms.",
   },
   {
-    question: "How do I strip metadata or corner logos after inspecting?",
+    question: "Can I copy a structured JSON report and strip detected tags cleanly?",
     answer:
-      "Open AI Content Remover Studio for one-click C2PA and EXIF pixel scrubbing, corner logo removal, FFmpeg H.264 SEI cleanup, and DOCX/PDF cleaning.",
+      "Yes. Copy the formatted JSON finding list or strip PNG/JPEG/WebP metadata locally right in your browser—then use the Studio Workbench for videos, Gemini corner watermarks, audio, and resumes.",
+  },
+  {
+    question: "Why does Instagram or LinkedIn show an AI Info label even after cropping?",
+    answer:
+      "Basic gallery crops often preserve APP1 XMP, IPTC DigitalSourceType (trainedAlgorithmicMedia), and APP11/caBX C2PA manifests. Checking your file here confirms whether those hidden markers are still present.",
   },
 ];
 
@@ -98,7 +103,41 @@ export default function MetadataInspectorPage() {
           </p>
         </header>
 
-        <MetadataInspectorClient />
+        <MetadataInspectorClient mode="unified" />
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
+          <h2 className="font-display text-base font-bold text-slate-900">
+            Container Signals Inspected Locally
+          </h2>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full border-collapse text-left">
+              <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <tr>
+                  <th className="border-b border-slate-200 px-3 py-2.5">File Type</th>
+                  <th className="border-b border-slate-200 px-3 py-2.5">Segments Parsed</th>
+                  <th className="border-b border-slate-200 px-3 py-2.5">What Platforms Read</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-slate-700">
+                <tr>
+                  <td className="px-3 py-2.5 font-mono-tabular font-semibold">PNG</td>
+                  <td className="px-3 py-2.5 font-mono-tabular">tEXt, iTXt, zTXt, eXIf, caBX</td>
+                  <td className="px-3 py-2.5">ComfyUI / Automatic1111 / ChatGPT prompts &amp; C2PA provenance</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2.5 font-mono-tabular font-semibold">JPEG / WebP</td>
+                  <td className="px-3 py-2.5 font-mono-tabular">APP1 EXIF/XMP, APP11 JUMBF, APP13 IPTC</td>
+                  <td className="px-3 py-2.5">Instagram &ldquo;AI Info&rdquo; (DigitalSourceType), LinkedIn C2PA badges, GPS</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2.5 font-mono-tabular font-semibold">MP4 / MOV / WebM</td>
+                  <td className="px-3 py-2.5 font-mono-tabular">udta, meta, uuid, c2pa, MuxingApp</td>
+                  <td className="px-3 py-2.5">Lavf / FFmpeg muxers, QuickTime GPS, Sora / Veo / Runway box tags</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-xs">
           <h2 className="font-display text-base font-bold text-slate-900">
@@ -142,17 +181,17 @@ export default function MetadataInspectorPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              href="/metadata-inspector"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-4 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-50"
-            >
-              Open Photo + Video C2PA Inspector
-            </Link>
-            <Link
               href="/ai-image-remover"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
             >
               Strip Image C2PA &amp; EXIF Tags
               <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/ai-video-cleaner"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-4 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-50"
+            >
+              Video SEI &amp; Atom Cleaner
             </Link>
           </div>
         </section>
@@ -173,8 +212,8 @@ export default function MetadataInspectorPage() {
           <Link href="/guides/strip-c2pa-exif-ai-metadata" className="hover:text-[#2563EB] hover:underline">
             C2PA &amp; SEI Engineering Guide
           </Link>
-          <Link href="/compare" className="hover:text-[#2563EB] hover:underline">
-            Compare Tools
+          <Link href="/#compare-approaches" className="hover:text-[#2563EB] hover:underline">
+            Compare Approaches
           </Link>
         </footer>
       </main>

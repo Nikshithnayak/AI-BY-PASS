@@ -110,18 +110,9 @@ export function ToolHubPage({ slug }: { slug: string }) {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: hub.navLabel }]} />
 
         <header className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-[#2563EB] sm:text-xs">
-              Free Browser-First Cleaner · Zero Sign-Up Required
-            </p>
-            <Link
-              href="/metadata-inspector"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-[#2563EB] hover:underline sm:text-xs"
-            >
-              <span>Inspect C2PA &amp; EXIF Offline</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          </div>
+          <p className="text-[11px] font-medium text-[#2563EB] sm:text-xs">
+            Free Browser-First Cleaner · Zero Sign-Up Required
+          </p>
           <h1 className="font-display text-xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             {hub.h1}
           </h1>
@@ -274,10 +265,10 @@ export function ToolHubPage({ slug }: { slug: string }) {
           <p className="mb-3 font-semibold text-slate-700">More AI Cleaner &amp; Inspector Tools</p>
           <div className="flex flex-wrap gap-2.5">
             <Link
-              href="/metadata-inspector"
+              href="/tools/metadata-inspector"
               className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1.5 font-semibold text-[#2563EB] transition hover:bg-blue-100"
             >
-              Free C2PA &amp; EXIF Metadata Inspector
+              Free Metadata Inspector
             </Link>
             {siblings.map((s) => (
               <Link
@@ -288,7 +279,7 @@ export function ToolHubPage({ slug }: { slug: string }) {
                 {s.navLabel}
               </Link>
             ))}
-            <Link href="/compare" className="px-2 py-1.5 font-medium hover:text-slate-900 hover:underline">
+            <Link href="/#compare-approaches" className="px-2 py-1.5 font-medium hover:text-slate-900 hover:underline">
               Compare Approaches
             </Link>
             <Link href="/developers" className="px-2 py-1.5 font-medium hover:text-slate-900 hover:underline">

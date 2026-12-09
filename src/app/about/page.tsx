@@ -125,7 +125,7 @@ export default function AboutPage() {
               </p>
               <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
                 Inspect every supported pipeline in the{" "}
-                <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+                <Link href="/#compare-approaches" className="font-semibold text-[#2563EB] hover:underline">
                   engineering comparison
                 </Link>
                 , read byte-level container notes in{" "}

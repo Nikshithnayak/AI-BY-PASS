@@ -45,10 +45,10 @@ export default function NotFoundPage() {
               Technical Guides
             </Link>
             <Link
-              href="/compare"
+              href="/billing"
               className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Compare Tools
+              Plans &amp; Pricing
             </Link>
           </div>
         </div>

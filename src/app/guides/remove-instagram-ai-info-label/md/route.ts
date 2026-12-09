@@ -15,7 +15,7 @@ Last Updated: 2026-12-07
 - **Adobe / Gemini XMP**: \`xmp:CreatorTool\`, Photoshop Generative Fill history, and Imagen credit tags.
 
 ## Fix
-- Inspect chunks offline in browser: ${siteUrl}/metadata-inspector
+- Inspect chunks offline in browser: ${siteUrl}/tools/metadata-inspector
 - Strip provenance & re-encode clean sRGB image: ${siteUrl}/ai-image-remover
 `;
 

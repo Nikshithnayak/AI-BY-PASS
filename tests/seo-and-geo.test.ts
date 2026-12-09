@@ -48,11 +48,12 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     for (const guide of TECHNICAL_GUIDES) {
       expect(urls.some((u) => u.endsWith(`/guides/${guide.slug}`))).toBe(true);
     }
-    expect(urls.some((u) => u.endsWith("/guides"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/metadata-inspector"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/tools/metadata-inspector"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/tools/unicode-text-cleaner"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/tools/video-metadata-checker"))).toBe(true);
+    expect(urls.some((u) => new URL(u).pathname === "/guides")).toBe(true);
+    expect(urls.some((u) => new URL(u).pathname === "/tools/metadata-inspector")).toBe(true);
+    expect(urls.some((u) => new URL(u).pathname === "/tools/unicode-text-cleaner")).toBe(true);
+    expect(urls.some((u) => new URL(u).pathname === "/tools/video-metadata-checker")).toBe(true);
+    expect(urls.some((u) => new URL(u).pathname === "/metadata-inspector")).toBe(false);
+    expect(urls.some((u) => new URL(u).pathname === "/compare")).toBe(false);
     expect(urls.some((u) => u.endsWith("/about"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/contact"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/authors/nikshith-nayak"))).toBe(true);
@@ -79,7 +80,6 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(botRule?.allow).toContain("/icon-512x512.png");
     expect(botRule?.allow).toContain("/logo-nav.webp");
     expect(botRule?.allow).toContain("/video-image-enhancer");
-    expect(botRule?.allow).toContain("/metadata-inspector");
     expect(botRule?.allow).toContain("/tools/metadata-inspector");
     expect(botRule?.allow).toContain("/llms.txt");
     expect(botRule?.disallow).toContain("/api/");
@@ -94,10 +94,8 @@ describe("SEO, Structured Data, Sitemap, Robots & GEO Discovery", () => {
     expect(body).toContain("/ai-audio-cleaner");
     expect(body).toContain("/video-image-enhancer");
     expect(body).toContain("/gemini-watermark-remover");
-    expect(body).toContain("/metadata-inspector");
     expect(body).toContain("/tools/metadata-inspector");
     expect(body).toContain("/about");
-    expect(body).toContain("/compare");
     expect(body).toContain("/llms-full.txt");
     expect(body).toContain("/guides/remove-instagram-ai-info-label");
     expect(body).toContain("/guides/strip-c2pa-exif-ai-metadata");

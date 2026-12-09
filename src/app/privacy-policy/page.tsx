@@ -140,7 +140,7 @@ export default function PrivacyPolicyPage() {
                   Terms of Service
                 </Link>
                 , inspect{" "}
-                <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+                <Link href="/#compare-approaches" className="font-semibold text-[#2563EB] hover:underline">
                   how cleaning works
                 </Link>
                 , or manage your subscription on the{" "}

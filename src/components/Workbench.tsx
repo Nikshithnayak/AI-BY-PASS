@@ -14,14 +14,12 @@ import {
   Copy,
   Download,
   Eraser,
-  FileSearch,
   FileText,
   Film,
   Image as ImageIcon,
   Loader2,
   Music,
   Plus,
-  ShieldCheck,
   Sparkles,
   Type,
   UploadCloud,
@@ -80,7 +78,7 @@ const HERO_CATEGORIES: Array<{
       "Strip Instagram 'AI Info' IPTC flags, LinkedIn & Adobe C2PA Content Credentials, hidden ComfyUI/Midjourney/ChatGPT PNG prompt chunks, EXIF GPS, and Gemini corner stars cleanly.",
     formats: ["JPEG", "PNG", "WebP"],
     accept: "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
-    ctaLabel: "Drop an Image to Inspect & Clean — No Sign-Up Required",
+    ctaLabel: "Select Images — Free",
   },
   {
     id: "video",
@@ -91,7 +89,7 @@ const HERO_CATEGORIES: Array<{
       "Remove H.264/HEVC SEI user data, QuickTime GPS atoms, Lavf muxer strings, and C2PA boxes, clean corner badges cleanly, and upscale up to 4K 60fps.",
     formats: ["MP4", "MOV", "WebM"],
     accept: "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm",
-    ctaLabel: "Drop a Video to Inspect & Clean — No Sign-Up Required",
+    ctaLabel: "Select Videos & Reels",
   },
   {
     id: "audio",
@@ -102,7 +100,7 @@ const HERO_CATEGORIES: Array<{
       "Strip ID3v2/BEXT/Vorbis generator headers and attenuate >18.5 kHz carrier energy across MP3, WAV, M4A, OGG, and FLAC while keeping speech crisp.",
     formats: ["MP3", "WAV", "M4A", "OGG", "FLAC"],
     accept: "audio/*,.mp3,.wav,.m4a,.ogg,.flac",
-    ctaLabel: "Drop Audio to Inspect & Clean — No Sign-Up Required",
+    ctaLabel: "Select Music or Voice",
   },
   {
     id: "document",
@@ -114,7 +112,7 @@ const HERO_CATEGORIES: Array<{
     formats: ["PDF", "DOCX", "PPTX"],
     accept:
       "application/pdf,.pdf,.docx,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    ctaLabel: "Drop PDF, DOCX or PPTX — No Sign-Up Required",
+    ctaLabel: "Select PDF, DOCX or PPTX",
   },
   {
     id: "text",
@@ -191,14 +189,6 @@ interface UploadTask {
   error?: string;
 }
 
-interface LocalPreviewSummary {
-  fileName: string;
-  format: string;
-  findingsCount: number;
-  highSeverityCount: number;
-  previewLabels: string[];
-}
-
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PPTX_MIME =
@@ -257,7 +247,6 @@ export function Workbench({
 }) {
   const [requestedId, setRequestedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const localInspectInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("assetId");
@@ -271,7 +260,6 @@ export function Workbench({
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploads, setUploads] = useState<UploadTask[]>([]);
-  const [localPreview, setLocalPreview] = useState<LocalPreviewSummary | null>(null);
 
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [isGuestUser, setIsGuestUser] = useState(false);
@@ -367,18 +355,6 @@ export function Workbench({
     () => currentAsset?.versions.find((v) => v.id === activeVersionId) || null,
     [currentAsset, activeVersionId]
   );
-
-  async function inspectLocallyOnly(file: File) {
-    const { inspectBrowserMediaFile } = await import("@/lib/client-forensics");
-    const result = await inspectBrowserMediaFile(file);
-    setLocalPreview({
-      fileName: result.fileName,
-      format: result.format,
-      findingsCount: result.findings.length,
-      highSeverityCount: result.findings.filter((f) => f.severity === "high").length,
-      previewLabels: result.findings.slice(0, 3).map((f) => f.label),
-    });
-  }
 
   async function ensureGuestSession(): Promise<boolean> {
     if (authenticated) return true;
@@ -625,17 +601,16 @@ export function Workbench({
               <UploadCloud className="h-5 w-5" aria-hidden="true" />
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-              Runs locally in your browser — zero server upload for inspection
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+              {currentHero.badge}
             </span>
 
-            <h2 className="font-display mt-2.5 text-lg font-bold tracking-tight text-slate-900">
-              {dropTitle ?? presetOverrides.title ?? `Drop ${currentHero.label} to Inspect & Clean`}
+            <h2 className="font-display mt-2 text-lg font-bold tracking-tight text-slate-900">
+              {dropTitle ?? presetOverrides.title ?? `Drop ${currentHero.label} to Clean`}
             </h2>
             <p className="text-pretty-body mt-1.5 max-w-md text-xs leading-relaxed text-slate-600">
               {presetOverrides.subnote ??
-                "Starts cleaning immediately without creating an account. Keeps originals isolated while producing a verified clean export."}
+                "Starts immediately without signing up. Keeps originals isolated while producing a verified clean export."}
             </p>
 
             <div className="mt-5 flex min-h-[40px] flex-wrap items-center justify-center gap-2.5">
@@ -647,35 +622,7 @@ export function Workbench({
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>{presetOverrides.cta ?? currentHero.ctaLabel}</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => localInspectInputRef.current?.click()}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#2563EB] hover:text-[#2563EB]"
-              >
-                <FileSearch className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-                <span>Inspect Locally (0 Upload)</span>
-              </button>
             </div>
-
-            {localPreview ? (
-              <div className="mt-3 w-full rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-left text-[11px] text-slate-700">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-900">
-                  <span>
-                    Local Browser Scan ({localPreview.format}): {localPreview.findingsCount} tag
-                    {localPreview.findingsCount === 1 ? "" : "s"} found
-                  </span>
-                  <Link href="/metadata-inspector" className="text-[#2563EB] hover:underline">
-                    Full JSON Report →
-                  </Link>
-                </div>
-                {localPreview.previewLabels.length > 0 ? (
-                  <p className="mt-0.5 truncate font-mono-tabular text-[10px] text-slate-600">
-                    {localPreview.previewLabels.join(" · ")}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium text-slate-600">
               {currentHero.formats.map((fmt) => (
@@ -823,12 +770,9 @@ export function Workbench({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-[11px]">
-          <Link
-            href="/metadata-inspector"
-            className="font-semibold text-slate-700 hover:text-[#2563EB] hover:underline"
-          >
-            Want a zero-upload JSON header audit? Open Inspector →
-          </Link>
+          <span className="text-slate-600">
+            Need Gemini Watermark Removal or 4K Boost?
+          </span>
           <Link
             href="/billing"
             className="font-semibold text-[#2563EB] hover:underline"
@@ -851,17 +795,6 @@ export function Workbench({
         className="hidden"
         onChange={(e) => {
           handleFileList(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <input
-        ref={localInspectInputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void inspectLocallyOnly(f);
           e.target.value = "";
         }}
       />
@@ -1055,10 +988,11 @@ export function Workbench({
         <main className="studio-shader-mesh relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6 sm:py-12">
           <div className="relative z-10 w-full max-w-5xl space-y-6">
             <div className="mx-auto max-w-3xl text-center">
-              <p className="text-xs font-medium text-[#2563EB]">
-                Free AI Content Remover · Browser Inspection &amp; Studio Scrubbing
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#2563EB] shadow-2xs backdrop-blur-xs">
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                <span>AI Content Remover · Private Creator Studio</span>
               </p>
-              <h1 className="font-display mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+              <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
                 {currentHero.headline}
               </h1>
               <p className="text-pretty-body mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">

@@ -32,13 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     makeEntry(siteUrl, "/", ROUTE_LAST_MODIFIED.home, "daily", 1.0),
     makeEntry(
       siteUrl,
-      "/metadata-inspector",
-      ROUTE_LAST_MODIFIED.canonicalMetadataInspector,
-      "weekly",
-      0.95
-    ),
-    makeEntry(
-      siteUrl,
       "/tools/metadata-inspector",
       ROUTE_LAST_MODIFIED.metadataInspector,
       "weekly",
@@ -65,7 +58,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...TECHNICAL_GUIDES.map((guide) =>
       makeEntry(siteUrl, `/guides/${guide.slug}`, guide.updatedAt, "monthly", 0.8)
     ),
-    makeEntry(siteUrl, "/compare", ROUTE_LAST_MODIFIED.compare, "weekly", 0.85),
     makeEntry(siteUrl, "/developers", ROUTE_LAST_MODIFIED.developers, "weekly", 0.7),
     makeEntry(siteUrl, "/billing", ROUTE_LAST_MODIFIED.billing, "weekly", 0.75),
     makeEntry(siteUrl, "/about", ROUTE_LAST_MODIFIED.about, "monthly", 0.65),

@@ -1100,6 +1100,16 @@ export const LANDING_FAQS = [
       "No. Stripping container metadata removes EXIF, XMP, IPTC, PNG prompt chunks, C2PA manifests, and (with the corner tool) the visible Gemini corner star, whereas SynthID embeds imperceptible frequency signals inside global pixel textures.",
   },
   {
+    question: "Why do screenshots fail to strip AI metadata cleanly?",
+    answer:
+      "Screenshots lower image quality, clip colors, and handle EXIF or C2PA fields inconsistently by OS. They also skip corner logo repair, video SEI streams, and document XML logs.",
+  },
+  {
+    question: "How is AI Content Remover different from ExifTool alone?",
+    answer:
+      "ExifTool only edits metadata tags via the command line. AI Content Remover pairs pixel re-encoding, corner watermark repair, FFmpeg SEI filters, audio tag removal, and document checks in one studio.",
+  },
+  {
     question: "What do Free, Starter ($0.96/mo), and Pro Unlimited ($2.69/mo) include?",
     answer: `Free includes ${FREE_QUOTA_DEFAULTS.imagesPerDay} images, ${FREE_QUOTA_DEFAULTS.documentsPerDay} docs, ${FREE_QUOTA_DEFAULTS.audioPerDay} audio, and ${FREE_QUOTA_DEFAULTS.videosPerDay} video/day (50 MB workspace, 48h auto-delete). Starter ($${STARTER_PLAN_DEFAULTS.priceUsdFormatted}/mo) unlocks 20 images, 10 videos, 20 audio, 20 docs/mo, Visible Watermark Removal, HD/4K Boost, and 150 MB / 30-day storage. Pro ($${PRO_PLAN_DEFAULTS.priceUsdFormatted}/mo) is unlimited with 250 MB storage and 50-file ZIP batch exports.`,
   },

@@ -194,7 +194,7 @@ curl -X POST https://www.aicontentremover.in/api/v1/uploads/presign \\
               Plans &amp; Billing
             </Link>
             , inspect our{" "}
-            <Link href="/compare" className="font-semibold text-[#2563EB] hover:underline">
+            <Link href="/#compare-approaches" className="font-semibold text-[#2563EB] hover:underline">
               approach comparison
             </Link>
             , read the{" "}

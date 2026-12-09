@@ -133,8 +133,8 @@ export default function BillingPage() {
             Studio Workbench
           </Link>
           <span>·</span>
-          <Link href="/compare" className="hover:text-slate-800 hover:underline">
-            Compare Tools
+          <Link href="/#compare-approaches" className="hover:text-slate-800 hover:underline">
+            Compare Approaches
           </Link>
           <span>·</span>
           <Link href="/developers" className="hover:text-slate-800 hover:underline">

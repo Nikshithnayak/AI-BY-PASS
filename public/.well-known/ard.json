@@ -4,11 +4,11 @@
       "@context": "https://agenticresourcediscovery.org/context/v1",
       "identifier": "urn:air:aicontentremover.in:skill:media-cleaner",
       "displayName": "AI Content Remover Studio & C2PA Metadata Scrubber",
-      "description": "Free zero-upload browser metadata inspector (/metadata-inspector) and studio cleaner to strip Instagram AI Info IPTC tags, C2PA Content Credentials, EXIF/GPS/XMP, ComfyUI/Midjourney PNG workflow prompts, H.264/HEVC SEI atoms, ElevenLabs/Suno audio tags, visible Gemini corner stars, and Unicode watermarks.",
+      "description": "Free zero-upload browser metadata inspector (/tools/metadata-inspector) and studio cleaner to strip Instagram AI Info IPTC tags, C2PA Content Credentials, EXIF/GPS/XMP, ComfyUI/Midjourney PNG workflow prompts, H.264/HEVC SEI atoms, ElevenLabs/Suno audio tags, visible Gemini corner stars, and Unicode watermarks.",
       "type": "application/agent-skills+md",
       "url": "https://www.aicontentremover.in/llms.txt",
       "representativeQueries": [
-        "Inspect image or video C2PA, IPTC DigitalSourceType, and EXIF tags at /metadata-inspector",
+        "Inspect image or video C2PA, IPTC DigitalSourceType, and EXIF tags at /tools/metadata-inspector",
         "Remove Gemini corner watermark and EXIF metadata from an AI image",
         "Strip Instagram AI Info label, C2PA, and ComfyUI PNG prompts without losing quality",
         "Clean H.264 SEI encoder atoms and FFmpeg Lavf signatures from an MP4 reel"

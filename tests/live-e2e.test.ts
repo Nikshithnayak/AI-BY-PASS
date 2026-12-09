@@ -172,7 +172,6 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
       "/reels-sora-veo-kling-cleaner",
       "/elevenlabs-suno-ai-audio-cleaner",
       "/chatgpt-claude-invisible-watermark-remover",
-      "/compare",
       "/developers",
       "/guides",
       "/guides/strip-c2pa-exif-ai-metadata",
@@ -191,7 +190,6 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
       "/llms-full.txt",
       "/.well-known/security.txt",
       "/.well-known/ard.json",
-      "/metadata-inspector",
       "/tools/metadata-inspector",
       "/tools/unicode-text-cleaner",
       "/tools/video-metadata-checker",
@@ -220,6 +218,11 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
         const html = await pageRes.text();
         expect(html).toContain("<h1");
         expect(html).toContain("/logo-nav.webp?v=4");
+        expect(html).toContain("compare-approaches");
+        expect(html).toContain(">Archive<");
+        expect(html).toContain(">Queue<");
+        expect(html).toContain(">Settings<");
+        expect(html).not.toContain('aria-label="Studio navigation" class="order-3 flex w-full items-center justify-between gap-0.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1 sm:gap-1 xl:order-none xl:w-auto xl:min-w-0 xl:shrink xl:justify-start"><a class="relative flex min-h-[34px] flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1 text-[11px] whitespace-nowrap transition-colors sm:px-2.5 sm:py-1.5 sm:text-[13px] xl:flex-none xl:px-3 bg-white font-semibold text-slate-900 shadow-xs" aria-current="page" href="/"><span class="relative z-10">Workbench</span></a><a class="relative flex min-h-[34px] flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1 text-[11px] whitespace-nowrap transition-colors sm:px-2.5 sm:py-1.5 sm:text-[13px] xl:flex-none xl:px-3 font-medium text-slate-600 hover:text-slate-900" href="/metadata-inspector">');
         expect(html).toContain("Free AI Metadata &amp; Gemini Remover");
         expect(html).toContain("| AI Content Remover</title>");
         expect(html).toContain('property="og:site_name" content="AI CONTENT REMOVER"');
@@ -228,6 +231,14 @@ describe("Authenticated Single-Account Policy, 50MB Free / 250MB Pro Quota & Str
         expect(html).toContain("Organization");
       }
     }
+
+    const compareRedirect = await fetch(`${baseUrl}/compare`, { redirect: "manual" });
+    expect(compareRedirect.status).toBe(308);
+    expect(compareRedirect.headers.get("location")).toContain("/#compare-approaches");
+
+    const inspectorRedirect = await fetch(`${baseUrl}/metadata-inspector`, { redirect: "manual" });
+    expect(inspectorRedirect.status).toBe(308);
+    expect(inspectorRedirect.headers.get("location")).toContain("/tools/metadata-inspector");
 
     for (const protectedPage of ["/library", "/jobs", "/settings"]) {
       const guardRes = await fetch(`${baseUrl}${protectedPage}`, { redirect: "manual" });
