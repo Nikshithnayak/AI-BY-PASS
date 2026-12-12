@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: ai-content-remover
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: DB_PROVIDER
+        value: postgresql
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://www.aicontentremover.in
+      - key: STORAGE_DRIVER
+        value: local
+      - key: LOCAL_STORAGE_DIR
+        value: /tmp/acr-storage
+      - key: WORKER_CONCURRENCY
+        value: "1"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: STORAGE_SIGNING_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: STRIPE_STARTER_AMOUNT_CENTS
+        value: "96"
+      - key: STRIPE_PRO_AMOUNT_CENTS
+        value: "269"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_STARTER_PRICE_ID
+        sync: false
+      - key: STRIPE_PRO_PRICE_ID
+        sync: false

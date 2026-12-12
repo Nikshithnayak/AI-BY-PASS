@@ -39,6 +39,7 @@ export const env = {
   get appUrl(): string {
     return (
       process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      process.env.RENDER_EXTERNAL_URL?.trim() ||
       (process.env.RAILWAY_PUBLIC_DOMAIN
         ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN.trim()}`
         : "http://localhost:3000")

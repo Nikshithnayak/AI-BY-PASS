@@ -36,3 +36,39 @@ This repository includes `railway.toml` and `Dockerfile`, which bundle Node 22, 
 ```bash
 docker compose up --build
 ```
+
+
+## Option 2 (Free $0): Render Free Web Service + Neon Free Postgres
+
+Run the Dockerized Next.js + FFmpeg app on **Render Free** (`$0`, `512 MB RAM`, custom domains supported) backed by **Neon Free PostgreSQL** (`$0`, `500 MB`, no credit card required).
+
+### 1. Create a Neon Free Database
+1. Sign in at `https://neon.com` and create a Postgres project (`500 MB` free storage).
+2. Open **Connection Details**, switch **Connection pooling** OFF (or copy the **Direct** connection string without `-pooler` in the host, ending in `?sslmode=require`). Using the direct URL ensures `prisma db push` in `docker-entrypoint.sh` acquires schema locks reliably.
+
+### 2. Copy Existing Secrets from Railway (Before Deleting Railway)
+If migrating off an existing Railway `AI-BY-PASS` service, inspect its variables via Railway Dashboard or `railway variable list --service AI-BY-PASS` and save:
+- `STRIPE_SECRET_KEY`
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- `STRIPE_PUBLISHABLE_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_STARTER_PRICE_ID`
+- `STRIPE_PRO_PRICE_ID`
+
+(`render.yaml` auto-generates fresh `AUTH_SECRET` and `STORAGE_SIGNING_SECRET` values with `generateValue: true`, or you can paste the previous values.)
+
+### 3. Deploy with `render.yaml` Blueprint
+1. Push this repository to GitHub (`main`).
+2. In Render Dashboard -> **New -> Blueprint**, connect the repo; Render detects `render.yaml` (`runtime: docker`, `plan: free`, `healthCheckPath: /api/v1/health`).
+3. Paste `DATABASE_URL` (Neon Direct connection string) and your `STRIPE_*` keys when prompted.
+4. Once `prisma db push` finishes on first boot, optionally set `SKIP_DB_PUSH=true` in Render Environment Variables to speed up future cold wakes.
+
+### 4. Point Cloudflare DNS & Custom Domain
+1. In Render Service -> **Settings -> Custom Domains**, add `www.aicontentremover.in` (and `aicontentremover.in` if needed) and note the `<service>.onrender.com` target.
+2. In Cloudflare DNS for `aicontentremover.in`, update the `www` record to `CNAME` -> `<service>.onrender.com` and ensure **SSL/TLS** is set to **Full (strict)**.
+3. Verify `https://www.aicontentremover.in/api/v1/health` returns `HTTP 200` (`"status":"ok"`), and confirm Stripe webhooks point to `https://www.aicontentremover.in/api/v1/billing/webhooks/stripe`.
+4. Only delete the old Railway project **after** confirming Render + Neon + custom domain health (deleting Railway permanently removes its offline database and file volumes).
+
+### Free-Tier Resource Notes
+- **Memory (`512 MB` max):** `render.yaml` sets `NODE_OPTIONS=--max-old-space-size=320` and `WORKER_CONCURRENCY=1` to leave headroom for `ffmpeg` inside the `512 MB` container.
+- **Idle Sleep & Storage:** Render Free spins down after `15` minutes without traffic (`~30-60s` wake delay) and uses ephemeral storage (`LOCAL_STORAGE_DIR=/tmp/acr-storage`), so processed downloads reset after spin-down or redeploy. Switch `STORAGE_DRIVER="s3"` with a free Cloudflare R2 bucket (`10 GB/mo`) if persistent archive downloads are needed.
